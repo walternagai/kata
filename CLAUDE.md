@@ -10,7 +10,7 @@ Kata (型) is the tool itself, not a project where kata is applied. It implement
 combining the Karpathy Development Cycle with fit-gate/verification-gate ideas from
 [The Fable Method](https://github.com/Sahir619/fable-method).
 
-Five frontends share one Python backend, all **generated from a single source in
+Six frontends share one Python backend, all **generated from a single source in
 `phases/`** (12 files: 10 phase skills, the orchestrator and `kata-agile`), plus adapters from `domains/`
 (four shipped: `kata-devops`, `kata-data-analysis`, `kata-research`, `kata-docs`):
 - **OpenCode**: `@kata` agent (`opencode/agent/kata.md`) backed by 10 phase skills + the
@@ -25,6 +25,10 @@ Five frontends share one Python backend, all **generated from a single source in
   `/skill:kata-agile`. Both load phases using `read` and ask users in chat.
 - **Codex**: `codex/skills/`, with `$kata` and `$kata-agile`. Uses the Codex
   terminal and patch tools and asks users in chat.
+- **Antigravity**: `antigravity/skills/`, with `/kata` and `/kata-agile`. The App
+  and the CLI read `~/.gemini/config/skills/`; the file/shell tools are the native
+  ones (`view_file`, `create_file`, `edit_file`, `run_command`, `search_directory`,
+  `find_file`) and questions stay in chat.
 
 Only the orchestration layer differs between frontends; Ruff/pytest/coverage/judge logic always runs
 through the `kata` Python package (`src/kata/`).
@@ -42,7 +46,7 @@ pip install -e '.[dev]'       # do this first — the suite imports `kata`, and 
 make lint && make test        # recommended order before committing
 # make test prepends <repo>/src to PYTHONPATH; running pytest directly requires
 # `pip install -e '.[dev]'` (conftest aborts if kata resolves outside src/).
-make build-skills             # regenerate opencode/ + claude-code/ from phases/
+make build-skills             # regenerate every frontend (opencode/, claude-code/, pi/, tau/, codex/, antigravity/) from phases/
 make check-skills             # fail if the generated files are stale
 make lint                     # ruff check src/ tests/ eval/ scripts/
 make format                   # ruff format src/ tests/ eval/ scripts/
@@ -151,7 +155,7 @@ src/kata/
   an absent one does not. A phase run without its skill is recorded in `preflight.skills_missing` and
   graded `degraded` by `--audit`. `OPTIONAL_PHASES` (today only `kata-agile`, the short cycle
   orchestrator) is warned about, never required: running the full cycle loses nothing without it.
-- `install.py`: `kata --install opencode|claude-code|pi|tau|codex|all` copies the generated tree bundled in
+- `install.py`: `kata --install opencode|claude-code|pi|tau|codex|antigravity|all` copies the generated tree bundled in
   `src/kata/assets/` into the frontend config dir — the route for `pipx install kata-dev`, which has no
   checkout to symlink to. On OpenCode it also copies the orchestrator (`agent/kata.md`) and the
   `kata-advisor` subagent (`agents/kata-advisor.md`); an advisor refusal is reported but does not

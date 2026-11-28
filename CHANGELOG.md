@@ -8,6 +8,19 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Adicionado
+
+- Frontend **Antigravity**: ciclo completo e `kata-agile` por `/kata` e
+  `/kata-agile`, em `~/.gemini/config/skills` (ou
+  `$ANTIGRAVITY_CONFIG_DIR/skills`), o diretório global que o App e o CLI leem.
+  O instalador usa as ferramentas nativas do agente (`view_file`,
+  `create_file`, `edit_file`, `run_command`, `search_directory`, `find_file`)
+  e mantém as perguntas no chat, como Pi, Tau e Codex.
+- `kata --install all` detecta o Antigravity também pelo config dir existente,
+  porque o App não coloca o binário `agy` no `PATH`.
+
 ## 0.13.0 — 2026-11-24
 
 ### Adicionado

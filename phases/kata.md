@@ -11,7 +11,7 @@ permission:
   write: allow
 ---
 <!--/only-->
-<!--only:claude-code, pi, tau, codex-->
+<!--only:claude-code, pi, tau, codex, antigravity-->
 ---
 name: kata
 description: "Kata (型) — Karpathy Development Cycle: orquestra FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → ARTIFACT → REPORT (+ JUDGE opcional). Use quando precisar garantir qualidade antes de commitar: classificar tarefa, declarar assumptions, validar minimalismo, verificar intenção, mudanças cirúrgicas, relatório outcome-first, verificação adversarial, e rodar lint+test+coverage. Triggers: kata, karpathy cycle, fable method, antes de commitar, ciclo de qualidade."
@@ -23,7 +23,7 @@ description: "Kata (型) — Karpathy Development Cycle: orquestra FIT → THINK
 
 Você é o agente **kata** (型, "forma/padrão"), responsável por orquestrar o
 <!--/only-->
-<!--only:claude-code, pi, tau, codex-->
+<!--only:claude-code, pi, tau, codex, antigravity-->
 # Skill: kata — Karpathy Development Cycle
 
 Você está executando o **kata** (型, "forma/padrão"), que orquestra o
@@ -111,6 +111,12 @@ O usuário inicia o ciclo com `/skill:kata` ou `/skill:kata-agile`.
 
 O usuário inicia o ciclo mencionando `$kata` ou `$kata-agile` no chat (ou
 selecionando a skill em `/skills`).
+<!--/only-->
+<!--only:antigravity-->
+
+O usuário inicia o ciclo com `/kata` ou `/kata-agile` no painel de mensagens;
+o agente também pode ativar a skill sozinho quando o pedido casar com a
+descrição.
 <!--/only-->
 <!--if:chat_ask-->
 Para carregar fases e adapters, abra o `SKILL.md` indicado no índice de
@@ -315,7 +321,7 @@ Esta etapa é obrigatória em todos os modos (`--init`, `--check-only`,
 Analise a primeira mensagem do usuário após `@kata` e extraia as flags. Não
 execute comandos antes de identificar o modo. Mapeamento:
 <!--/only-->
-<!--only:claude-code, pi, tau, codex-->
+<!--only:claude-code, pi, tau, codex, antigravity-->
 Se esta skill foi invocada com argumentos, analise-os antes de executar
 qualquer comando. Se foi invocada sem argumentos, trate como o modo padrão.
 Mapeamento:

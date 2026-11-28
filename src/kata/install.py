@@ -103,7 +103,18 @@ def _origens(frontend: Frontend) -> tuple[Path, Path | None, Path | None]:
 
 
 def _harness_disponivel(frontend: Frontend) -> bool:
-    return frontend.executable is None or shutil.which(frontend.executable) is not None
+    """True quando o harness existe na máquina.
+
+    O binário no PATH é a prova padrão. Um harness de GUI pode estar
+    instalado sem expor o CLI (o Antigravity App não coloca `agy` no PATH),
+    então `detect_config_dir` aceita o config dir existente como segunda
+    prova — e é ele que o `--install` usa como destino.
+    """
+    if frontend.executable is None:
+        return True
+    if shutil.which(frontend.executable) is not None:
+        return True
+    return frontend.detect_config_dir and frontend.config_dir().is_dir()
 
 
 def _sha256(path: Path) -> str:
@@ -300,7 +311,13 @@ def install_frontend(nome: str, force: bool = False) -> InstallReport:
     frontend = _frontend(nome)
     report = InstallReport(frontend=nome)
     if not _harness_disponivel(frontend):
-        report.erros.append(f"executável '{frontend.executable}' não encontrado no PATH")
+        if frontend.detect_config_dir:
+            report.erros.append(
+                f"executável '{frontend.executable}' não encontrado no PATH e "
+                f"config dir ausente: {frontend.config_dir()}"
+            )
+        else:
+            report.erros.append(f"executável '{frontend.executable}' não encontrado no PATH")
         return report
     skills_src, agent_src, agents_src = _origens(frontend)
     if not skills_src.is_dir():

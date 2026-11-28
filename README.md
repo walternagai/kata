@@ -4,10 +4,10 @@
 [![PyPI](https://img.shields.io/pypi/v/kata-dev?label=PyPI)](https://pypi.org/project/kata-dev/)
 [![Python](https://img.shields.io/pypi/pyversions/kata-dev)](https://pypi.org/project/kata-dev/)
 
-> Python 3.11+ | CLI + OpenCode, Claude Code, Pi, Tau e Codex | Karpathy Development Cycle + Fable Method
+> Python 3.11+ | CLI + OpenCode, Claude Code, Pi, Tau, Codex e Antigravity | Karpathy Development Cycle + Fable Method
 
 Kata (型, "forma/padrão") é um CLI Python, um agente OpenCode e um conjunto
-de skills para Claude Code, Pi, Tau e Codex que implementam o ciclo
+de skills para Claude Code, Pi, Tau, Codex e Antigravity que implementam o ciclo
 FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → TWIN CHECK → ARTIFACT → REPORT,
 com AUDIT e JUDGE adversarial, inspirado em:
 
@@ -135,13 +135,28 @@ No Codex, selecione a skill em `/skills` ou mencione `$kata` (ex.:
 ciclo curto. Se a instalação não aparecer na sessão atual, abra uma nova.
 Para remover as skills gerenciadas, use `kata --uninstall codex`.
 
+### Skills Antigravity
+
+```bash
+kata --install antigravity   # ~/.gemini/config/skills (ou $ANTIGRAVITY_CONFIG_DIR/skills)
+kata --doctor antigravity
+```
+
+O App e o CLI do Google Antigravity leem skills do padrão aberto em
+`~/.gemini/config/skills/` (o CLI também lê `~/.gemini/skills/`, mas o App
+não). Use `/kata` para o ciclo completo (ex.: `/kata --plan minha-tarefa`) ou
+`/kata-agile` para o ciclo curto; o agente também ativa a skill sozinho quando
+o pedido casa com a descrição. O App não coloca o binário `agy` no `PATH`, e
+por isso `kata --install antigravity` também reconhece o config dir existente.
+Para remover as skills gerenciadas, use `kata --uninstall antigravity`.
+
 ### CLI Python (via PyPI ou checkout)
 
 Via PyPI (distribuição `kata-dev`; o comando continua `kata` — sem clonar nada):
 
 ```bash
 pipx install kata-dev
-kata --install all       # OpenCode + Claude Code; inclui Pi, Tau e Codex se estiverem no PATH
+kata --install all       # OpenCode + Claude Code; inclui Pi, Tau e Codex no PATH e Antigravity detectado
 kata --doctor            # confere a instalação
 kata --uninstall all     # remove só o que o Kata criou
 ```
@@ -208,7 +223,7 @@ com `src/` e `tests/` — se o seu projeto não é assim, declare o config.
 | Changelog | [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada versão |
 
 O wheel leva o código e os **assets** (`src/kata/assets/`: agentes, subagente
-e as skills dos cinco frontends). Por isso `kata --install` funciona sem
+e as skills dos seis frontends). Por isso `kata --install` funciona sem
 checkout, e o PyPI é a rota de quem só quer o CLI e as skills:
 
 ```bash
@@ -220,7 +235,7 @@ pipx uninstall kata-dev          # remover o pacote (as skills ficam: use
 ```
 
 **Só o CLI não instala skill nenhuma.** As skills entram com
-`kata --install opencode|claude-code|pi|tau|codex|all`, que copia os assets para o config
+`kata --install opencode|claude-code|pi|tau|codex|antigravity|all`, que copia os assets para o config
 dir do frontend; `kata --doctor` mostra o que está instalado, o modo (link,
 cópia ou misto) e se a versão das skills bate com a do pacote em execução.
 
@@ -300,7 +315,7 @@ kata --task minha-tarefa --judge   # Verificação adversarial (caça fraudes)
 | `--report` | `False` | Gera relatório outcome-first de tarefa concluída |
 | `--audit` | `False` | Gradua as fases da tarefa: followed / skipped / faked / degraded |
 | `--doctor [FRONTEND]` | todos | Confere as skills de fase de todos os frontends ou só do selecionado. Não combina com outros modos nem com `--task` |
-| `--install FRONTEND` | (nenhum) | Copia as skills empacotadas para `opencode`, `claude-code`, `pi`, `tau`, `codex` ou `all`. Pi, Tau e Codex só são instalados se o executável estiver no `PATH` |
+| `--install FRONTEND` | (nenhum) | Copia as skills empacotadas para `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` ou `all`. Pi, Tau e Codex só são instalados se o executável estiver no `PATH`; o Antigravity também é detectado pelo config dir existente |
 | `--uninstall` | (nenhum) | Remove as skills do `--install` (só o que o Kata criou) |
 | `--force` | `False` | Só com `--install`: guarda personalização existente em `.bak` e substitui |
 | `--ruff-paths` | `src/ tests/` | Caminhos para ruff check |
@@ -445,7 +460,7 @@ O kata usa `.kata/` na raiz do projeto. Cada tarefa é um arquivo YAML:
 ## Desenvolvimento
 
 ```bash
-make build-skills          # gera opencode/, claude-code/ e src/kata/assets/ de phases/+domains/
+make build-skills          # gera os seis frontends e src/kata/assets/ de phases/+domains/
 make check-skills          # falha se o gerado estiver desatualizado
 make test                  # pytest + coverage (usa PYTHONPATH=src)
 make package               # constrói o wheel/sdist e confere contra src/kata/assets/
@@ -504,7 +519,7 @@ kata/
 ├── claude-code/                       ← GERADO (make build-skills)
 │   └── skills/kata-*/SKILL.md         ← 16 skills (orquestrador kata + as 15
 │                                         acima)
-├── pi/, tau/ e codex/                ← GERADO: 16 skills por harness
+├── pi/, tau/, codex/ e antigravity/  ← GERADO: 16 skills por harness
 ├── domains/                           ← FONTE ÚNICA dos domain adapters
 │   ├── TEMPLATE.md                    ← schema de um adapter (não gera skill)
 │   ├── kata-devops.md                 ← adapters (um .md por skill kata-*)

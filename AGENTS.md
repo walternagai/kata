@@ -1,12 +1,12 @@
 # Kata (型) — Agent Instructions
 
-> Python 3.11+ | CLI + OpenCode, Claude Code, Pi, Tau e Codex | Karpathy Development Cycle + Fable Method
+> Python 3.11+ | CLI + OpenCode, Claude Code, Pi, Tau, Codex e Antigravity | Karpathy Development Cycle + Fable Method
 
 ## O que é este repo
 
 Kata é a ferramenta que implementa o ciclo FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → TWIN CHECK → ARTIFACT → REPORT, com AUDIT e JUDGE adversarial.
 Este repositório contém o **código da ferramenta** (CLI, agente OpenCode e
-skills para Claude Code, Pi, Tau e Codex), não um projeto onde o kata é aplicado.
+skills para Claude Code, Pi, Tau, Codex e Antigravity), não um projeto onde o kata é aplicado.
 
 A referência técnica detalhada está em [`DOCUMENTATION.md`](DOCUMENTATION.md).
 
@@ -46,6 +46,7 @@ claude-code/    skills para o Claude Code
                          nomes de ferramenta do host — não são texto idêntico)
 pi/ e tau/      orquestrador e skills para Pi e Tau (`/skill:kata`)
 codex/          orquestrador e skills para Codex (`$kata`)
+antigravity/    orquestrador e skills para Antigravity (`/kata`)
 domains/        adapters de domínio opcionais, fonte única como phases/
                 (TEMPLATE.md documenta o schema; kata-devops.md,
                 kata-data-analysis.md, kata-research.md e kata-docs.md são os
@@ -58,17 +59,18 @@ CHANGELOG.md      marcos de uso de cada versão publicada (o README é a página
 DOCUMENTATION.md  referência técnica; RELEASING.md é o processo de publicação
 ```
 
-Os cinco frontends compartilham o mesmo backend Python: só a camada de
+Os seis frontends compartilham o mesmo backend Python: só a camada de
 orquestração/interação muda. Lint, teste, coverage e o judge sempre rodam
 pelo pacote `kata` — e os comandos de cada papel saem de `.kata/config.yaml`
 do projeto alvo, com os defaults Python (ruff/pytest/pytest-cov) valendo
 para o que não for declarado.
 
-Claude Code, Pi, Tau e Codex são integrações por skills (sem subagente).
-Pi, Tau e Codex carregam as fases pelo índice de skills e aguardam no chat.
+Claude Code, Pi, Tau, Codex e Antigravity são integrações por skills (sem
+subagente). Os quatro últimos carregam as fases pelo índice de skills e
+aguardam no chat.
 
 **A fonte de uma fase é uma só: `phases/kata-<fase>.md`.** Os arquivos em
-`opencode/`, `claude-code/`, `pi/`, `tau/` e `codex/` são **gerados** por
+`opencode/`, `claude-code/`, `pi/`, `tau/`, `codex/` e `antigravity/` são **gerados** por
 `scripts/build_skills.py` —
 não os edite à mão; `make build-skills` os regrava e
 `tests/test_skills_build.py` reprova se ficarem desatualizados.
@@ -158,7 +160,7 @@ Fases com lógica objetiva (FIT, VERIFY, JUDGE) continuam existindo também em
 ## Desenvolvimento
 
 ```bash
-make build-skills  # gera opencode/ e claude-code/ a partir de phases/
+make build-skills  # gera opencode/, claude-code/, pi/, tau/, codex/ e antigravity/ a partir de phases/
 make check-skills  # falha se o gerado estiver desatualizado
 make test      # pytest + coverage (gate 70%)
 make package   # constrói o wheel/sdist e confere o conteúdo contra src/kata/assets/
@@ -198,7 +200,7 @@ imediatamente na instalação, sem reinstalar. Use `make reinstall` /
 `make reinstall-claude-code` só se criar **novos** arquivos de skill/agent.
 
 Para quem **não** tem o checkout (instalado via `pipx install kata-dev`), o
-mesmo efeito vem de `kata --install opencode|claude-code|pi|tau|codex|all`, que **copia** o
+mesmo efeito vem de `kata --install opencode|claude-code|pi|tau|codex|antigravity|all`, que **copia** o
 gerado embarcado em `src/kata/assets/` — sem symlink e sem repo. O `--doctor`
 diagnostica os dois casos (e nomeia o modo: link, cópia ou misto); `--uninstall`
 remove só o que o `--install` criou.

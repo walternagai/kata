@@ -85,6 +85,10 @@ class Frontend:
     subagentes: tuple[str, ...] = ()
     # Frontends opcionais: o instalador só os seleciona com o binário no PATH.
     executable: str | None = None
+    # Harness de GUI pode estar instalado sem o CLI no PATH. Quando True, um
+    # `config_dir` já existente também prova presença e libera o `--install all`
+    # (o Antigravity App não instala o binário `agy` no PATH).
+    detect_config_dir: bool = False
 
     def config_dir(self) -> Path:
         override = os.environ.get(self.env_var) if self.env_var else None
@@ -111,6 +115,17 @@ FRONTENDS: tuple[Frontend, ...] = (
     Frontend("pi", "PI_CODING_AGENT_DIR", ".pi/agent", True, executable="pi"),
     Frontend("tau", None, ".tau", True, executable="tau"),
     Frontend("codex", "CODEX_HOME", ".codex", True, executable="codex"),
+    # O App e o CLI do Antigravity leem `~/.gemini/config/skills`; o CLI
+    # também aceita `~/.gemini/skills`, mas o App não — o config global é o
+    # único caminho que atende os dois.
+    Frontend(
+        "antigravity",
+        "ANTIGRAVITY_CONFIG_DIR",
+        ".gemini/config",
+        True,
+        executable="agy",
+        detect_config_dir=True,
+    ),
 )
 
 

@@ -166,12 +166,21 @@ class TestDoctor:
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cc"))
         monkeypatch.delenv("PI_CODING_AGENT_DIR", raising=False)
         monkeypatch.delenv("CODEX_HOME", raising=False)
+        monkeypatch.delenv("ANTIGRAVITY_CONFIG_DIR", raising=False)
         estados = doctor()
-        assert [e.frontend for e in estados] == ["opencode", "claude-code", "pi", "tau", "codex"]
+        assert [e.frontend for e in estados] == [
+            "opencode",
+            "claude-code",
+            "pi",
+            "tau",
+            "codex",
+            "antigravity",
+        ]
         assert [e.config_dir for e in estados[2:]] == [
             tmp_path / ".pi/agent",
             tmp_path / ".tau",
             tmp_path / ".codex",
+            tmp_path / ".gemini/config",
         ]
         assert all(e.ausente for e in estados)
 

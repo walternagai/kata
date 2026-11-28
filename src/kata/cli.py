@@ -1876,7 +1876,8 @@ def main() -> None:
         help=(
             "Instala as skills empacotadas, o agente e o subagente advisor "
             f"(copia, sem exigir clone do repo). FRONTEND: {', '.join(FRONTENDS_VALIDOS)} "
-            "ou all. Pi, Tau e Codex precisam estar no PATH"
+            "ou all. Pi, Tau e Codex precisam estar no PATH; o Antigravity é "
+            "detectado também pelo config dir (o App não expõe `agy`)"
         ),
     )
     parser.add_argument(

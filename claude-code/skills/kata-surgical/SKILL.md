@@ -54,7 +54,7 @@ fase editada produz derivados que fazem parte da mudança.
 
 | Fonte | Derivados |
 |---|---|
-| `phases/kata-<fase>.md` | `opencode/skills/`, `claude-code/skills/`, `pi/skills/`, `tau/skills/`, `codex/skills/` e os espelhos em `src/kata/assets/` |
+| `phases/kata-<fase>.md` | `opencode/skills/`, `claude-code/skills/`, `pi/skills/`, `tau/skills/`, `codex/skills/`, `antigravity/skills/` e os espelhos em `src/kata/assets/` |
 | `phases/kata.md` | `opencode/agent/kata.md`, a skill `kata` nos demais frontends e os espelhos em `src/kata/assets/` |
 
 `make check-skills` reprova se fonte e gerado divergirem, então os derivados vão

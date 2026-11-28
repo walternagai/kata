@@ -238,7 +238,13 @@ def test_kata_agile_nao_disputa_o_gatilho_do_orquestrador() -> None:
 
 
 @pytest.mark.parametrize(
-    ("frontend", "invocacao"), [("pi", "/skill:kata"), ("tau", "/skill:kata"), ("codex", "$kata")]
+    ("frontend", "invocacao"),
+    [
+        ("pi", "/skill:kata"),
+        ("tau", "/skill:kata"),
+        ("codex", "$kata"),
+        ("antigravity", "/kata"),
+    ],
 )
 def test_frontend_chat_distribui_skills_com_frontmatter_portavel(
     frontend: str, invocacao: str

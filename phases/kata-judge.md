@@ -235,7 +235,7 @@ da ferramenta `subagent`. O subagente opera em modo *read-only* (`edit: deny`,
 seguindo o checklist acima. Se o subagente não estiver instalado, execute o
 checklist na conversa principal.
 <!--/only-->
-<!--only:claude-code, pi, tau, codex-->
+<!--only:claude-code, pi, tau, codex, antigravity-->
 **No {{FRONTEND_NOME}}:**
 Não há subagente embarcado — o Estágio 2 é executado na conversa principal.
 Aplique o checklist acima ao diff e à especificação. Se o host oferecer um

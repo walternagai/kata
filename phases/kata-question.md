@@ -4,7 +4,7 @@ name: kata-question
 description: "Uso da ferramenta `question` e da rota `question` no ciclo Karpathy (kata). Use quando {{AGENTE}} precisar perguntar algo ao usuário, diagnosticar sem alterar código, ou conduzir questionários no FIT, THINK, SIMPLIFY, INTENT, SURGICAL ou VERIFY. Triggers: question, perguntar, questionário, diagnosticar, rota question."
 ---
 <!--/only-->
-<!--only:claude-code, pi, tau, codex-->
+<!--only:claude-code, pi, tau, codex, antigravity-->
 ---
 name: kata-question
 description: "Como perguntar ao usuário e a rota `question` no ciclo Karpathy (kata) para {{FRONTEND_NOME}}. Use quando {{AGENTE}} precisar perguntar algo ao usuário, diagnosticar sem alterar código, ou conduzir questionários no FIT, THINK, SIMPLIFY, INTENT, SURGICAL ou VERIFY. Triggers: question, perguntar, questionário, diagnosticar, rota question."

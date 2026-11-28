@@ -33,6 +33,7 @@ def test_assets_embarcados_espelham_o_repo() -> None:
         "pi/skills/kata/SKILL.md",
         "tau/skills/kata/SKILL.md",
         "codex/skills/kata/SKILL.md",
+        "antigravity/skills/kata/SKILL.md",
     ):
         assert (bundled.bundled_root() / rel).is_file(), f"asset ausente: {rel}"
         assert (bundled.bundled_root() / rel).read_bytes() == (REPO / rel).read_bytes()
@@ -140,6 +141,9 @@ def test_run_install_all_e_uninstall(tmp_path, monkeypatch, disponiveis) -> None
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cc"))
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi-config"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-config"))
+    # O config dir do Antigravity não existe neste teste: sem `agy` no PATH,
+    # o frontend fica de fora do `all`, como os demais opcionais.
+    monkeypatch.setenv("ANTIGRAVITY_CONFIG_DIR", str(tmp_path / "antigravity-config"))
     monkeypatch.setattr(
         shutil, "which", lambda comando: comando if comando in disponiveis else None
     )
@@ -160,8 +164,15 @@ def test_run_install_all_e_uninstall(tmp_path, monkeypatch, disponiveis) -> None
     monkeypatch.setattr(shutil, "which", lambda comando: None)
     reports, code = bundled.run_uninstall("all")
     assert code == 0
-    assert [r.frontend for r in reports] == ["opencode", "claude-code", "pi", "tau", "codex"]
-    for pasta in ("oc", "cc", "pi-config", ".tau", "codex-config"):
+    assert [r.frontend for r in reports] == [
+        "opencode",
+        "claude-code",
+        "pi",
+        "tau",
+        "codex",
+        "antigravity",
+    ]
+    for pasta in ("oc", "cc", "pi-config", ".tau", "codex-config", "antigravity-config"):
         assert not (tmp_path / pasta / "skills" / "kata-fit").exists()
 
 
@@ -175,6 +186,44 @@ def test_install_explicito_sem_harness_nao_cria_destino(tmp_path, monkeypatch, n
     assert code == 1
     assert reports[0].erros == [f"executável '{nome}' não encontrado no PATH"]
     assert not list(tmp_path.iterdir())
+
+
+def test_antigravity_e_detectado_pelo_config_dir_sem_agy(tmp_path, monkeypatch) -> None:
+    """O App instala em `~/.gemini/config` sem colocar `agy` no PATH.
+
+    Sem esta segunda prova de presença, `kata --install antigravity` falharia
+    justamente no caso de uso do App — o binário só existe no CLI.
+    """
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    config = tmp_path / "gemini" / "config"
+    config.mkdir(parents=True)
+    monkeypatch.setenv("ANTIGRAVITY_CONFIG_DIR", str(config))
+    monkeypatch.setattr(shutil, "which", lambda comando: None)
+
+    reports, code = bundled.run_install("antigravity")
+
+    assert code == 0
+    assert reports[0].ok, reports[0].erros or reports[0].recusadas
+    skills = config / "skills"
+    assert (skills / "kata" / "SKILL.md").is_file()
+    assert sorted(p.name for p in skills.iterdir()) == _skills_embarcadas("antigravity")
+
+
+def test_antigravity_sem_config_dir_nem_agy_recusa_com_mensagem_completa(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    destino = tmp_path / "nada"
+    monkeypatch.setenv("ANTIGRAVITY_CONFIG_DIR", str(destino))
+    monkeypatch.setattr(shutil, "which", lambda comando: None)
+
+    reports, code = bundled.run_install("antigravity")
+
+    assert code == 1
+    assert reports[0].erros == [
+        f"executável 'agy' não encontrado no PATH e config dir ausente: {destino}"
+    ]
+    assert not destino.exists()
 
 
 def test_frontend_desconhecido_e_erro() -> None:

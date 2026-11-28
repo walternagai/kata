@@ -1,7 +1,7 @@
 # Kata Documentation
 
 Technical reference for Kata (型): a Python CLI, an OpenCode agent, and skills
-for Claude Code, Pi, Tau, and Codex that all guide software changes through the same
+for Claude Code, Pi, Tau, Codex, and Antigravity that all guide software changes through the same
 development cycle.
 
 ## Contents
@@ -18,7 +18,7 @@ development cycle.
 - [Python API](#python-api)
 - [OpenCode integration](#opencode-integration)
 - [Claude Code integration](#claude-code-integration)
-- [Pi, Tau, and Codex integration](#pi-tau-and-codex-integration)
+- [Pi, Tau, Codex, and Antigravity integration](#pi-tau-codex-and-antigravity-integration)
 - [Testing and evaluation](#testing-and-evaluation)
 - [Editing the prompts](#editing-the-prompts)
 - [Compatibility and limitations](#compatibility-and-limitations)
@@ -132,7 +132,8 @@ opencode/                         GENERATED from phases/ — do not edit by hand
 │                                 it into src/kata/assets/ so the wheel ships it
 └── skills/kata-*/SKILL.md        The 10 phase skills + the 4 domain adapters
 
-claude-code/, pi/, tau/, codex/    GENERATED — do not edit by hand
+claude-code/, pi/, tau/, codex/,
+ antigravity/                      GENERATED — do not edit by hand
 └── skills/kata-*/SKILL.md        kata orchestrator, 10 phase-specific skills,
                                    4 domain adapters and kata-agile per frontend
 
@@ -343,27 +344,34 @@ only — no subagent. The cycle asks a question at nearly every phase, which
 fits the main conversation better than an isolated subagent that only
 reports a summary at the end.
 
-### Pi, Tau, and Codex integration
+### Pi, Tau, Codex, and Antigravity integration
 
 | Harness | Install / diagnose | Skills directory |
 |---|---|---|
 | Pi | `kata --install pi` / `kata --doctor pi` | `${PI_CODING_AGENT_DIR}/skills` if set; otherwise `~/.pi/agent/skills` |
 | Tau | `kata --install tau` / `kata --doctor tau` | `~/.tau/skills` |
 | Codex | `kata --install codex` / `kata --doctor codex` | `$CODEX_HOME/skills` (default `~/.codex/skills`) |
+| Antigravity | `kata --install antigravity` / `kata --doctor antigravity` | `$ANTIGRAVITY_CONFIG_DIR/skills` (default `~/.gemini/config/skills`) |
 
-An explicit install requires the corresponding executable on `PATH`.
-`kata --install all` skips Pi, Tau, or Codex when its executable is absent, without
-changing the existing behavior for OpenCode and Claude Code. Uninstalling
-the skills does not require the harness executable. The doctor checks the Kata
-installation directory, not skill name overrides from project settings or
-other discovery locations.
+An explicit install of Pi, Tau, or Codex requires the corresponding executable on
+`PATH`. Antigravity is different: the App does not expose the `agy` binary, so an
+existing config dir also counts as presence. `kata --install all` skips Pi, Tau, or
+Codex when its executable is absent, and skips Antigravity when neither `agy` nor its
+config dir exists, without changing the existing behavior for OpenCode and Claude
+Code. Uninstalling the skills does not require the harness executable. The doctor
+checks the Kata installation directory, not skill name overrides from project
+settings or other discovery locations.
 
 In Pi and Tau, run `/reload` in an open session and invoke `/skill:kata`
 (e.g. `/skill:kata --plan example`) or `/skill:kata-agile`. In Codex, select
 from `/skills` or mention `$kata` or `$kata-agile`; start a new session if the
 skills do not appear. Codex uses its own directory rather than the shared
-`~/.agents/skills` so Pi and Tau do not load Codex-specific prompts.
-All three use the harness's skill index to load phases and pause in chat for
+`~/.agents/skills` so Pi and Tau do not load Codex-specific prompts. In
+Antigravity, invoke `/kata` or `/kata-agile`, or let the agent activate the skill
+from its description. The App and the CLI both read `~/.gemini/config/skills/`;
+the CLI also reads `~/.gemini/skills/`, which the App ignores, so Kata writes the
+shared config dir.
+All four use the harness's skill index to load phases and pause in chat for
 answers. No extensions or subagents are required; the optional semantic review
 uses the JUDGE checklist in the current conversation.
 
@@ -378,11 +386,11 @@ uses the JUDGE checklist in the current conversation.
 | Changelog | [`CHANGELOG.md`](CHANGELOG.md) |
 
 The wheel carries the code **and** `src/kata/assets/` — the orchestrator
-agent, the `kata-advisor` subagent and the skills of all five frontends. That is
+agent, the `kata-advisor` subagent and the skills of all six frontends. That is
 what makes `kata --install` work with no checkout (`install.py` reads the
 assets through `importlib.resources`). Installing the distribution therefore
 gives you the CLI only; the skills enter the frontend's config dir through
-`kata --install opencode|claude-code|pi|tau|codex|all`, and `kata --doctor` reports what is
+`kata --install opencode|claude-code|pi|tau|codex|antigravity|all`, and `kata --doctor` reports what is
 installed, in which mode (link, copy or mixed) and whether the installed
 skills version matches the running package.
 
@@ -421,7 +429,7 @@ the sdist by its required root files.
 | `kata --judge --task TASK` | Run adversarial verification (requires `status: approved`) |
 | `kata --audit [--task TASK]` | Grade the task phases as followed / skipped / faked / degraded, with the concrete risk of each (fable-method audit) |
 | `kata --doctor [FRONTEND]` | Check phase skills for all frontends or just one, and report whether they are installed as links, copies, or both; missing optional skills and advisors only warn |
-| `kata --install FRONTEND` | Copy bundled resources without a checkout: `opencode`, `claude-code`, `pi`, `tau`, `codex` or `all`. Pi, Tau, and Codex are installed only when their executable is on `PATH` |
+| `kata --install FRONTEND` | Copy bundled resources without a checkout: `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` or `all`. Pi, Tau, and Codex are installed only when their executable is on `PATH`; Antigravity is also installed when its config dir exists |
 | `kata --uninstall FRONTEND` | Remove what `--install` created (only what Kata itself wrote) |
 | `kata --force` | With `--install`: back up existing customization to `.bak` and replace it |
 | `kata --version` | Print the package version |

@@ -50,6 +50,7 @@ agente OpenCode + skills Claude Code.
 | Orquestrador `kata` Claude Code | `claude-code/skills/` (16 skills, incluindo o orquestrador) | ✅ |
 | Frontends Pi e Tau (`/skill:kata`, `/skill:kata-agile`) | `pi/skills/` e `tau/skills/` | ✅ |
 | Frontend Codex (`$kata`, `$kata-agile`) | `codex/skills/` | ✅ |
+| Frontend Antigravity (`/kata`, `/kata-agile`) | `antigravity/skills/` | ✅ |
 | Ciclo curto opcional `kata-agile` | `phases/kata-agile.md` | ✅ |
 | Fonte única das fases | `phases/` (12 arquivos) | ✅ |
 | Build de skills (`build-skills`/`check-skills`) | `scripts/build_skills.py` | ✅ |

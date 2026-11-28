@@ -116,6 +116,22 @@ _CODEX_ROLES = {
     "LIST_FILES": "`exec_command` (ex.: `rg --files`)",
 }
 
+# O Antigravity (App, CLI e IDE) expõe as ferramentas nativas do agente — os
+# mesmos identificadores do SDK (`view_file`, `create_file`, `edit_file`,
+# `run_command`, `search_directory`, `find_file`). A pergunta fica no chat,
+# como nos demais hosts que carregam as fases por skill.
+_ANTIGRAVITY_ROLES = {
+    **_CHAT_ROLES,
+    "LOAD_PHASE": "`view_file` (caminho do `SKILL.md` no índice de skills)",
+    "LOAD_DOMAIN": "`view_file` (caminho do `SKILL.md` no índice de skills)",
+    "RUN": "`run_command`",
+    "READ": "`view_file`",
+    "WRITE": "`create_file`",
+    "EDIT": "`edit_file`",
+    "SEARCH": "`search_directory`",
+    "LIST_FILES": "`find_file`",
+}
+
 
 def _chat_frontend(slug: str, name: str, roles: dict[str, str], invocation: str) -> dict:
     """Define um host que carrega skills pelo índice e pergunta no chat."""
@@ -190,6 +206,7 @@ FRONTENDS: dict[str, dict] = {
     "pi": _chat_frontend("pi", "Pi", _CHAT_ROLES, "/skill:kata"),
     "tau": _chat_frontend("tau", "Tau", _CHAT_ROLES, "/skill:kata"),
     "codex": _chat_frontend("codex", "Codex", _CODEX_ROLES, "$kata"),
+    "antigravity": _chat_frontend("antigravity", "Antigravity", _ANTIGRAVITY_ROLES, "/kata"),
 }
 
 

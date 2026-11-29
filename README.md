@@ -279,7 +279,9 @@ como texto após o nome (ex: `/kata --init nome-da-tarefa`):
 ### CLI Python
 
 ```bash
-kata --init minha-tarefa       # Cria .kata/minha-tarefa.yaml
+kata --init minha-tarefa       # Cria .kata/minha-tarefa.yaml (num terminal,
+                               # segue para FIT + THINK; sem terminal, só o
+                               # template, com FIT/THINK por responder)
 kata                            # Ciclo interativo completo
 kata --check-only               # Só VERIFY (lint + test + coverage)
 kata --verify-task minha-tarefa --criterion-met  # VERIFY gravado na tarefa
@@ -300,7 +302,13 @@ kata --install all [--force]       # Instala skills + agente + subagente advisor
 kata --uninstall all               # Remove só o que o --install criou
 kata --task minha-tarefa --audit   # Gradua fases (followed/skipped/faked/degraded)
 kata --task minha-tarefa --judge   # Verificação adversarial (caça fraudes)
+kata --task minha-tarefa --judge --json  # Mesmo veredito como objeto JSON no
+                                   # stdout (texto humano no stderr)
 ```
+
+Se `kata` não estiver no `PATH`, `python -m kata` funciona no interpretador
+onde o pacote foi instalado com `pip`; com `pipx install kata-dev`, só o
+binário `kata` existe — é a forma que as skills usam.
 
 ### Argumentos do CLI
 
@@ -324,6 +332,7 @@ kata --task minha-tarefa --judge   # Verificação adversarial (caça fraudes)
 | `--cov-source` | auto-detectado | Pacote fonte para coverage: lê `[tool.coverage.run] source` do `pyproject.toml`, com fallback `src` |
 | `--gate` | `verify.gate`, senão `70` | Gate mínimo de coverage (%) |
 | `--trusted-base` | (nenhum) | Só com `--judge`: ref que o agente não controla (ex.: `origin/main` no CI); o piso do diff vira `merge-base(ref, HEAD)` e o teto do YAML é ignorado; sem merge-base (ex.: clone raso) sai 1 sem julgar |
+| `--json` | `False` | Com `--judge`, `--audit`, `--doctor`, `--verify-task` ou `--check-only`: imprime um objeto JSON no stdout (`mode`, `exit_code`, o resultado do modo e `error` se ele parar antes) e manda o texto humano para o stderr |
 
 Essas flags configuram os **defaults Python**. Um papel declarado em
 `.kata/config.yaml` roda verbatim, e as flags de caminho daquele papel
@@ -348,6 +357,19 @@ advisor:
   model: <provedor>/<modelo>#<variante> # opcional: o CLI só repassa a string ao host
   effort: high                         # nível de esforço/thinking do host, se ele tiver
   skip_trivial: true                   # bypass automático se fit.trivial == true
+```
+
+Quando o comando de coverage já roda a suíte inteira, `coverage_runs_tests:
+true` tira `tests_pass` do exit code dele e dispensa `test` — a suíte roda uma
+vez em vez de duas. O comando não pode aplicar o gate por conta própria (nada
+de `--cov-fail-under`): quem confere o `gate` é o kata, pelo percentual.
+
+```yaml
+verify:
+  lint: python3 -m ruff check src tests
+  coverage: python3 -m pytest tests -q --cov --cov-report=term-missing
+  coverage_runs_tests: true
+  gate: 80
 ```
 
 Com `profile: declared`, só rodam os comandos declarados (ao menos um).
@@ -403,7 +425,10 @@ sem efeitos colaterais.
 Rodar lint + teste + coverage (gate >= 70%) e confrontar o critério `done`
 declarado no THINK com o resultado final. Os comandos vêm de
 `.kata/config.yaml` quando o projeto os declara; senão, são os defaults
-Python (ruff, pytest, pytest-cov com `--cov-fail-under`).
+Python (ruff, e pytest com pytest-cov numa execução só: o exit code é dos
+testes e o gate é conferido na linha `TOTAL`). `verify.started_at` é gravado
+antes dos checks: se o host matar o processo por timeout, o `--report` avisa
+que o VERIFY não terminou, em vez de a tarefa ficar sem rastro.
 **Hard bound** (Fable Step 5): após 3 tentativas falhas, a tarefa é devolvida
 ao usuário (`hand back`) com o que foi tentado, o output real e a hipótese
 atual — em vez de repetir o fix-verify indefinidamente.

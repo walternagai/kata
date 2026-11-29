@@ -107,6 +107,11 @@ gênero entre os frontends ("O prompt do agente" / "Esta skill"), e o
 adjetivo seguinte tem de concordar com os dois. Quando não der, escreva a
 frase sem a variável — "o orquestrador" descreve ambos e não flexiona.
 
+Comando do CLI nas fases é sempre o binário `kata` (R13-1): com
+`pipx install kata-dev`, `python -m kata` não importa o pacote. A forma de
+módulo aparece só como alternativa nomeada, uma vez por skill que roda o CLI;
+`test_comandos_das_skills_chamam_o_binario_kata` reprova o resto.
+
 Cuidado com `question`: a **rota** `question` é valor de `fit.route` e se
 escreve igual em todos os frontends; só a **forma** de perguntar vira
 `{{ASK}}`. Trocar uma pela outra faz o frontend instruir `route:
@@ -119,8 +124,10 @@ Fases com lógica objetiva (FIT, VERIFY, JUDGE) continuam existindo também em
   testes independentes.
 - `config.py` é a leitura de `.kata/config.yaml` (`load_verify_config`, `load_advisor_config`)
   para comandos do projeto e diretrizes do advisor (modelo/effort/skip_trivial).
-- `verify.py` é a lógica de verificação (ruff/pytest/coverage via
-  `--cov-fail-under`) modularizada para testes independentes, e abriga as
+- `verify.py` é a lógica de verificação (ruff/pytest/coverage) modularizada
+  para testes independentes. No perfil Python padrão, teste e coverage saem de
+  uma execução só do pytest, sem `--cov-fail-under` (o gate é conferido na
+  linha `TOTAL`), quando o interpretador tem pytest-cov (R13-3). Abriga as
   consultas ao git compartilhadas: `untracked_files` e `changed_files` (janela
   `base..approved_commit`, com os filtros de escrituração do kata e de artefato
   de ferramenta). O CLI e o JUDGE leem a mesma lista — antes eram duas
@@ -154,7 +161,11 @@ Fases com lógica objetiva (FIT, VERIFY, JUDGE) continuam existindo também em
   em `report.py` (S7-refactor) e é re-exportado pelo `cli` para os testes.
   `--verify-task` é o gate avulso de uma tarefa: roda o mesmo `_step_verify` e
   grava a evidência no YAML, que é o que um ciclo curto precisa — `--check-only`
-  não salva nada e não combina com `--task`.
+  não salva nada e não combina com `--task`. As combinações de modos são
+  validadas por tabela em `_valida_combinacoes()` (`_MODOS_DE_ACAO`,
+  `_ACEITAM_TASK`, `_SO_COM`, R13-7): modo novo é uma entrada na tabela, não
+  mais uma linha em seis `if`. `--json` (R13-6) passa por `_executa_com_json()`
+  e cada modo acrescenta o seu resultado com `_registra_json()`.
 - Entry point do CLI: `kata.cli:main` (declarado em `pyproject.toml`).
 
 ## Desenvolvimento

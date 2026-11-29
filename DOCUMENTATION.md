@@ -195,7 +195,7 @@ not a fraud; the resolution is self-declared and is listed among the claims
 accepted without verification.
 
 Every task file also carries the execution evidence: `kata_version`,
-`verify.gate_used`, `verify.commands`, and `verify.ran_at`. The judge compares
+`verify.gate_used`, `verify.commands`, `verify.started_at`, and `verify.ran_at`. The judge compares
 the recorded version and gate with its own and lists a caveat when they
 differ — a verdict produced by a different version, or under a different
 coverage gate, is not the same verdict, and saying so is cheaper than letting
@@ -418,7 +418,7 @@ the sdist by its required root files.
 | Command | Description |
 |---|---|
 | `kata` | Select or create a task and run the complete interactive cycle |
-| `kata --init TASK` | Create a task file and run FIT + THINK (interactive in a terminal, defaults headless) |
+| `kata --init TASK` | Create a task file with `base_commit` and the judge's baseline anchor. In a terminal it goes on to FIT + THINK; without one it stops after the template and leaves both phases `answered: false, skipped: false` for the agent to fill in (recording them as skipped made `--audit` report skips nobody took) |
 | `kata --task TASK` | Resume a specific task |
 | `kata --plan [--task TASK]` | Run FIT and THINK, save the plan, and stop |
 | `kata --check-only` | Run Ruff, pytest, and coverage without task interaction |
@@ -434,14 +434,26 @@ the sdist by its required root files.
 | `kata --force` | With `--install`: back up existing customization to `.bak` and replace it |
 | `kata --version` | Print the package version |
 
-The `--plan`, `--check-only`, `--judge`, `--report`, `--audit`, `--verify-task`
-and `--stamp` combinations are validated by the CLI. In particular, `--plan`
-and `--check-only` cannot be used together, `--judge` cannot be combined with
-either one, `--audit` is mutually exclusive with `--init`, `--plan`,
-`--check-only`, `--judge`, and `--report`, `--verify-task` and `--artifact-task`
-name their own task and exclude every other mode, and `--stamp` excludes every other mode
-(`--commit` only exists with it). `--doctor` is a standalone installation check:
-it cannot be combined with another mode or `--task`.
+Mode combinations are validated by the CLI from one table
+(`_valida_combinacoes()` in `cli.py`), with three rules:
+
+- the action modes — `--doctor`, `--install`, `--uninstall`, `--verify-task`,
+  `--artifact-task`, `--stamp`, `--init`, `--audit`, `--report`, `--judge`,
+  `--plan` and `--check-only` — exclude each other two by two;
+- `--task` only modifies `--init`, `--plan`, `--judge`, `--report` and
+  `--audit` (or the interactive cycle). `--verify-task`, `--artifact-task` and
+  `--stamp` name their own task, and `--doctor`/`--install`/`--uninstall` are
+  global per frontend;
+- `--trusted-base` and `--require-verified` need `--judge`, `--criterion-met`
+  needs `--verify-task`, `--commit` needs `--stamp`, `--force` needs
+  `--install`, and `--json` needs one of `--judge`, `--audit`, `--doctor`,
+  `--verify-task` or `--check-only`.
+
+A rejected combination exits `2`, as any other argparse error.
+
+`kata` is the command the skills run. Without it on `PATH`, `python -m kata`
+works in an interpreter where the package was installed with `pip`; under
+`pipx install kata-dev` only the binary exists.
 
 `--criterion-met` exists only with `--verify-task`, and it is what keeps that
 mode honest: the flag asserts that the `done` criterion declared in THINK was
@@ -557,6 +569,9 @@ reserved for this file and cannot be used as a task name.
   or `--doctor` found a partial install;
 - `2`: invalid CLI arguments, as produced by `argparse`.
 
+With `--json` the exit code does not change; the object on stdout repeats it
+as `exit_code`, so a caller that only kept stdout still has it.
+
 By default, `VERIFIED WITH CAVEATS` (findings of low or medium severity) and
 `UNVERIFIABLE` (insufficient observable evidence) both exit `0`. To make a CI
 gate accept only `VERIFIED`, run `kata --judge --task TASK --require-verified`.
@@ -618,8 +633,19 @@ Runs the objective checks in this order:
    declared in THINK.
 
 Each of the first three runs the command declared in `.kata/config.yaml` for
-that role, or the Python default (`ruff check`, pytest, pytest-cov with
-`--cov-fail-under`) when the role is not declared.
+that role, or the Python default (`ruff check`, pytest, pytest-cov) when the
+role is not declared. With both default roles in effect and `pytest-cov`
+available in the chosen interpreter, test and coverage come from **one**
+pytest run without `--cov-fail-under`: the exit code is the tests', and the
+gate is checked on the `TOTAL` line. A declared config gets the same single
+run with `verify.coverage_runs_tests: true`.
+
+Before the first check, VERIFY writes `verify.started_at` to the task file.
+Agent hosts cap command time, and a host that kills the process mid-run used to
+leave no trace that VERIFY had begun; `started_at` without a later `ran_at`
+marks the interruption, and `--report` says so. While the checks run, the CLI
+prints one progress line per role (`⏳ rodando test…`), because their output is
+captured until each finishes.
 
 In the default path the interpreter is the project's (`.venv/bin/python`,
 `.venv/Scripts/python.exe`, or `venv/`) when it can import the modules of the
@@ -674,6 +700,10 @@ printed as `INCONSISTENTE` and exits `1`, instead of claiming a success the
 evidence does not support. A rejected task whose `verify.hand_back` is `true`
 reports the hand-back explicitly with the number of failed attempts, instead of
 a generic "rejected" that invites yet another fix-verify cycle.
+For any status — including a task still in progress — a `verify.started_at`
+later than the last `ran_at` (or with no `ran_at`) is reported as a VERIFY that
+began and never finished, with the instruction to run it again rather than
+transcribe a result.
 
 ### The short cycle (`kata-agile`)
 
@@ -992,6 +1022,8 @@ verify:
                        # "test", "coverage"): evidence of what executed
   command_argv: {}     # role -> exact argument list, preferred by JUDGE
   coverage_pattern_used: null  # extraction pattern for declared coverage; null for Python default
+  started_at: ""       # UTC timestamp written BEFORE the checks; without a later
+                       # ran_at, the run was interrupted (e.g. a host timeout)
   ran_at: ""           # UTC timestamp of the run (ISO 8601)
 auth:
   action_taken: false
@@ -1086,10 +1118,13 @@ TRIVIAL_MAX_LINES: int
 run_ruff(paths=None, cwd=None) -> VerifyResult
 run_pytest(testpaths=None, ignore=None, cwd=None, extra_args=None) -> VerifyResult
 run_coverage(source="src", testpaths=None, ignore=None, gate=70.0, cwd=None)
+run_pytest_with_coverage(source="src", testpaths=None, ignore=None, gate=70.0, cwd=None)
+    -> tuple[VerifyResult, VerifyResult]
 run_command(cmd: list[str], cwd=None) -> VerifyResult
 run_command_coverage(cmd, pattern=DEFAULT_COVERAGE_PATTERN, gate=70.0, cwd=None)
 search_pattern(pattern, paths=None, cwd=None) -> SearchResult
-run_all(ruff_paths=None, test_paths=None, ignore=None, cov_source="src", gate=70.0, cwd=None, config=None)
+run_all(ruff_paths=None, test_paths=None, ignore=None, cov_source="src", gate=70.0,
+        cwd=None, config=None, ao_iniciar=None)
 
 untracked_files(cwd=None) -> list[str]
 is_inspectable(path: Path) -> bool
@@ -1105,6 +1140,12 @@ caveat, while fit counts it as exceeding the triviality threshold, because
 treating "could not read" as "no lines changed" is what made the triviality
 gate call a new 200-line module trivial.
 
+`run_pytest_with_coverage` returns the test and coverage results of one pytest
+run, shaped exactly like the separate runs (a failed test leaves coverage
+skipped, `executed=False`); `run_all` uses it only when both default roles
+resolve to the same interpreter and it has `pytest-cov`. `ao_iniciar(role)` is
+called before each command — the CLI's progress line.
+
 `VerifyResult` contains `ok`, captured `output`, and a `details` dictionary.
 `SearchResult` contains the searched pattern, `SearchMatch` objects, and the
 number of files containing matches.
@@ -1114,7 +1155,8 @@ number of files containing matches.
 ```python
 load_verify_config(cwd=None) -> VerifyConfig
 config_path(cwd=None) -> Path | None
-VerifyConfig(lint, test, coverage, coverage_pattern, gate)
+VerifyConfig(lint, typecheck, test, coverage, coverage_pattern, gate, profile,
+             test_files, coverage_runs_tests)
 ConfigError
 DEFAULT_COVERAGE_PATTERN: str
 DEFAULT_GATE: float
@@ -1318,6 +1360,14 @@ spelled the same in every frontend; only the *asking tool* becomes `{{ASK}}`.
 Confusing them makes a frontend instruct `route: AskUserQuestion`, which the CLI
 does not accept. `tests/test_skills_build.py` checks this specifically.
 
+**The skills call the `kata` binary.** With `pipx install kata-dev`, the
+recommended install, the system interpreter cannot import the package, so a
+`python -m kata --verify-task` written in a phase failed on the gate the phase
+itself prescribes. Every command with flags in `phases/` uses `kata`; each skill
+that runs the CLI names `python -m kata` (`py -m kata` on Windows) once, as the
+fallback when the binary is not on `PATH`. `tests/test_skills_build.py` rejects
+`python -m kata --` in the sources and a CLI-running skill without the fallback.
+
 Adding a frontend means adding one entry to `FRONTENDS`: its role vocabulary,
 its identity, its capabilities, and where its files go. No phase content has to
 be rewritten — `test_um_frontend_novo_e_so_uma_entrada_na_tabela` proves it by
@@ -1335,7 +1385,8 @@ source that had quietly coupled itself to a real frontend would fail there.
 - The CLI assumes Git is available for diff and branch detection. It continues
   with reduced task detection when branch lookup fails.
 - In non-interactive mode, FIT, THINK, SIMPLIFY, INTENT, and SURGICAL use
-  defaults; `--check-only` is the intended CI entry point. Because there is no
+  defaults (except `--init`, which stops after the template so the agent can
+  fill FIT and THINK); `--check-only` is the intended CI entry point. Because there is no
   way to ask, a mode that needs a task **requires `--task`** and exits `2`
   without it — inventing a name made two runs share one task file and inherit
   each other's phases.
@@ -1346,6 +1397,11 @@ source that had quietly coupled itself to a real frontend would fail there.
   If it cannot parse that line, the check **fails** — "could not measure" is
   not "measured and passed", and reporting `0.0` as approved produced YAML
   that contradicted itself (R10-32).
+
+- Output goes through a pipe in every agent frontend, and on Windows the pipe
+  uses the locale code page (cp1252), which has none of the report's emoji. The
+  CLI replaces characters the encoding cannot represent with `?` instead of
+  crashing; `--json` output is ASCII-escaped and loses nothing.
 
 ## License
 

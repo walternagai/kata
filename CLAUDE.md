@@ -85,21 +85,29 @@ Installers use symlinks (`$OPENCODE_CONFIG_DIR` / `$CLAUDE_CONFIG_DIR`, defaulti
 `~/.config/opencode` / `~/.claude`), so editing files under `opencode/` or `claude-code/` is visible
 immediately without reinstalling — `make reinstall` is only needed for newly added installable files.
 
-The `kata` CLI itself (this tool applied to *other* projects) is invoked as `kata` / `python -m kata`;
-see [`DOCUMENTATION.md`](DOCUMENTATION.md#cli) for its modes (`--init`, `--plan`, `--check-only`,
-`--judge`, `--report`, `--audit`, `--install`) and verification flags (`--ruff-paths`, `--test-paths`, `--cov-source`, `--gate`, and `--trusted-base` for `--judge` in CI).
+The `kata` CLI itself (this tool applied to *other* projects) is invoked as `kata` / `python -m kata`
+(the skills always use `kata`: under `pipx install kata-dev` the module form cannot import the
+package — `test_comandos_das_skills_chamam_o_binario_kata` enforces it). See
+[`DOCUMENTATION.md`](DOCUMENTATION.md#cli) for its modes (`--init`, `--plan`, `--check-only`,
+`--verify-task`, `--artifact-task`, `--stamp`, `--judge`, `--report`, `--audit`, `--doctor`,
+`--install`), verification flags (`--ruff-paths`, `--test-paths`, `--cov-source`, `--gate`, and
+`--trusted-base` for `--judge` in CI) and `--json` (machine-readable result for `--judge`, `--audit`,
+`--doctor`, `--verify-task`, `--check-only`; human text goes to stderr).
 
 ## Architecture
 
 ```
 src/kata/
-├── cli.py       CLI, task persistence (.kata/*.yaml), cycle orchestration, reports
+├── cli.py       CLI, task persistence (.kata/*.yaml), cycle orchestration; mode combinations
+│                validated from one table (_valida_combinacoes), --json via _executa_com_json
+├── report.py    report / audit / doctor / judge-verdict printing, re-exported by cli
 ├── config.py    .kata/config.yaml — project check commands (verify) and advisor settings (advisor)
 ├── skills.py    PHASE_SKILLS / OPTIONAL_PHASES + per-frontend install check (the --doctor preflight)
 ├── install.py   kata --install / --uninstall / --force: copies the skills bundled in
 │                src/kata/assets/ (no checkout needed — pipx install kata-dev has none)
 ├── fit.py       diff_stats() / is_trivial() — the fit gate
-├── verify.py    run_ruff / run_pytest / run_coverage / run_command / search_pattern / run_all(),
+├── verify.py    run_ruff / run_pytest / run_coverage / run_pytest_with_coverage / run_command /
+│                search_pattern / run_all(),
 │                plus the shared git queries: untracked_files / changed_files
 ├── judge.py     collect_claims() + the fraud hunters (six hunt_*() plus
 │                baseline tampering inside judge_task()) + judge_task()
@@ -113,12 +121,17 @@ src/kata/
   commits. `is_trivial()` is true for at most 1 changed file and <10 changed
   lines — this is the triviality gate that lets a task skip straight to VERIFY.
 - `config.py`: reads `.kata/config.yaml` in the *target* project — `verify.lint` / `verify.test` /
-  `verify.coverage` (string or list), `coverage_pattern`, `gate`, and `advisor` configuration
+  `verify.coverage` (string or list), `coverage_pattern`, `gate`, `coverage_runs_tests` (the
+  declared coverage command also supplies `tests_pass`, so the suite runs once), and `advisor` configuration
   (`advisor.enabled`, `advisor.model`, `advisor.effort`, `advisor.skip_trivial`). A declared role is run
   verbatim; an omitted one falls back to the Python default. Invalid config raises `ConfigError` and
   the CLI exits 1 rather than silently checking something the project never asked for.
 - `verify.py`: independent functions per role; `run_all()` runs lint + test, then coverage only if
-  the test step passed (short-circuits on failure). `run_command()` executes a declared command and
+  the test step passed (short-circuits on failure). With both Python default roles in effect and
+  `pytest-cov` in the resolved interpreter, `run_pytest_with_coverage()` gets both from **one**
+  pytest run without `--cov-fail-under` (gate checked on `TOTAL`, R13-3); a `.venv` with pytest but
+  no pytest-cov keeps two runs so `tests_pass` is still measured in the project's environment.
+  `run_all(ao_iniciar=...)` is the CLI's per-role progress hook. `run_command()` executes a declared command and
   judges it by exit code; `run_command_coverage()` extracts the percentage and applies the gate here,
   because `--cov-fail-under` does not exist outside Python. It also hosts the shared git queries —
   `untracked_files()` and `changed_files()` — so the CLI (SURGICAL's file list) and the judge
@@ -163,7 +176,12 @@ src/kata/
   markers prove Kata created a directory or file; user content is kept or moved to `.bak` under
   `--force`, and `--uninstall` removes only what Kata wrote.
 - Exit codes: `0` pass, `1` cycle/report/judge failure, audit fakes/skips/degraded, or a partial install
-  found by `--doctor`; `2` invalid CLI args (argparse).
+  found by `--doctor`; `2` invalid CLI args (argparse). `--json` never changes the code; the object
+  repeats it as `exit_code`.
+- `_step_verify(path=...)` writes `verify.started_at` to the task file **before** running checks
+  (R13-4): a host that kills the process on timeout otherwise left no trace, and `--report` flags a
+  `started_at` newer than `ran_at`. A non-TTY `--init` stops after the template (R13-5) instead of
+  recording FIT/THINK as `skipped`.
 
 ### Adding or changing a phase skill
 

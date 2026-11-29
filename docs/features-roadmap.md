@@ -1,6 +1,6 @@
 # Features do Kata — inventário e roadmap
 
-> Inventário revisado sobre a **v0.12.0**.
+> Inventário revisado sobre a **v0.15.0**.
 > As contagens de cenários e
 > de extensões de linguagem são conferidas por `tests/test_docs_eval.py`; o
 > commit exato de cada afirmação fica no histórico do Git.
@@ -22,11 +22,17 @@ agente OpenCode + skills Claude Code.
 |---|---|---|
 | Ciclo completo 9 fases (interativo e headless) | `cli.py` `_step_*` | ✅ |
 | `--init`, `--plan`, `--check-only`, `--task`, `--judge`, `--report`, `--audit`, `--doctor`, `--stamp` | `cli.py` `main()` | ✅ |
+| Combinações de modos validadas por tabela (R13-7) | `cli.py` `_valida_combinacoes` | ✅ |
+| Saída `--json` para `--judge`, `--audit`, `--doctor`, `--verify-task`, `--check-only` (texto humano no stderr) | `cli.py` `_executa_com_json` | ✅ |
+| `--init` sem terminal cria só o template, sem marcar FIT/THINK como pulados | `cli.py` | ✅ |
+| Saída tolerante a code page sem emoji (cp1252 em pipe no Windows) | `cli.py` `_saida_tolerante` | ✅ |
 | VERIFY e ARTIFACT avulsos: `--verify-task`, `--artifact-task` | `cli.py` `main()` | ✅ |
 | Gate de CI por veredito exato: `--judge --require-verified` | `cli.py` `main()` | ✅ |
 | REPORT, AUDIT e ARTIFACT independem do config de VERIFY e diagnosticam campos estruturais inválidos da tarefa | `cli.py` `_validate_task_view` e `main()` | ✅ |
 | FIT gate + triviality gate | `fit.py` (lógica), `cli.py` (fluxo) | ✅ |
-| Verificação ruff/pytest/coverage com gate (default 70%) e `--cov-fail-under` | `verify.py` | ✅ |
+| Verificação ruff/pytest/coverage com gate (default 70%); teste e coverage numa execução só do pytest quando o interpretador tem pytest-cov | `verify.py` `run_pytest_with_coverage` | ✅ |
+| `verify.coverage_runs_tests`: coverage declarado que também fornece `tests_pass` | `config.py`, `verify.py` | ✅ |
+| `verify.started_at` antes dos checks + aviso de VERIFY interrompido no `--report` + progresso por papel | `cli.py`, `verify.py` `run_all(ao_iniciar=)` | ✅ |
 | Múltiplos sources de coverage via `--cov-source` | `verify.py`/`cli.py` (R12-02) | ✅ |
 | JUDGE adversarial: 7 fraudes, pontos cegos, vereditos VERIFIED/CAVEATS/UNVERIFIABLE/REFUTED | `judge.py` | ✅ |
 | Sondas de linguagem (10 famílias de sondas, 17 extensões: Python, JS/TS, Go, Ruby, Rust, Java/Kotlin, C#, PHP, Swift, Elixir/ExUnit) | `judge.py` `_LANGUAGES` | ✅ |
@@ -77,14 +83,15 @@ agente OpenCode + skills Claude Code.
 
 | Prioridade | Item | Critério de aceite |
 |---|---|---|
-| Média | **Saída JSON versionada para JUDGE e AUDIT.** | Consumidores recebem veredito, achados e pontos cegos sem extrair texto do terminal. A saída humana e os códigos de saída padrão não mudam. |
+| Baixa | **Versionar o formato do `--json`.** A 0.15.0 entregou a saída (veredito, achados, pontos cegos, fases), sem campo de versão do formato. | O objeto declara a versão do formato, e um teste reprova mudança incompatível sem subir a versão. |
 | Média | **Diagnosticar o uso de diretórios em `surgical.files`.** JUDGE compara nomes de arquivos exatos; declarar um diretório não cobre seus descendentes. | O CLI explica a limitação antes do JUDGE e orienta a declarar os arquivos individualmente. Não aprovar subárvores por prefixo de forma implícita. |
 | Baixa | **Sondas de mais linguagens**, conforme demanda. | Cada sonda vem com cenários de trabalho honesto, enfraquecimento detectável e limitações explícitas. |
 
 Para tarefas antigas, não preencher `approved_commit` em massa por inferência:
 carimbar apenas quando houver evidência do commit que realmente encerrou a
-tarefa. As entregas anteriores (extração de `report.py`, quatro adapters e
-publicação no PyPI) já constam no inventário, não no backlog.
+tarefa. As entregas anteriores (extração de `report.py`, quatro adapters,
+publicação no PyPI e, na 0.15.0, a saída `--json`) já constam no inventário,
+não no backlog.
 
 ## 4. Não-objetivos (fora de escopo até decisão)
 

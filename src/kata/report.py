@@ -14,6 +14,7 @@ circular). O que este módulo contém é puro I/O, sem dependência do cli.
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Any
 
 from kata import __version__
@@ -22,12 +23,24 @@ from kata.skills import InstallStatus, doctor_domain, doctor_optional_phases
 from kata.verify import ROLE_LABELS, consistency_failures
 
 
+def _largura(texto: str) -> int:
+    """Colunas que o texto ocupa no terminal: emoji e CJK valem duas (R13-9)."""
+    return sum(
+        0
+        if unicodedata.combining(c) or c == "\ufe0f"
+        else 2
+        if unicodedata.east_asian_width(c) in ("W", "F")
+        else 1
+        for c in texto
+    )
+
+
 def _print_header(text: str) -> None:
     width = 60
     print()
     print("┌" + "─" * (width - 2) + "┐")
     for line in text.split("\n"):
-        print(f"│ {line:<{width - 3}}│")
+        print(f"│ {line}{' ' * max(0, width - 3 - _largura(line))}│")
     print("└" + "─" * (width - 2) + "┘")
     print()
 

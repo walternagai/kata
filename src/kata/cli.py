@@ -1155,15 +1155,11 @@ def _step_verify(
 
     # Resumo
     print()
+    # R13-9: a caixa literal tinha larguras contadas à mão e não fechava.
     if all_ok:
-        print("┌" + "─" * 58 + "┐")
-        print("│  ✅  KATA CYCLE — APROVADO                             │")
-        print("└" + "─" * 58 + "┘")
+        _print_header(" ✅  KATA CYCLE — APROVADO")
     else:
-        print("┌" + "─" * 58 + "┐")
-        print("│  ❌  KATA CYCLE — REJEITADO                            │")
-        print("│     Corrija os problemas e rode novamente.              │")
-        print("└" + "─" * 58 + "┘")
+        _print_header(" ❌  KATA CYCLE — REJEITADO\n    Corrija os problemas e rode novamente.")
 
     return data
 
@@ -2141,7 +2137,9 @@ def main() -> None:
         print(f"\n📝  Resultado salvo em {path}")
         sys.exit(1 if faltando else 0)
 
-    _kata_dir().mkdir(parents=True, exist_ok=True)
+    # R13-9: nada de criar `.kata/` aqui. `--check-only` no CI deixava o
+    # diretório no projeto sem gravar nada nele; quem grava é `_save_task`,
+    # que já cria o diretório pai.
 
     # --stamp não verifica nada: só fecha a janela do juiz com o commit que
     # já existe. Fica antes da leitura do config, que não tem o que dizer aqui.

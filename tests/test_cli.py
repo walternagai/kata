@@ -335,6 +335,15 @@ class TestPrintHeader:
         assert "Linha 1" in captured.out
         assert "Linha 2" in captured.out
 
+    def test_borda_fecha_com_emoji(self, capsys) -> None:
+        """R13-9: emoji ocupa duas colunas; a borda direita tem de alinhar."""
+        from kata.report import _largura
+
+        cli._print_header(" ✅  KATA CYCLE — APROVADO\nsem emoji")
+        linhas = [linha for linha in capsys.readouterr().out.splitlines() if linha]
+
+        assert {_largura(linha) for linha in linhas} == {60}
+
 
 class TestStepThink:
     """Testa _step_think em modos interativo e não-interativo."""
@@ -1210,6 +1219,18 @@ class TestMainHelp:
 
 class TestMainCheckOnly:
     """Testa o modo --check-only via main()."""
+
+    @patch("kata.cli.run_all")
+    def test_check_only_nao_cria_kata_dir(self, mock_run_all, tmp_path, monkeypatch) -> None:
+        """R13-9: o CI roda `--check-only` e não grava nada — nem o diretório."""
+        mock_run_all.return_value = {"ruff": VerifyResult(ok=True)}
+        monkeypatch.chdir(tmp_path)
+
+        with patch("sys.argv", ["kata", "--check-only"]):
+            with pytest.raises(SystemExit):
+                cli.main()
+
+        assert not (tmp_path / ".kata").exists()
 
     @patch("kata.cli.run_all")
     @patch("kata.cli._kata_dir")

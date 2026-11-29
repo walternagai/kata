@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 from ast import literal_eval
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -821,8 +822,12 @@ def run_all(
     gate: float = 70.0,
     cwd: Path | None = None,
     config: VerifyConfig | None = None,
+    ao_iniciar: Callable[[str], None] | None = None,
 ) -> dict[str, VerifyResult]:
     """Executa todas as verificações: lint → typecheck → test → coverage.
+
+    `ao_iniciar(papel)` é chamado antes de cada execução — o CLI o usa para
+    mostrar progresso enquanto a saída do comando está sendo capturada (R13-4).
 
     Otimização: no perfil `python` sem teste nem coverage declarados, os dois
     saem de uma execução só do pytest (`run_pytest_with_coverage`, R13-3);
@@ -852,12 +857,19 @@ def run_all(
     cfg = config or VerifyConfig()
     results: dict[str, VerifyResult] = {}
 
+    def anuncia(papel: str) -> None:
+        if ao_iniciar is not None:
+            ao_iniciar(papel)
+
+    if cfg.lint is not None or cfg.profile == "python":
+        anuncia("ruff")
     if cfg.lint is not None:
         results["ruff"] = run_command(cfg.lint, cwd=cwd)
     elif cfg.profile == "python":
         results["ruff"] = run_ruff(paths=ruff_paths, cwd=cwd)
 
     if cfg.typecheck is not None:
+        anuncia("typecheck")
         results["typecheck"] = run_command(cfg.typecheck, cwd=cwd)
 
     if (
@@ -866,17 +878,21 @@ def run_all(
         and cfg.coverage is None
         and _cobertura_numa_passada(cwd)
     ):
+        anuncia("pytest")
         results["pytest"], results["coverage"] = run_pytest_with_coverage(
             source=cov_source, testpaths=test_paths, ignore=ignore, gate=gate, cwd=cwd
         )
         return results
 
     if cfg.coverage_runs_tests and cfg.coverage is not None:
+        anuncia("pytest")
         results["pytest"], results["coverage"] = _teste_pelo_coverage_declarado(
             cfg.coverage, cfg.coverage_pattern, gate, cwd
         )
         return results
 
+    if cfg.test is not None or cfg.profile == "python":
+        anuncia("pytest")
     if cfg.test is not None:
         results["pytest"] = run_command(cfg.test, cwd=cwd)
     elif cfg.profile == "python":
@@ -885,6 +901,7 @@ def run_all(
     if cfg.coverage is None and cfg.profile == "declared":
         return results
     if "pytest" not in results or results["pytest"].ok:
+        anuncia("coverage")
         if cfg.coverage is not None:
             results["coverage"] = run_command_coverage(
                 cfg.coverage,

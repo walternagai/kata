@@ -1002,13 +1002,29 @@ def _step_verify(
     gate: float = 70.0,
     config: VerifyConfig | None = None,
     criterion_met: bool | None = None,
+    path: Path | None = None,
 ) -> dict[str, Any]:
-    """Fase 4: GOAL-DRIVEN — verificação de qualidade (lint + teste + coverage)."""
+    """Fase 4: GOAL-DRIVEN — verificação de qualidade (lint + teste + coverage).
+
+    Com `path`, grava `verify.started_at` na tarefa ANTES de rodar (R13-4): um
+    host que mata o processo por timeout deixava a tarefa sem rastro nenhum de
+    que o VERIFY começou, e o agente tendia a repetir ou transcrever à mão.
+    `started_at` sem `ran_at` posterior é a marca da interrupção.
+    """
     _print_header("4. GOAL-DRIVEN — Verificação de qualidade")
     # Parte do verify existente (ex.: attempts de uma execução anterior) para
     # que o contador de tentativas sobreviva entre retomadas da tarefa.
     # K-11: seção não-mapa (YAML à mão) vira {} — nunca AttributeError.
     verify: dict[str, Any] = dict(_secao(data, "verify"))
+    verify["started_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+    if path is not None:
+        _save_task(path, {**data, "verify": verify})
+
+    def anuncia(papel: str) -> None:
+        # A saída dos checks é capturada; sem isto, uma suíte longa é minutos
+        # de terminal parado, indistinguível de processo travado.
+        print(f"  ⏳ rodando {COMMAND_LABELS[papel]}…", flush=True)
+
     results = run_all(
         ruff_paths=ruff_paths,
         test_paths=test_paths,
@@ -1016,6 +1032,7 @@ def _step_verify(
         cov_source=cov_source,
         gate=gate,
         config=config,
+        ao_iniciar=anuncia,
     )
 
     all_ok = bool(results) and all(result.ok for result in results.values())
@@ -1459,6 +1476,18 @@ def _detect_scratch_files() -> list[str]:
     return [f for f in _changed_paths() if is_debris_file(f)]
 
 
+def _verify_interrompido(verify: dict[str, Any]) -> bool:
+    """`started_at` posterior ao último `ran_at` (ou sem `ran_at`): VERIFY morto no meio.
+
+    ISO 8601 em UTC com a mesma precisão ordena como texto.
+    """
+    inicio = verify.get("started_at")
+    fim = verify.get("ran_at")
+    if not isinstance(inicio, str) or not inicio:
+        return False
+    return not isinstance(fim, str) or not fim or inicio > fim
+
+
 def _step_report(task: str, data: dict[str, Any]) -> None:
     """Fase 5: REPORT — relatório outcome-first.
 
@@ -1481,6 +1510,14 @@ def _step_report(task: str, data: dict[str, Any]) -> None:
         print(f"{icon}  KATA CYCLE — INCONSISTENTE: status approved, mas " + "; ".join(falhas))
     else:
         print(f"  ⏳  Tarefa '{task}' está em andamento (status: {status})")
+    # Vale para qualquer status: interrompido depois de um VERIFY anterior, o
+    # status gravado ainda é o da execução velha.
+    if _verify_interrompido(verify):
+        print(
+            f"  ⚠  VERIFY iniciado em {verify['started_at']} e não concluído — o processo "
+            "foi interrompido (timeout do host?). Rode a verificação de novo; não transcreva."
+        )
+    if outcome not in ("approved", "rejected", "inconsistent"):
         return
 
     # O que foi feito
@@ -1732,6 +1769,7 @@ def _init_task(task: str) -> bool:
             "commands": {},
             "command_argv": {},
             "coverage_pattern_used": None,
+            "started_at": "",
             "ran_at": "",
         },
         "auth": {"action_taken": False, "authorized": False, "action": "", "quote": ""},
@@ -2263,6 +2301,7 @@ def main() -> None:
             gate=gate,
             config=config,
             criterion_met=args.criterion_met,
+            path=path,
         )
         _save_task(path, data)
         print(f"\n📝  Resultado salvo em {path}")
@@ -2322,6 +2361,7 @@ def main() -> None:
         cov_source=cov_source,
         gate=gate,
         config=config,
+        path=path,
     )
     _save_task(path, data)
     if not fit_trivial:

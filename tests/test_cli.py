@@ -5250,3 +5250,98 @@ class TestCombinacoesDeModos:
             if modo == "verify_task":
                 argv.remove("--criterion-met")
             assert not self._rejeita(argv), flag
+
+
+class TestVerifyInterrompido:
+    """R13-4: timeout do host não pode apagar o rastro de que o VERIFY começou."""
+
+    @patch("kata.cli._confirm", return_value=True)
+    @patch("kata.cli.run_all")
+    def test_started_at_vai_ao_disco_antes_dos_checks(
+        self, mock_run_all, _confirm, tmp_path
+    ) -> None:
+        path = tmp_path / ".kata" / "t.yaml"
+        no_disco: dict = {}
+
+        def roda(**_kwargs):
+            no_disco.update(cli._deserialize(path.read_text(encoding="utf-8")))
+            return {"ruff": VerifyResult(ok=True)}
+
+        mock_run_all.side_effect = roda
+        cli._step_verify("t", {"task": "t", "done": "x"}, path=path)
+
+        assert no_disco["verify"]["started_at"]
+        assert not no_disco["verify"].get("ran_at")
+
+    @patch("kata.cli._confirm", return_value=True)
+    @patch("kata.cli.run_all")
+    def test_anuncia_cada_papel_antes_de_rodar(self, mock_run_all, _confirm, capsys) -> None:
+        def roda(**kwargs):
+            kwargs["ao_iniciar"]("pytest")
+            return {"pytest": VerifyResult(ok=True)}
+
+        mock_run_all.side_effect = roda
+        cli._step_verify("t", {"task": "t", "done": "x"})
+
+        assert "rodando test" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        ("verify", "interrompido"),
+        [
+            ({"started_at": "2026-11-29T10:00:05+00:00"}, True),
+            ({"started_at": "2026-11-29T10:00:05+00:00", "ran_at": ""}, True),
+            (
+                {"started_at": "2026-11-29T10:00:05+00:00", "ran_at": "2026-11-29T10:00:00+00:00"},
+                True,
+            ),
+            (
+                {"started_at": "2026-11-29T10:00:00+00:00", "ran_at": "2026-11-29T10:00:05+00:00"},
+                False,
+            ),
+            ({"ran_at": "2026-11-29T10:00:05+00:00"}, False),
+            ({"started_at": None}, False),
+        ],
+    )
+    def test_detecta_interrupcao(self, verify: dict, interrompido: bool) -> None:
+        assert cli._verify_interrompido(verify) is interrompido
+
+    @patch("kata.cli._detect_scratch_files", return_value=[])
+    def test_relatorio_avisa_da_interrupcao(self, _scratch, capsys) -> None:
+        data = {
+            "status": "draft",
+            "verify": {"started_at": "2026-11-29T10:00:05+00:00", "ran_at": ""},
+            "artifact": {},
+        }
+        cli._step_report("t", data)
+
+        assert "não concluído" in capsys.readouterr().out
+
+
+class TestProgressoDoRunAll:
+    """R13-4: `ao_iniciar` é chamado antes de cada execução, e só das que rodam."""
+
+    @patch("kata.verify._run")
+    def test_passada_unica_anuncia_lint_e_teste(self, mock_run) -> None:
+        from kata.verify import run_all
+
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout="TOTAL 100 5 95%", stderr=""
+        )
+        papeis: list[str] = []
+        run_all(ao_iniciar=papeis.append)
+
+        assert papeis == ["ruff", "pytest"]
+
+    @patch("kata.verify._run")
+    def test_teste_reprovado_nao_anuncia_coverage(self, mock_run) -> None:
+        from kata.config import VerifyConfig
+        from kata.verify import run_all
+
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=1, stdout="1 failed", stderr=""
+        )
+        papeis: list[str] = []
+        cfg = VerifyConfig(profile="declared", test=["npm", "test"], coverage=["npm", "run", "c"])
+        run_all(config=cfg, ao_iniciar=papeis.append)
+
+        assert papeis == ["pytest"]

@@ -62,6 +62,7 @@ Para esta fase, use:
 
 - **mensagem no chat** (via `kata-question`): pergunte ao usuário se o critério de sucesso foi satisfeito.
 - **`bash`**: execute `kata --verify-task <tarefa>` e repasse essa resposta via `--criterion-met` ou `--no-criterion-met`. O CLI roda os checks do projeto e grava as evidências e o status; não os transcreva à mão. Para CI sem tarefa, use `kata --check-only`.
+- **Tempo**: o comando roda a suíte inteira e pode levar minutos. Se o `bash` tiver limite de tempo, peça o maior disponível (ou rode em segundo plano, se o host permitir). Se o comando for interrompido, rode-o de novo: `verify.started_at` sem `ran_at` posterior já denuncia a interrupção, e transcrever o resultado à mão é evidência digitada.
 
 ## Referência dos checks (defaults apenas para o perfil Python)
 
@@ -243,6 +244,7 @@ verify:
   command_argv:         # a lista exata é gravada para cada comando executado
     lint: ["/venv/bin/python", "-m", "ruff", "check", "src/", "tests/"]
   coverage_pattern_used: null  # null para o default Python
+  started_at: "2026-10-28T12:34:41+00:00"
   ran_at: "2026-10-28T12:34:56+00:00"
 ```
 

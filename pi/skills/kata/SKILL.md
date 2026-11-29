@@ -218,6 +218,9 @@ verify:
                        # executado, não só do resultado
   command_argv: {}     # papel → lista exata de argumentos executados
   coverage_pattern_used: null  # padrão do coverage declarado; null para o default Python
+  started_at: ""       # instante UTC em que o VERIFY começou, gravado ANTES
+                       # dos checks: sem `ran_at` posterior, o processo foi
+                       # interrompido (ex.: timeout do host) — rode de novo
   ran_at: ""           # instante UTC da execução (ISO 8601)
 preflight:
   skills_missing: []    # skills de fase que não carregaram nesta execução.

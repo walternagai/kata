@@ -5034,6 +5034,32 @@ class TestFlagsIgnoradas:
         assert "--test-paths" in out
 
     @patch("kata.cli.run_all")
+    def test_avisa_com_coverage_runs_tests(
+        self, mock_run_all, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """R13-3: o coverage declarado é o teste; `--test-paths`/`--ignore` não valem."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / ".kata").mkdir()
+        (tmp_path / ".kata" / "config.yaml").write_text(
+            'verify:\n  coverage: "true"\n  coverage_runs_tests: true\n'
+            "  coverage_pattern: '(\\\\d+)%'\n",
+            encoding="utf-8",
+        )
+        mock_run_all.return_value = {
+            "pytest": VerifyResult(ok=True),
+            "coverage": VerifyResult(ok=True, details={"coverage_pct": 90.0, "gate": 70.0}),
+        }
+
+        argv = ["kata", "--check-only", "--test-paths", "tests/unit", "--ignore", "tests/slow"]
+        with patch("sys.argv", argv):
+            with pytest.raises(SystemExit):
+                cli.main()
+
+        out = capsys.readouterr().out
+        assert "--test-paths (verify.coverage_runs_tests)" in out
+        assert "--ignore (verify.coverage_runs_tests)" in out
+
+    @patch("kata.cli.run_all")
     def test_sem_config_flag_nao_avisa(self, mock_run_all, tmp_path, monkeypatch, capsys) -> None:
         monkeypatch.chdir(tmp_path)
         mock_run_all.return_value = {

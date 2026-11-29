@@ -433,3 +433,33 @@ class TestTopoDesconhecido:
         cfg2 = load_advisor_config(cwd=tmp_path)
         assert cfg2.enabled is False
         assert cfg2.effort == "max"
+
+
+class TestCoverageRunsTests:
+    """R13-3: `verify.coverage_runs_tests` — uma fonte só para `tests_pass`."""
+
+    def test_lido_como_bool(self, tmp_path) -> None:
+        _escreve(tmp_path, "verify:\n  coverage: npm run cov\n  coverage_runs_tests: true\n")
+        assert load_verify_config(cwd=tmp_path).coverage_runs_tests is True
+
+    def test_default_e_falso(self, tmp_path) -> None:
+        _escreve(tmp_path, "verify:\n  coverage: npm run cov\n")
+        assert load_verify_config(cwd=tmp_path).coverage_runs_tests is False
+
+    def test_com_test_declarado_e_erro(self, tmp_path) -> None:
+        _escreve(
+            tmp_path,
+            "verify:\n  test: npm test\n  coverage: npm run cov\n  coverage_runs_tests: true\n",
+        )
+        with pytest.raises(ConfigError, match="dispensa `verify.test`"):
+            load_verify_config(cwd=tmp_path)
+
+    def test_sem_coverage_e_erro(self, tmp_path) -> None:
+        _escreve(tmp_path, "verify:\n  lint: npx eslint\n  coverage_runs_tests: true\n")
+        with pytest.raises(ConfigError, match="exige `verify.coverage`"):
+            load_verify_config(cwd=tmp_path)
+
+    def test_nao_bool_e_erro(self, tmp_path) -> None:
+        _escreve(tmp_path, "verify:\n  coverage: npm run cov\n  coverage_runs_tests: 'sim'\n")
+        with pytest.raises(ConfigError, match="true ou false"):
+            load_verify_config(cwd=tmp_path)

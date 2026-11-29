@@ -513,6 +513,7 @@ advisor:
 | `verify.test_files` | Exact Git-relative file paths (forward slashes, no globs) to additionally recognize as tests in JUDGE. This is inspection metadata, not a command, and does not change test runner selection |
 | `verify.coverage_pattern` | Regex whose first group is the coverage percentage. Default reads the `TOTAL` line pytest-cov prints |
 | `verify.gate` | Minimum coverage percentage. A `--gate` flag overrides it |
+| `verify.coverage_runs_tests` | `true` makes the declared `coverage` command also supply `tests_pass` from its exit code, so the suite runs once instead of twice. Requires `verify.coverage`, forbids `verify.test` (two sources for one claim), and the command must not enforce the gate itself (no `--cov-fail-under`): Kata applies `verify.gate` to the extracted percentage. Default `false` |
 | Unknown key under `advisor` | A named error, same reason: `enabld: false` (typo) used to be dropped and the advisor stayed on, while a misspelled `model` silently fell back to the default |
 | `advisor.enabled` | Whether semantic adversarial review is active (`true`, `false`, `auto`, `never`). Default `true` |
 | `advisor.model` | Optional model identifier passed to the host's reviewer (e.g. `<provider>/<model>#<variant>`). Kata validates it as a non-empty string and never interprets it — no model is required to run Stage 2 |
@@ -527,10 +528,14 @@ Polyglot projects can use one repository script per role to run multiple
 stacks and propagate their failures.
 
 A declared role is run verbatim and judged by its exit code, the one contract
-every lint and test tool honours. Coverage is the exception: the built-in path
-delegates the gate to `--cov-fail-under`, which does not exist outside Python,
-so a declared coverage command has its percentage extracted with
-`coverage_pattern` and compared here. Missing, non-finite, or out-of-range
+every lint and test tool honours. Coverage is the exception: its percentage is
+extracted (with `coverage_pattern` for a declared command, from the `TOTAL`
+line for the built-in path) and compared to the gate by Kata. When the
+built-in test and coverage roles are both in effect and the interpreter has
+`pytest-cov`, they come from **one** pytest run without `--cov-fail-under`:
+the exit code is the tests', and the gate is checked on `TOTAL`. If the
+project's `.venv` has pytest but not pytest-cov, the two runs stay separate so
+`tests_pass` is still measured in the project's environment. Missing, non-finite, or out-of-range
 measurements fail the check and are recorded as `null`, distinct from `0%`.
 
 A config file that exists but is invalid **aborts with exit code 1**. Falling

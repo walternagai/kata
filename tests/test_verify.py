@@ -1215,3 +1215,150 @@ class TestInterpretadorDoProjeto:
         assert comando.startswith("python -m pytest")
         assert str(tmp_path) not in comando
         _interpretador_do_projeto.cache_clear()
+
+
+def _chamadas_pytest(mock_run: MagicMock) -> list[list[str]]:
+    """Execuções do pytest (as sondas `-c import ...` não contam)."""
+    return [c[0][0] for c in mock_run.call_args_list if "pytest" in c[0][0][1:3]]
+
+
+def _processo(returncode: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr="")
+
+
+class TestTesteECoverageNumaPassada:
+    """R13-3: o perfil Python default roda a suíte uma vez, não duas.
+
+    `pytest` seguido de `pytest --cov` dobrava o VERIFY (9,6s → 21,8s no
+    próprio repo) e o JUDGE, que re-executa tudo, dobrava de novo.
+    """
+
+    @patch("kata.verify._run")
+    def test_suite_roda_uma_vez(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(0, "TOTAL   100   5   95%")
+
+        results = run_all()
+
+        execucoes = _chamadas_pytest(mock_run)
+        assert len(execucoes) == 1
+        assert results["pytest"].ok is True
+        assert results["coverage"].ok is True
+        assert results["coverage"].details["coverage_pct"] == 95.0
+        assert results["pytest"].argv == results["coverage"].argv
+
+    @patch("kata.verify._run")
+    def test_gate_sai_do_comando_e_e_conferido_pelo_total(self, mock_run: MagicMock) -> None:
+        """Com `--cov-fail-under` no comando, exit 1 seria teste OU gate."""
+        mock_run.return_value = _processo(0, "TOTAL   100   50   50%")
+
+        results = run_all(gate=70.0)
+
+        (execucao,) = _chamadas_pytest(mock_run)
+        assert not any(a.startswith("--cov-fail-under") for a in execucao)
+        assert "--tb=short" in execucao
+        assert results["pytest"].ok is True
+        assert results["coverage"].ok is False
+        assert results["coverage"].details["coverage_pct"] == 50.0
+
+    @patch("kata.verify._run")
+    def test_teste_reprovado_pula_o_coverage_como_antes(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(1, "2 failed\nTOTAL   100   5   95%")
+
+        results = run_all()
+
+        assert len(_chamadas_pytest(mock_run)) == 1
+        assert results["pytest"].ok is False
+        assert results["coverage"].executed is False
+        assert results["coverage"].details["coverage_pct"] is None
+        assert results["coverage"].argv == ()
+
+    @patch("kata.verify._run")
+    def test_sem_linha_total_reprova_o_coverage(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(0, "5 passed")
+
+        results = run_all()
+
+        assert results["pytest"].ok is True
+        assert results["coverage"].ok is False
+        assert "TOTAL" in results["coverage"].output
+
+    @patch("kata.verify.importlib.util.find_spec", return_value=None)
+    @patch("kata.verify._run")
+    def test_python_do_kata_sem_pytest_cov_mantem_duas_execucoes(
+        self, mock_run: MagicMock, _find_spec: MagicMock
+    ) -> None:
+        mock_run.return_value = _processo(0, "TOTAL   100   5   95%")
+
+        run_all()
+
+        assert len(_chamadas_pytest(mock_run)) == 2
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="venv falso é um script POSIX")
+    def test_venv_sem_pytest_cov_mede_o_teste_no_venv(self, tmp_path: Path) -> None:
+        """O teste roda no `.venv` do projeto; só o coverage cai no Python do kata.
+
+        Fundir aqui mediria `tests_pass` no interpretador errado — suíte verde
+        gravada como reprovada.
+        """
+        python = _venv_falso(tmp_path, 0)
+        _interpretador_do_projeto.cache_clear()
+
+        def responde(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+            sonda_cov = "-c" in cmd and "pytest_cov" in cmd[-1]
+            return _processo(1 if sonda_cov else 0, "TOTAL   100   5   95%")
+
+        try:
+            with patch("kata.verify._run", side_effect=responde) as mock_run:
+                results = run_all(cwd=tmp_path)
+        finally:
+            _interpretador_do_projeto.cache_clear()
+
+        execucoes = _chamadas_pytest(mock_run)
+        assert len(execucoes) == 2
+        assert results["pytest"].argv[0] == str(python)
+        assert results["coverage"].argv[0] == sys.executable
+
+
+class TestCoverageDeclaradoRodaOsTestes:
+    """R13-3: com `coverage_runs_tests`, o comando declarado roda uma vez."""
+
+    CMD = ["npm", "run", "cov"]
+
+    def _cfg(self) -> VerifyConfig:
+        return VerifyConfig(
+            profile="declared",
+            coverage=self.CMD,
+            coverage_runs_tests=True,
+            coverage_pattern=r"All files\s*\|\s*(\d+(?:\.\d+)?)",
+        )
+
+    @patch("kata.verify._run")
+    def test_uma_execucao_alimenta_teste_e_coverage(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(0, "All files | 88.5 |")
+
+        results = run_all(config=self._cfg(), gate=80.0)
+
+        assert mock_run.call_count == 1
+        assert results["pytest"].ok is True
+        assert results["coverage"].ok is True
+        assert results["coverage"].details["coverage_pct"] == 88.5
+        assert results["pytest"].argv == results["coverage"].argv == tuple(self.CMD)
+
+    @patch("kata.verify._run")
+    def test_gate_nao_batido_nao_reprova_o_teste(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(0, "All files | 50 |")
+
+        results = run_all(config=self._cfg(), gate=80.0)
+
+        assert results["pytest"].ok is True
+        assert results["coverage"].ok is False
+
+    @patch("kata.verify._run")
+    def test_teste_reprovado_pula_o_coverage(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = _processo(1, "1 failing\nAll files | 95 |")
+
+        results = run_all(config=self._cfg())
+
+        assert results["pytest"].ok is False
+        assert results["coverage"].executed is False
+        assert results["coverage"].details["coverage_pct"] is None

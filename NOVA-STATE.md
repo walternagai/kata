@@ -30,7 +30,8 @@ handoff: null
 
 | 항목 | 심각도 | 상태 |
 |------|:------:|------|
-| — | — | — |
+| R13-3: `coverage_runs_tests` não avisa que `--test-paths`/`--ignore` são ignorados (cli.py:2185-2187) | Warning | 해결 — aviso adicionado + teste |
+| R13-3: tarefas aprovadas por kata ≤ 0.14.0 ganham ponto cego de argv no `--judge` (quebra `--require-verified`) | Warning | 미해결 — documentar no CHANGELOG |
 
 ## 🛡️ 규칙 우회 이력
 
@@ -45,7 +46,7 @@ handoff: null
 ## 🔗 Refs
 - **Plan**: none
 - **Design**: none
-- **Last Verification**: /nova:check → PASS — paper/jserd/paper.tex, paper/jserd/paper.pdf | 2026-09-16T21:45:00-03:00
+- **Last Verification**: /nova:review → PASS (2 Warning) — R13-3: src/kata/verify.py, src/kata/config.py, tests/test_verify.py, tests/test_config.py, DOCUMENTATION.md, .kata/config.yaml | 2026-11-29T12:40:00-03:00
 
 ---
 

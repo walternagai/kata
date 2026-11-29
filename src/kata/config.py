@@ -65,7 +65,9 @@ _ROLES = ("lint", "typecheck", "test", "coverage")
 # O que pode aparecer dentro de `verify`. Qualquer outra chave é erro nomeado
 # (ver o docstring do módulo): antes, `verify.typecheck` num kata que não
 # conhecia o papel era lido, descartado e o VERIFY aprovava sem ele.
-_VERIFY_KEYS = frozenset({*_ROLES, "coverage_pattern", "gate", "profile", "test_files"})
+_VERIFY_KEYS = frozenset(
+    {*_ROLES, "coverage_pattern", "coverage_runs_tests", "gate", "profile", "test_files"}
+)
 
 # O que pode aparecer no topo do arquivo. Fechar o nível de cima é tão
 # necessário quanto fechar `verify`: um `veirfy:` (typo) caía em
@@ -136,6 +138,10 @@ class VerifyConfig:
     gate: float | None = None
     profile: Literal["python", "declared"] = "python"
     test_files: tuple[str, ...] = ()
+    # R13-3: o comando de coverage já roda a suíte; `tests_pass` sai do exit
+    # code dele, sem segunda execução. Exige que o comando NÃO aplique o gate
+    # (ex.: sem `--cov-fail-under`) — o gate é do kata, pelo padrão.
+    coverage_runs_tests: bool = False
 
     @property
     def customizado(self) -> bool:
@@ -298,6 +304,18 @@ def load_verify_config(cwd: Path | None = None) -> VerifyConfig:
             f"{caminho}: `verify.test_files` deve ser uma lista de caminhos relativos ao repo"
         )
 
+    coverage_runs_tests = verify.get("coverage_runs_tests", False)
+    if not isinstance(coverage_runs_tests, bool):
+        raise ConfigError(f"{caminho}: `verify.coverage_runs_tests` deve ser true ou false")
+    # Os dois juntos seriam duas fontes para `tests_pass`; sem coverage, não
+    # há comando de onde tirá-lo. Erro nomeado, não escolha calada.
+    if coverage_runs_tests and verify.get("test") is not None:
+        raise ConfigError(
+            f"{caminho}: `verify.coverage_runs_tests` dispensa `verify.test` — declare só um"
+        )
+    if coverage_runs_tests and verify.get("coverage") is None:
+        raise ConfigError(f"{caminho}: `verify.coverage_runs_tests` exige `verify.coverage`")
+
     config = VerifyConfig(
         lint=_parse_command(verify.get("lint"), "lint"),
         typecheck=_parse_command(verify.get("typecheck"), "typecheck"),
@@ -307,6 +325,7 @@ def load_verify_config(cwd: Path | None = None) -> VerifyConfig:
         gate=float(gate) if gate is not None else None,
         profile=profile,
         test_files=tuple(test_files),
+        coverage_runs_tests=coverage_runs_tests,
     )
     if profile == "declared" and not config.customizado:
         raise ConfigError(f"{caminho}: `verify.profile: declared` exige ao menos um comando")

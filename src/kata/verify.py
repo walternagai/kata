@@ -11,6 +11,7 @@ em duas ou três cópias.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -494,13 +495,18 @@ def run_coverage(
     result.details.update(coverage_pct=None, gate=gate)
     if not result.executed:
         return result
+    return _le_total(result)
 
-    # Extrai percentual de coverage da linha TOTAL. O percentual é sempre a
-    # última coluna, mas quantas colunas o antecedem varia: branch coverage
-    # acrescenta duas, e `precision` acrescenta casas decimais. Fixar o
-    # número de colunas fazia o regex falhar calado e gravar 0.0 junto de
-    # coverage_pass=True — um YAML internamente contraditório que o JUDGE
-    # depois lê como verdade.
+
+def _le_total(result: VerifyResult) -> VerifyResult:
+    """Grava `coverage_pct` a partir da linha TOTAL; sem ela, reprova.
+
+    O percentual é sempre a última coluna, mas quantas colunas o antecedem
+    varia: branch coverage acrescenta duas, e `precision` acrescenta casas
+    decimais. Fixar o número de colunas fazia o regex falhar calado e gravar
+    0.0 junto de coverage_pass=True — um YAML internamente contraditório que
+    o JUDGE depois lê como verdade.
+    """
     match = re.search(DEFAULT_COVERAGE_PATTERN, result.output, re.MULTILINE)
     if match is None:
         result.ok = False
@@ -513,6 +519,74 @@ def run_coverage(
         return result
     result.details["coverage_pct"] = cov_pct
     return result
+
+
+def _cobertura_numa_passada(cwd: Path | None) -> bool:
+    """O teste e o coverage default podem sair de uma execução só? (R13-3)
+
+    Só quando os dois papéis resolvem o MESMO interpretador e ele tem o
+    pytest-cov. Um `.venv` com pytest e sem pytest-cov faz o coverage cair no
+    Python do kata; fundir as execuções ali mediria `tests_pass` no ambiente
+    errado — suíte verde gravada como reprovada, REFUTED falso. O `.venv`
+    adotado já passou pela sonda de `pytest_cov`; o Python do kata é
+    conferido em processo, sem subprocess.
+    """
+    interpretador = _interpretador(cwd, "pytest", "pytest_cov")
+    if interpretador != _interpretador(cwd, "pytest"):
+        return False
+    if interpretador != sys.executable:
+        return True
+    return all(importlib.util.find_spec(m) is not None for m in ("pytest", "pytest_cov"))
+
+
+def run_pytest_with_coverage(
+    source: str | list[str] = "src",
+    testpaths: list[str] | None = None,
+    ignore: list[str] | None = None,
+    gate: float = 70.0,
+    cwd: Path | None = None,
+) -> tuple[VerifyResult, VerifyResult]:
+    """Teste e coverage default numa execução do pytest só (R13-3).
+
+    Rodar `pytest` e depois `pytest --cov` executava a suíte duas vezes — e o
+    JUDGE, que re-executa tudo, mais duas. Aqui o `--cov-fail-under` sai do
+    comando: com ele, exit 1 significaria tanto "teste falhou" quanto "gate
+    não bateu", e `tests_pass` sairia errado. Sem ele, o exit code é só dos
+    testes, e o gate é conferido pela linha TOTAL, como em
+    `run_command_coverage`.
+
+    Devolve `(teste, coverage)` com a mesma forma das execuções separadas:
+    teste reprovado deixa o coverage como pulado (`executed=False`).
+    """
+    if testpaths is None:
+        testpaths = ["tests/"]
+    sources = [source] if isinstance(source, str) else source
+    cmd = [_interpretador(cwd, "pytest", "pytest_cov"), "-m", "pytest", *testpaths]
+    cmd.extend(f"--cov={src}" for src in sources)
+    cmd.extend(["--cov-report=term-missing", "--tb=short", "-q"])
+    for path in ignore or []:
+        cmd.extend(["--ignore", path])
+    teste = _run_python_check(cmd, cwd)
+    if not teste.ok:
+        return teste, VerifyResult(
+            ok=False,
+            output="(skipped — tests failed)",
+            details={"coverage_pct": None, "gate": gate},
+            executed=False,
+        )
+    coverage = VerifyResult(
+        ok=True,
+        output=teste.output,
+        details={**teste.details, "coverage_pct": None, "gate": gate},
+        executed=True,
+        argv=teste.argv,
+    )
+    coverage = _le_total(coverage)
+    pct = coverage.details["coverage_pct"]
+    if pct is not None and pct < gate:
+        coverage.ok = False
+        coverage.output += f"\n(kata: coverage {pct:g}% abaixo do gate de {gate:g}%)"
+    return teste, coverage
 
 
 def run_command(cmd: list[str], cwd: Path | None = None) -> VerifyResult:
@@ -561,7 +635,11 @@ def run_command_coverage(
     padrão não casar, o resultado é reprovado em vez de virar 0.0% aprovado,
     porque "não consegui medir" não é "mediu e passou".
     """
-    result = run_command(cmd, cwd=cwd)
+    return _aplica_padrao(run_command(cmd, cwd=cwd), pattern, gate)
+
+
+def _aplica_padrao(result: VerifyResult, pattern: str, gate: float) -> VerifyResult:
+    """Extrai o percentual por `pattern` e confere o gate no resultado."""
     result.details.update(coverage_pct=None, gate=gate, pattern=pattern)
     if not result.executed:
         return result
@@ -709,6 +787,32 @@ def search_pattern(
     )
 
 
+def _teste_pelo_coverage_declarado(
+    cmd: list[str], pattern: str, gate: float, cwd: Path | None
+) -> tuple[VerifyResult, VerifyResult]:
+    """`verify.coverage_runs_tests`: uma execução do comando declarado (R13-3).
+
+    O exit code é dos testes — por isso o comando não pode aplicar o gate —
+    e o percentual sai do padrão, como em `run_command_coverage`.
+    """
+    teste = run_command(cmd, cwd=cwd)
+    if not teste.ok:
+        return teste, VerifyResult(
+            ok=False,
+            output="(skipped — tests failed)",
+            details={"coverage_pct": None, "gate": gate},
+            executed=False,
+        )
+    coverage = VerifyResult(
+        ok=True,
+        output=teste.output,
+        details=dict(teste.details),
+        executed=True,
+        argv=teste.argv,
+    )
+    return teste, _aplica_padrao(coverage, pattern, gate)
+
+
 def run_all(
     ruff_paths: list[str] | None = None,
     test_paths: list[str] | None = None,
@@ -720,7 +824,9 @@ def run_all(
 ) -> dict[str, VerifyResult]:
     """Executa todas as verificações: lint → typecheck → test → coverage.
 
-    Otimização: coverage só roda se o teste passar (short-circuit).
+    Otimização: no perfil `python` sem teste nem coverage declarados, os dois
+    saem de uma execução só do pytest (`run_pytest_with_coverage`, R13-3);
+    nos demais casos, coverage só roda se o teste passar (short-circuit).
 
     `typecheck` só existe quando o projeto declara o comando: não há default
     Python para ele, e entrar no dicionário com `ok=True` sem ter rodado nada
@@ -753,6 +859,23 @@ def run_all(
 
     if cfg.typecheck is not None:
         results["typecheck"] = run_command(cfg.typecheck, cwd=cwd)
+
+    if (
+        cfg.profile == "python"
+        and cfg.test is None
+        and cfg.coverage is None
+        and _cobertura_numa_passada(cwd)
+    ):
+        results["pytest"], results["coverage"] = run_pytest_with_coverage(
+            source=cov_source, testpaths=test_paths, ignore=ignore, gate=gate, cwd=cwd
+        )
+        return results
+
+    if cfg.coverage_runs_tests and cfg.coverage is not None:
+        results["pytest"], results["coverage"] = _teste_pelo_coverage_declarado(
+            cfg.coverage, cfg.coverage_pattern, gate, cwd
+        )
+        return results
 
     if cfg.test is not None:
         results["pytest"] = run_command(cfg.test, cwd=cwd)

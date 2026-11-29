@@ -2182,10 +2182,19 @@ def main() -> None:
         ignoradas: list[str] = []
         if args.ruff_paths and config.lint:
             ignoradas.append("--ruff-paths (verify.lint declarado)")
-        if args.test_paths and config.test:
-            ignoradas.append("--test-paths (verify.test declarado)")
-        if args.ignore and config.test:
-            ignoradas.append("--ignore (verify.test declarado)")
+        # R13-3: com `coverage_runs_tests`, o comando de coverage é o teste —
+        # `verify.test` fica vazio, mas as flags de teste continuam sem efeito.
+        papel_teste = (
+            "verify.test declarado"
+            if config.test
+            else "verify.coverage_runs_tests"
+            if config.coverage_runs_tests
+            else ""
+        )
+        if args.test_paths and papel_teste:
+            ignoradas.append(f"--test-paths ({papel_teste})")
+        if args.ignore and papel_teste:
+            ignoradas.append(f"--ignore ({papel_teste})")
         if args.cov_source and config.coverage:
             ignoradas.append("--cov-source (verify.coverage declarado)")
         if ignoradas:

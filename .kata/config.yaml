@@ -10,7 +10,9 @@
 # kata.
 verify:
   lint: python3 -m ruff check src/ tests/ eval/ scripts/
-  test: python3 -m pytest tests/ -q
-  coverage: python3 -m pytest tests/ -q --cov --cov-report=term-missing --cov-fail-under=70
+  # R13-3: o coverage roda a suíte; `tests_pass` sai do exit code dele. Sem
+  # `--cov-fail-under`: o gate (abaixo) é aplicado pelo kata sobre o TOTAL.
+  coverage: python3 -m pytest tests/ -q --cov --cov-report=term-missing
+  coverage_runs_tests: true
   coverage_pattern: '^TOTAL\s+.*?(\d+(?:\.\d+)?)%'
   gate: 70

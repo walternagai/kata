@@ -81,8 +81,8 @@ class Frontend:
     orquestrador_e_skill: bool
     # Subagentes opcionais instalados ao lado das skills, por nome de arquivo
     # em `agents/`. Só nos hosts que aceitam um subagente revisor em arquivo
-    # (OpenCode e Claude Code); nos demais o Estágio 2 do JUDGE roda na
-    # conversa principal. Um teste do build
+    # (OpenCode, Claude Code, Codex e Antigravity); em Pi e Tau o Estágio 2 do
+    # JUDGE roda na conversa principal. Um teste do build
     # (`test_capacidade_de_revisor_casa_com_os_subagentes_do_doctor`) mantém
     # esta lista de acordo com a capacidade `subagent_reviewer`.
     subagentes: tuple[str, ...] = ()
@@ -117,7 +117,15 @@ FRONTENDS: tuple[Frontend, ...] = (
     Frontend("claude-code", "CLAUDE_CONFIG_DIR", ".claude", True, subagentes=("kata-advisor.md",)),
     Frontend("pi", "PI_CODING_AGENT_DIR", ".pi/agent", True, executable="pi"),
     Frontend("tau", None, ".tau", True, executable="tau"),
-    Frontend("codex", "CODEX_HOME", ".codex", True, executable="codex"),
+    # O agente do Codex é TOML (`$CODEX_HOME/agents/kata-advisor.toml`).
+    Frontend(
+        "codex",
+        "CODEX_HOME",
+        ".codex",
+        True,
+        subagentes=("kata-advisor.toml",),
+        executable="codex",
+    ),
     # O App e o CLI do Antigravity leem `~/.gemini/config/skills`; o CLI
     # também aceita `~/.gemini/skills`, mas o App não — o config global é o
     # único caminho que atende os dois.
@@ -126,6 +134,7 @@ FRONTENDS: tuple[Frontend, ...] = (
         "ANTIGRAVITY_CONFIG_DIR",
         ".gemini/config",
         True,
+        subagentes=("kata-advisor.md",),
         executable="agy",
         detect_config_dir=True,
     ),

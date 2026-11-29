@@ -124,6 +124,8 @@ class TestSubagenteOpcional:
         assert por_host == {
             "opencode": ("kata-advisor.md",),
             "claude-code": ("kata-advisor.md",),
+            "codex": ("kata-advisor.toml",),
+            "antigravity": ("kata-advisor.md",),
         }
 
     def test_diretorio_dos_subagentes_tem_uma_fonte(self) -> None:

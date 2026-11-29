@@ -231,10 +231,26 @@ escolha para o host. Um projeto sem `advisor:` roda o Estágio 2 pelo
 checklist acima, sem perda de contrato.
 
 **No Antigravity:**
-Não há subagente embarcado — o Estágio 2 é executado na conversa principal.
-Aplique o checklist acima ao diff e à especificação. Se o host oferecer um
-comando de revisão ou de esforço elevado, ele é opcional; o checklist é o que
-define a saída.
+Acione o subagente `kata-advisor`. Ele começa sem o contexto de quem
+implementou — é isso que tira o viés de autoavaliação — e só deve **ler**: não
+roda git nem altera nada. Por isso a chamada leva o material da revisão:
+
+- o diff da janela da tarefa, obtido via `run_command`: `git diff <base_commit>
+  <approved_commit>` (sem `approved_commit`, `git diff <base_commit>`);
+- o `done` e o `think.problem` da tarefa;
+- o caminho de `.kata/<task>.yaml`, para ele ler o resto se precisar.
+
+Peça a saída no formato do checklist acima.
+
+Use a ferramenta `invoke_subagent` com o subagente `kata-advisor` (em
+`~/.gemini/config/agents/kata-advisor.md`, instalado por
+`kata --install antigravity`). Ele só tem `view_file` e `grep_search` e herda
+o modelo da sessão (`model: inherit`). O Antigravity aceita só níveis de modelo
+(`flash`, `pro`) no subagente: um `advisor.model` fora disso não se aplica —
+registre em `caveats` que ele foi ignorado.
+
+Se o subagente não estiver instalado, execute o checklist na conversa principal
+e registre em `caveats` que o Estágio 2 não foi independente.
 
 ## Registro no YAML
 

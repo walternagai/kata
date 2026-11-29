@@ -105,6 +105,8 @@ class TestMain:
     [
         "opencode/agents/kata-advisor.md",
         "claude-code/agents/kata-advisor.md",
+        "codex/agents/kata-advisor.toml",
+        "antigravity/agents/kata-advisor.md",
     ],
 )
 def test_o_asset_do_subagente_esta_na_lista(caminho: str) -> None:

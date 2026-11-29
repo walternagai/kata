@@ -53,7 +53,7 @@ kata = "kata.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-kata = ["assets/**/*.md"]
+kata = ["assets/**/*.md", "assets/**/*.toml"]
 
 [tool.ruff]
 line-length = 100

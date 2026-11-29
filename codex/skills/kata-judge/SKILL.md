@@ -231,10 +231,29 @@ escolha para o host. Um projeto sem `advisor:` roda o Estágio 2 pelo
 checklist acima, sem perda de contrato.
 
 **No Codex:**
-Não há subagente embarcado — o Estágio 2 é executado na conversa principal.
-Aplique o checklist acima ao diff e à especificação. Se o host oferecer um
-comando de revisão ou de esforço elevado, ele é opcional; o checklist é o que
-define a saída.
+Acione o subagente `kata-advisor`. Ele começa sem o contexto de quem
+implementou — é isso que tira o viés de autoavaliação — e só deve **ler**: não
+roda git nem altera nada. Por isso a chamada leva o material da revisão:
+
+- o diff da janela da tarefa, obtido via `exec_command`: `git diff <base_commit>
+  <approved_commit>` (sem `approved_commit`, `git diff <base_commit>`);
+- o `done` e o `think.problem` da tarefa;
+- o caminho de `.kata/<task>.yaml`, para ele ler o resto se precisar.
+
+Peça a saída no formato do checklist acima.
+
+Peça ao Codex para delegar a revisão ao agente customizado `kata-advisor`
+(em `$CODEX_HOME/agents/kata-advisor.toml`, instalado por
+`kata --install codex`) e para esperar o resultado. **O Codex não tem sandbox
+só leitura por agente**: a instrução do advisor proíbe editar, mas nada o
+impede mecanicamente. Guarde `git status --porcelain` e `git diff` via `exec_command`
+antes de delegar e compare depois: se algo mudou, descarte o Estágio 2 e
+registre isso em `caveats`.
+Se `advisor.model` estiver configurado, peça esse modelo na delegação; senão o
+agente herda o da sessão.
+
+Se o subagente não estiver instalado, execute o checklist na conversa principal
+e registre em `caveats` que o Estágio 2 não foi independente.
 
 ## Registro no YAML
 

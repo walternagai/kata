@@ -66,11 +66,12 @@ pelo pacote `kata` — e os comandos de cada papel saem de `.kata/config.yaml`
 do projeto alvo, com os defaults Python (ruff/pytest/pytest-cov) valendo
 para o que não for declarado.
 
-Claude Code, Pi, Tau, Codex e Antigravity são integrações por skills. O
-Claude Code tem também o subagente revisor `kata-advisor`
-(`claude-code/agents/`), chamado pela fase JUDGE; os outros quatro carregam as
-fases pelo índice de skills, aguardam no chat e rodam o Estágio 2 do JUDGE na
-conversa principal.
+Claude Code, Pi, Tau, Codex e Antigravity são integrações por skills. Claude
+Code, Codex e Antigravity têm também o subagente revisor `kata-advisor`
+(`<frontend>/agents/`, em TOML no Codex), chamado pela fase JUDGE; Pi e Tau não
+têm subagente em arquivo e rodam o Estágio 2 do JUDGE na conversa principal.
+Pi, Tau, Codex e Antigravity carregam as fases pelo índice de skills e aguardam
+no chat.
 
 **A fonte de uma fase é uma só: `phases/kata-<fase>.md`.** Os arquivos em
 `opencode/`, `claude-code/`, `pi/`, `tau/`, `codex/` e `antigravity/` são **gerados** por
@@ -81,8 +82,9 @@ não os edite à mão; `make build-skills` os regrava e
 O subagente `kata-advisor` não é fase nem domínio: o corpo vive em
 `agents/kata-advisor.md`, e cada host com a capacidade `subagent_reviewer`
 declara o próprio frontmatter (`advisor` em `FRONTENDS`, no
-`scripts/build_skills.py`). O build gera `opencode/agents/` e
-`claude-code/agents/` e os espelha em `src/kata/assets/` — sem o espelho o
+`scripts/build_skills.py`). O build gera `<frontend>/agents/` para OpenCode,
+Claude Code, Antigravity (markdown) e Codex (TOML, corpo em
+`developer_instructions`) e os espelha em `src/kata/assets/` — sem o espelho o
 wheel sairia com uma fase JUDGE que manda chamar um subagente que o wheel não
 traz. Edite `agents/kata-advisor.md`; os gerados e o espelho, não.
 
@@ -151,7 +153,8 @@ Fases com lógica objetiva (FIT, VERIFY, JUDGE) continuam existindo também em
   skills empacotadas de `src/kata/assets/` para o config dir do frontend, sem
   exigir clone do repo (quem instalou via `pipx install kata-dev` não tem
   checkout). No OpenCode copia também o agente orquestrador (`agent/kata.md`);
-  no OpenCode e no Claude Code, o subagente `agents/kata-advisor.md`. A recusa do advisor é reportada mas
+  em todo host de `Frontend.subagentes` (OpenCode, Claude Code, Codex,
+  Antigravity), o subagente em `agents/` (`.toml` no Codex). A recusa do advisor é reportada mas
   não interrompe o resto (sem ele o JUDGE cai no Estágio 1, que continua
   válido), enquanto a recusa do orquestrador interrompe. A prova de "criado
   pelo Kata" é o marcador `.kata-managed`, que guarda versão e hashes do que

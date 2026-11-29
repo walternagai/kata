@@ -136,8 +136,8 @@ opencode/                         GENERATED from phases/ — do not edit by hand
 
 agents/kata-advisor.md            Source of the kata-advisor body, shared by every
                                   host with `subagent_reviewer` (OpenCode, Claude
-                                  Code); each host's frontmatter lives in
-                                  scripts/build_skills.py
+                                  Code, Codex as TOML, Antigravity); each host's
+                                  frontmatter lives in scripts/build_skills.py
 
 claude-code/, pi/, tau/, codex/,
  antigravity/                      GENERATED — do not edit by hand
@@ -384,8 +384,19 @@ from its description. The App and the CLI both read `~/.gemini/config/skills/`;
 the CLI also reads `~/.gemini/skills/`, which the App ignores, so Kata writes the
 shared config dir.
 All four use the harness's skill index to load phases and pause in chat for
-answers. No extensions or subagents are required; the optional semantic review
-uses the JUDGE checklist in the current conversation.
+answers. No extensions are required.
+
+Codex and Antigravity also receive the `kata-advisor` subagent for Stage 2 of
+the JUDGE; Pi and Tau do not, and run the JUDGE checklist in the current
+conversation:
+
+| Harness | `kata-advisor` | Read-only | How the JUDGE calls it |
+|---|---|---|---|
+| Codex | `$CODEX_HOME/agents/kata-advisor.toml` (`name`, `description`, `developer_instructions`) | **By instruction only** — Codex has no per-agent read-only sandbox, and it reads files through the shell, so the shell cannot be turned off. The phase compares `git status --porcelain`/`git diff` before and after and discards the review if anything changed | asks Codex to delegate to the custom agent and wait |
+| Antigravity | `~/.gemini/config/agents/kata-advisor.md` (`tools: [view_file, grep_search]`, `subagent: true`, `mainAgent: false`, `model: inherit`) | Allowlist of the two tools the subagent docs name; a misspelled tool name can hang the subagent | `invoke_subagent` |
+| Pi | — (no subagents in core) | — | — |
+| Tau | — (built-in `subagent` tool, but no documented named-agent files) | — | — |
+
 
 ## Distribution and versions
 
@@ -842,7 +853,7 @@ has the phase skills but not the subagent, `--doctor` prints a hint and still
 exits `0`. Without it the JUDGE degrades to Stage 1 (the mechanical,
 deterministic check) — which remains valid — and Stage 2 is run by whoever is
 available: a human through the phase's checklist, or the host's own reviewer.
-OpenCode and Claude Code expect the subagent; Pi, Tau, Codex and Antigravity
+OpenCode, Claude Code, Codex and Antigravity expect the subagent; Pi and Tau
 have no `kata-advisor` and run the same checklist in the main conversation.
 
 When a skill fails to load mid-cycle, the orchestrator is instructed not to
@@ -916,7 +927,8 @@ The JUDGE phase supports two complementary stages:
    cases). No specific model is required, and the stage never assumes the reviewer is more
    capable than whoever wrote the diff: it is a procedure with a fixed output shape.
    - **Executed by**: the host's own reviewer (the `kata-advisor` subagent in OpenCode, with
-     `edit: deny` and `shell: deny`, and in Claude Code, with only `Read`/`Grep`/`Glob`), or the
+     `edit: deny` and `shell: deny`; in Claude Code, with only `Read`/`Grep`/`Glob`; in
+     Antigravity, with only `view_file`/`grep_search`; in Codex, read-only by instruction), or the
      user through the checklist,
      or not at all — an absent reviewer is recorded as a caveat, never as a pass.
    - **Checklist** (same for a human, a subagent or any other reviewer, each item anchored on

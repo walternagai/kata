@@ -207,6 +207,38 @@ _ADVISOR_CLAUDE_CODE = (
     "---\n"
 )
 
+# Antigravity: arquivo em `~/.gemini/config/agents/`, `tools` é allowlist. Só
+# nomes que a documentação do subagente cita (`view_file`, `grep_search`): um
+# nome de ferramenta errado pode travar o subagente. `mainAgent: false` o tira
+# da lista de agentes selecionáveis; `model: inherit` não fixa modelo.
+_ADVISOR_ANTIGRAVITY = (
+    "---\n"
+    "name: kata-advisor\n"
+    'description: "Estágio 2 (revisão semântica adversarial) do JUDGE do Kata. Use '
+    "SOMENTE quando a skill kata-judge pedir a revisão de uma tarefa "
+    ".kata/<task>.yaml já aprovada pelo Estágio 1; não use para revisão de código "
+    'genérica nem fora do ciclo kata."\n'
+    "tools:\n"
+    "  - view_file\n"
+    "  - grep_search\n"
+    "subagent: true\n"
+    "mainAgent: false\n"
+    "model: inherit\n"
+    "---\n"
+)
+
+# Codex: TOML em `$CODEX_HOME/agents/`; o corpo vai em `developer_instructions`.
+# Não há allowlist de ferramentas nem sandbox só leitura por agente — o Codex lê
+# arquivos pelo shell, então desligar `features.shell_tool` o cegaria. Só leitura
+# fica garantido pela instrução, e a fase JUDGE diz isso.
+_ADVISOR_CODEX = (
+    'name = "kata-advisor"\n'
+    'description = "Estágio 2 (revisão semântica adversarial) do JUDGE do Kata. Use '
+    "SOMENTE quando a skill kata-judge pedir a revisão de uma tarefa "
+    ".kata/<task>.yaml já aprovada pelo Estágio 1; não use para revisão de código "
+    'genérica nem fora do ciclo kata."\n'
+)
+
 FRONTENDS: dict[str, dict] = {
     "opencode": {
         "roles": {
@@ -266,8 +298,23 @@ FRONTENDS: dict[str, dict] = {
     },
     "pi": _chat_frontend("pi", "Pi", _CHAT_ROLES, "/skill:kata"),
     "tau": _chat_frontend("tau", "Tau", _CHAT_ROLES, "/skill:kata"),
-    "codex": _chat_frontend("codex", "Codex", _CODEX_ROLES, "$kata"),
-    "antigravity": _chat_frontend("antigravity", "Antigravity", _ANTIGRAVITY_ROLES, "/kata"),
+    "codex": {
+        **_chat_frontend("codex", "Codex", _CODEX_ROLES, "$kata"),
+        "capabilities": {"chat_ask", "subagent_reviewer"},
+        "advisor": {
+            "frontmatter": _ADVISOR_CODEX,
+            "destino": "codex/agents/kata-advisor.toml",
+            "formato": "toml",
+        },
+    },
+    "antigravity": {
+        **_chat_frontend("antigravity", "Antigravity", _ANTIGRAVITY_ROLES, "/kata"),
+        "capabilities": {"chat_ask", "subagent_reviewer"},
+        "advisor": {
+            "frontmatter": _ADVISOR_ANTIGRAVITY,
+            "destino": "antigravity/agents/kata-advisor.md",
+        },
+    },
 }
 
 
@@ -480,10 +527,26 @@ def _advisores() -> list[tuple[Path, str]]:
         advisor = spec.get("advisor")
         if advisor is None:
             continue
-        texto = _com_aviso(advisor["frontmatter"] + "\n" + render(corpo, frontend, origem), origem)
+        corpo_host = render(corpo, frontend, origem)
+        if advisor.get("formato") == "toml":
+            texto = _advisor_toml(advisor["frontmatter"], corpo_host, origem)
+        else:
+            texto = _com_aviso(advisor["frontmatter"] + "\n" + corpo_host, origem)
         destino = REPO / advisor["destino"]
         saida += [(destino, texto), (_assets_root() / destino.relative_to(REPO), texto)]
     return saida
+
+
+def _advisor_toml(cabecalho: str, corpo: str, origem: str) -> str:
+    """O agente do Codex: as chaves do cabeçalho + o corpo em `developer_instructions`.
+
+    String literal de várias linhas (aspas simples triplas): nada é escapado, então o markdown
+    passa intacto. A única coisa que ela não comporta é o próprio delimitador.
+    """
+    if "'''" in corpo:
+        raise ValueError(f"{origem}: o corpo não pode conter ''' (delimitador do TOML)")
+    aviso = f"# Gerado por scripts/build_skills.py a partir de {origem}. Não edite aqui.\n"
+    return f"{aviso}{cabecalho}developer_instructions = '''\n{corpo}'''\n"
 
 
 def _dirs_de_agentes() -> list[Path]:
@@ -602,7 +665,7 @@ def build(check: bool = False) -> int:
     for agentes_dir in _dirs_de_agentes():
         if not agentes_dir.is_dir():
             continue
-        for filho in sorted(agentes_dir.glob("*.md")):
+        for filho in sorted(p for p in agentes_dir.iterdir() if p.suffix in {".md", ".toml"}):
             if filho in vivos:
                 continue
             rel = str(filho.relative_to(REPO))

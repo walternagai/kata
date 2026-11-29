@@ -257,6 +257,27 @@ ou `make install-claude-code`). Ele tem só `Read`, `Grep` e `Glob`. Se
 ferramenta aceitar aquele valor; senão omita-o e registre isso em `caveats`.
 
 <!--/only-->
+<!--only:codex-->
+Peça ao Codex para delegar a revisão ao agente customizado `kata-advisor`
+(em `$CODEX_HOME/agents/kata-advisor.toml`, instalado por
+`kata --install codex`) e para esperar o resultado. **O Codex não tem sandbox
+só leitura por agente**: a instrução do advisor proíbe editar, mas nada o
+impede mecanicamente. Guarde `git status --porcelain` e `git diff` via {{RUN}}
+antes de delegar e compare depois: se algo mudou, descarte o Estágio 2 e
+registre isso em `caveats`.
+Se `advisor.model` estiver configurado, peça esse modelo na delegação; senão o
+agente herda o da sessão.
+
+<!--/only-->
+<!--only:antigravity-->
+Use a ferramenta `invoke_subagent` com o subagente `kata-advisor` (em
+`~/.gemini/config/agents/kata-advisor.md`, instalado por
+`kata --install antigravity`). Ele só tem `view_file` e `grep_search` e herda
+o modelo da sessão (`model: inherit`). O Antigravity aceita só níveis de modelo
+(`flash`, `pro`) no subagente: um `advisor.model` fora disso não se aplica —
+registre em `caveats` que ele foi ignorado.
+
+<!--/only-->
 Se o subagente não estiver instalado, execute o checklist na conversa principal
 e registre em `caveats` que o Estágio 2 não foi independente.
 <!--/if-->

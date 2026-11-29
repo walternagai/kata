@@ -38,8 +38,9 @@ AGENT_FILE = "kata.md"
 AGENT_DIR = "agent"
 ADVISOR_FILE = "kata-advisor.md"
 # Subagente revisor do JUDGE, nos hosts que o aceitam em arquivo: OpenCode
-# (V2 procura em `agents/`) e Claude Code (`~/.claude/agents/`). O nome do
-# arquivo vem de `Frontend.subagentes`. O nome do
+# (V2 procura em `agents/`), Claude Code (`~/.claude/agents/`), Codex
+# (`$CODEX_HOME/agents/`, em TOML) e Antigravity (`~/.gemini/config/agents/`).
+# O nome do arquivo vem de `Frontend.subagentes`; ADVISOR_FILE é o do markdown. O nome do
 # diretório vem de `skills.py`, que é quem descreve o layout do frontend e
 # quem o doctor consulta — um só literal para os dois (B8).
 ADVISOR_DIR = SUBAGENTES_DIR

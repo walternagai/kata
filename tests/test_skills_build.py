@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -117,12 +118,15 @@ class TestEspelhoDeSubagente:
 
         bs.build(check=False)
 
-        for host in ("opencode", "claude-code"):
+        for host in ("opencode", "claude-code", "antigravity"):
             for raiz in (tmp_path, tmp_path / "src/kata/assets"):
                 gerado = (raiz / host / "agents/kata-advisor.md").read_text(encoding="utf-8")
                 assert gerado.startswith("---\n"), host
                 assert gerado.endswith("# revisor\n"), host
-        for host in ("pi", "tau", "codex", "antigravity"):
+        for raiz in (tmp_path, tmp_path / "src/kata/assets"):
+            codex = tomllib.loads((raiz / "codex/agents/kata-advisor.toml").read_text("utf-8"))
+            assert codex["developer_instructions"] == "# revisor\n"
+        for host in ("pi", "tau"):
             assert not (tmp_path / host / "agents").exists(), host
 
     def test_divergencia_do_gerado_reprova_no_check(self, tmp_path, monkeypatch) -> None:
@@ -542,3 +546,44 @@ def test_judge_so_chama_o_advisor_onde_ele_e_instalado(frontend: str) -> None:
     if tem:
         # Sem shell no subagente, o diff tem de ir na chamada.
         assert "git diff <base_commit>" in judge
+
+
+class TestAdvisorDoCodexEDoAntigravity:
+    """Codex (TOML) e Antigravity (markdown): o formato que cada host lê."""
+
+    def test_codex_e_toml_com_as_chaves_obrigatorias(self) -> None:
+        texto = (REPO / "codex/agents/kata-advisor.toml").read_text(encoding="utf-8")
+        agente = tomllib.loads(texto)
+        assert set(agente) == {"name", "description", "developer_instructions"}
+        assert agente["name"] == "kata-advisor"
+        assert "kata-judge" in agente["description"]
+        # O corpo é o mesmo dos outros hosts — só a embalagem muda.
+        corpo_md = (REPO / "opencode/agents/kata-advisor.md").read_text(encoding="utf-8")
+        assert agente["developer_instructions"] == corpo_md.split("-->\n\n", 1)[1]
+
+    def test_codex_sem_modelo_fixo(self) -> None:
+        agente = tomllib.loads((REPO / "codex/agents/kata-advisor.toml").read_text("utf-8"))
+        assert "model" not in agente
+
+    @staticmethod
+    def _antigravity() -> dict:
+        texto = (REPO / "antigravity/agents/kata-advisor.md").read_text(encoding="utf-8")
+        return yaml.safe_load(texto.split("---\n")[1])
+
+    def test_antigravity_so_ferramentas_documentadas_de_leitura(self) -> None:
+        """Nome de ferramenta errado pode travar o subagente; só os da documentação."""
+        assert set(self._antigravity()["tools"]) <= {"view_file", "grep_search"}
+
+    def test_antigravity_e_so_subagente_e_herda_o_modelo(self) -> None:
+        fm = self._antigravity()
+        assert fm["subagent"] is True
+        assert fm["mainAgent"] is False
+        assert fm["model"] == "inherit"
+        assert "kata-judge" in fm["description"]
+
+    def test_corpo_toml_com_delimitador_e_erro_de_build(self) -> None:
+        import build_skills as bs
+
+        delimitador = "'" * 3
+        with pytest.raises(ValueError, match="delimitador"):
+            bs._advisor_toml('name = "x"\n', f"texto {delimitador} quebrado\n", "agents/x.md")

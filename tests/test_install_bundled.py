@@ -180,7 +180,10 @@ def test_run_install_all_e_uninstall(tmp_path, monkeypatch, disponiveis) -> None
         if nome in disponiveis:
             assert sorted(p.name for p in skills.iterdir()) == _skills_embarcadas(nome)
             assert (skills / "kata" / bundled.MARKER).is_file()
-            assert not (skills.parent / "agents").exists()
+            if nome == "codex":
+                assert (skills.parent / "agents" / "kata-advisor.toml").is_file()
+            else:
+                assert not (skills.parent / "agents").exists()
         else:
             assert not skills.parent.exists()
 
@@ -551,3 +554,28 @@ def test_force_backup_do_agente_com_drift(tmp_path, monkeypatch) -> None:
     backup = tmp_path / "agent" / "kata.md.bak"
     assert backup.read_text(encoding="utf-8") == "edição do usuário"
     assert agent.read_text(encoding="utf-8") != "edição do usuário"
+
+
+@pytest.mark.parametrize(
+    ("nome", "env", "arquivo"),
+    [
+        ("codex", "CODEX_HOME", "kata-advisor.toml"),
+        ("antigravity", "ANTIGRAVITY_CONFIG_DIR", "kata-advisor.md"),
+    ],
+)
+def test_install_poe_o_advisor_no_formato_do_host(
+    tmp_path, monkeypatch, nome: str, env: str, arquivo: str
+) -> None:
+    """Codex lê TOML, Antigravity markdown; os dois em `agents/` do config dir."""
+    monkeypatch.setenv(env, str(tmp_path))
+    monkeypatch.setattr(shutil, "which", lambda comando: comando)
+
+    report = bundled.install_frontend(nome)
+
+    assert report.ok, report.recusadas or report.erros
+    assert f"agents/{arquivo}" in report.instaladas
+    assert (tmp_path / "agents" / arquivo).is_file()
+
+    removido = bundled.uninstall_frontend(nome)
+    assert f"agents/{arquivo}" in removido.removidas
+    assert not (tmp_path / "agents" / arquivo).exists()

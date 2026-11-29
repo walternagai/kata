@@ -136,6 +136,10 @@ kata --doctor codex
 No Codex, selecione a skill em `/skills` ou mencione `$kata` (ex.:
 `$kata --plan minha-tarefa`) para o ciclo completo e `$kata-agile` para o
 ciclo curto. Se a instalação não aparecer na sessão atual, abra uma nova.
+O `--install` também põe o agente customizado `kata-advisor` em
+`~/.codex/agents/kata-advisor.toml`, que a fase JUDGE usa no Estágio 2. O
+Codex não tem sandbox só leitura por agente: a instrução proíbe editar, e a
+fase compara o `git status` antes e depois da revisão.
 Para remover as skills gerenciadas, use `kata --uninstall codex`.
 
 ### Skills Antigravity
@@ -151,6 +155,9 @@ não). Use `/kata` para o ciclo completo (ex.: `/kata --plan minha-tarefa`) ou
 `/kata-agile` para o ciclo curto; o agente também ativa a skill sozinho quando
 o pedido casa com a descrição. O App não coloca o binário `agy` no `PATH`, e
 por isso `kata --install antigravity` também reconhece o config dir existente.
+O `--install` também põe o subagente `kata-advisor` em
+`~/.gemini/config/agents/` (só `view_file` e `grep_search`, `mainAgent: false`,
+`model: inherit`), que a fase JUDGE chama por `invoke_subagent` no Estágio 2.
 Para remover as skills gerenciadas, use `kata --uninstall antigravity`.
 
 ### CLI Python (via PyPI ou checkout)
@@ -464,8 +471,8 @@ Verificação adversarial em dois estágios complementares:
    não for trivial (`fit.trivial == false`), um revisor adversarial caça o que linter não alcança:
    testes tautológicos, desvios sutis de especificação, complexidade YAGNI e edge cases.
    O Estágio 2 **não exige modelo específico**: vale o revisor do host (subagente `kata-advisor`,
-   somente leitura, no OpenCode e no Claude Code), o checklist de quatro itens na conversa
-   principal nos demais frontends, ou o mesmo checklist numa sessão sem advisor — sempre com saída ancorada
+   no OpenCode, no Claude Code, no Codex e no Antigravity), o checklist de quatro itens na
+   conversa principal no Pi e no Tau, ou o mesmo checklist numa sessão sem advisor — sempre com saída ancorada
    em `arquivo:linha`. Item não checado vira caveat; estágio inteiro não verificado nunca produz
    VERIFIED. As diretrizes opcionais ficam em `.kata/config.yaml` (`advisor:`).
 

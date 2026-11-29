@@ -20,6 +20,13 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
   `done` e o `think.problem`, já que o subagente não roda git. O `--doctor`
   avisa (sem reprovar) quando ele falta; instalações anteriores caem nesse
   aviso até reinstalar.
+- `kata-advisor` também no **Codex** (`$CODEX_HOME/agents/kata-advisor.toml`,
+  agente customizado em TOML) e no **Antigravity**
+  (`~/.gemini/config/agents/kata-advisor.md`, só `view_file` e `grep_search`,
+  `mainAgent: false`). No Codex o só-leitura é por instrução, porque o host não
+  tem sandbox por agente: a fase JUDGE compara `git status` antes e depois e
+  descarta a revisão se algo mudou. Pi e Tau seguem com o checklist na
+  conversa principal — não têm subagente em arquivo.
 
 ### Alterado
 

@@ -21,6 +21,7 @@ handoff: null
 
 | 시각 | 작업 | 결과 |
 |------|------|:----:|
+| 2026-11-29 | context compacted | ✅ |
 | 2026-09-14 | /nova:init → NOVA-STATE.md 자동 생성 (cold-start) | ✅ |
 | 2026-09-18 | fix(ci): eval/scenarios/*/pyproject.toml 제거, E402/format 수정 (commit 40a400c) | ✅ |
 | 2026-09-18 | docs(paper): GitHub 저장소 참조 제거, kata-dev(PyPI) 안내 (commit 87b368a) | ✅ |

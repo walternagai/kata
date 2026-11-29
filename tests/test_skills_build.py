@@ -440,3 +440,22 @@ def test_surgical_manda_gerar_antes_de_listar() -> None:
     for destino in (*[f"{frontend}/skills/" for frontend in FRONTENDS], "src/kata/assets/"):
         assert destino in fonte, f"a skill não nomeia o derivado {destino}"
     assert "scope_creep" in fonte, "a skill não diz o que acontece se faltar"
+
+
+def test_comandos_das_skills_chamam_o_binario_kata() -> None:
+    """R13-1: `python -m kata --…` quebra na instalação recomendada.
+
+    Com `pipx install kata-dev` só o binário `kata` vai para o PATH; o
+    interpretador do sistema não importa o pacote, e o gate de VERIFY/JUDGE
+    da própria skill falhava com `No module named kata`. A forma de módulo
+    fica só como fallback nomeado, sem flags.
+    """
+    fontes = [*(REPO / "phases").glob("*.md"), *(REPO / "domains").glob("*.md")]
+    proibido = re.compile(r"\b(?:python3?|py) -m kata\s+--")
+    for fonte in fontes:
+        for n, linha in enumerate(fonte.read_text(encoding="utf-8").splitlines(), 1):
+            assert not proibido.search(linha), f"{fonte.name}:{n} usa a forma de módulo: {linha}"
+        # Quem manda rodar o CLI diz o que fazer quando o binário não está no PATH.
+        texto = fonte.read_text(encoding="utf-8")
+        if re.search(r"^kata --|`kata --(?:verify|check|task|judge|stamp|artifact)", texto, re.M):
+            assert "não estiver no PATH" in texto, f"{fonte.name} não nomeia o fallback"

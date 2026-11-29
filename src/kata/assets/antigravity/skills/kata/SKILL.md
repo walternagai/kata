@@ -58,7 +58,7 @@ Mapeamento de ferramentas do Antigravity para cada tarefa do kata:
 | Carregar instruções da fase | `view_file` (caminho do `SKILL.md` no índice de skills) | `kata-fit`, `kata-question`, `kata-think`, `kata-simplify`, `kata-intent`, `kata-surgical`, `kata-verify`, `kata-artifact`, `kata-report`, `kata-judge` |
 | Carregar adapter de domínio | `view_file` (caminho do `SKILL.md` no índice de skills) | `kata-devops`, `kata-data-analysis`, `kata-research`, `kata-docs` |
 | Perguntar ao usuário | mensagem no chat + `kata-question` | Uma pergunta por vez; consulte a skill para a rota `question` e as regras |
-| Executar comandos | `run_command` | `git diff`, `ruff`, `pytest`, `python -m kata --check-only` etc. |
+| Executar comandos | `run_command` | `git diff`, `ruff`, `pytest`, `kata --check-only` etc. |
 | Ler arquivos | `view_file` | Inspecionar diff/código de arquivos específicos |
 | Buscar no código | `search_directory` / `find_file` | Encontrar callers, imports, patterns, arquivos |
 | Editar arquivos | `edit_file` | Aplicar correções pontuais |
@@ -97,11 +97,13 @@ nada por trás — a "fase fingida" que o `--audit` existe para caçar, só que
 produzida pelo ferramental em vez do agente. É a pior falha possível, porque
 é silenciosa: nada no output distingue isso de trabalho de verdade.
 
-Antes de começar o ciclo, rode `kata --doctor antigravity` via `run_command`
-(ou `python -m kata --doctor antigravity` se necessário). Exit 1 significa
-instalação **parcial** — pare e peça ao usuário que reinstale as skills (por
-exemplo, `kata --install antigravity`). Instalação ausente por completo
-não é erro: quem só usa o CLI nunca instalou frontend nenhum.
+Antes de começar o ciclo, rode `kata --doctor antigravity` via `run_command`.
+Exit 1 significa instalação **parcial** — pare e peça ao usuário que
+reinstale as skills (por exemplo, `kata --install antigravity`).
+Instalação ausente por completo não é erro: quem só usa o CLI nunca instalou
+frontend nenhum.
+
+Todo comando deste ciclo chama o binário `kata`. Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
 **Se não conseguir carregar uma skill durante o ciclo:**
 
@@ -124,11 +126,11 @@ pacote Python, e não no texto da skill.
 | SIMPLIFY | Confrontar o diff com o pedido: código mínimo, sem abstração especulativa nem configurabilidade não solicitada |
 | INTENT | Ler código, teste e spec; se discordarem, resolver por usuário > spec > teste > código **antes** de editar |
 | SURGICAL | Confirmar arquivo por arquivo que a mudança rastreia ao pedido; conferir imports órfãos |
-| VERIFY | `python -m kata --verify-task <task>` (grava na tarefa) ou `--check-only` (sem tarefa) — a lógica é do CLI |
+| VERIFY | `kata --verify-task <task>` (grava na tarefa) ou `--check-only` (sem tarefa) — a lógica é do CLI |
 | TWIN CHECK | Se um defeito foi corrigido, buscar o mesmo padrão no projeto inteiro com `search_directory` |
 | ARTIFACT | Conferir as linhas devidas: INTENT, AUTH, PENDING, TWINS |
 | REPORT | Resultado na primeira linha, verificações, caveats honestos, linhas devidas |
-| JUDGE | `python -m kata --task <name> --judge` — a lógica é do CLI |
+| JUDGE | `kata --task <name> --judge` — a lógica é do CLI |
 
 ## Diretório de Trabalho
 
@@ -275,7 +277,7 @@ Mapeamento:
 | Input | Modo | Ação |
 |-------|------|------|
 | `/kata --init <task>` | `--init` | Use `create_file` para criar `.kata/<task>.yaml` com template (inclua `base_commit`), depois execute FIT + THINK e salve |
-| `/kata --check-only` | `--check-only` | Pule FIT/THINK/SIMPLIFY/SURGICAL; execute VERIFY via `run_command` (`python -m kata --check-only`, ou `py -m kata` no Windows) e reporte |
+| `/kata --check-only` | `--check-only` | Pule FIT/THINK/SIMPLIFY/SURGICAL; execute VERIFY via `run_command` (`kata --check-only`) e reporte |
 | `/kata --plan <task>` | `--plan` | Crie/carregue task, execute FIT + THINK, salve o plano e pare (equivalente ao plan-first do fable-method) |
 | `/kata --task <name>` | `--task` | Carregue `.kata/<name>.yaml` com `view_file` e continue o ciclo a partir do status atual |
 | `/kata --judge` | `--judge` | Carregue a task (por branch ou --task), execute verificação adversarial (re-executa checks, caça fraudes) |
@@ -284,7 +286,7 @@ Mapeamento:
 | `/kata` (sem args) | padrão | Detecte task via branch git (`run_command`) ou pergunte ao usuário, FIT + ciclo completo |
 
 Para `--init`, você pode também usar `run_command` para rodar
-`python -m kata --init <task>` (ou `py -m kata` no Windows), mas depois deve
+`kata --init <task>`, mas depois deve
 carregar o YAML e prosseguir com THINK interativamente.
 
 ## Detecção de Task
@@ -461,7 +463,7 @@ gravado por um host que tenha feito e verificado a edição de fato.
 
 1. Carregue a skill `kata-report` com `view_file` (caminho do `SKILL.md` no índice de skills).
 2. O relatório é gerado automaticamente ao final do ciclo completo.
-3. Para regenerar: `python -m kata --task <name> --report` via `run_command` (ou `py -m kata` no Windows).
+3. Para regenerar: `kata --task <name> --report` via `run_command`.
 4. Verifique se o relatório contém:
    - **Outcome first**: primeira linha = resultado
    - **O que foi feito**: problema e arquivos alterados
@@ -478,7 +480,7 @@ gravado por um host que tenha feito e verificado a edição de fato.
 
 1. Carregue a skill `kata-judge` com `view_file` (caminho do `SKILL.md` no índice de skills).
 2. Verifique se `status` é `approved` (julgar só tarefas concluídas).
-3. Execute o judge: `python -m kata --task <name> --judge` via `run_command` (ou `py -m kata` no Windows).
+3. Execute o judge: `kata --task <name> --judge` via `run_command`.
 4. Interprete o veredito:
    - **VERIFIED** → nenhuma fraude, e o juiz teve como procurar
    - **VERIFIED WITH CAVEATS** → fraudes leves/médias; ressalvas documentadas
@@ -551,5 +553,5 @@ podem ser respondidas; se puder perguntar, pergunte normalmente.
 - **Seja específico**: rejeite respostas vagas em THINK — peça especificidade
 - **Não pule fases**: cada fase existe por uma razão. Mesmo que pareça redundante, execute-a
 - **Exceção: triviality gate**: se FIT classificar como trivial (1 arquivo, <10 linhas, sem busca), pule THINK/SIMPLIFY/SURGICAL e vá direto a VERIFY + reporte em 2 frases
-- **Exit code**: em modo `--check-only`, o CLI Python (`python -m kata --check-only`) termina com status apropriado (aprovado/rejeitado); esta skill em si não tem exit code, apenas reporta o resultado
+- **Exit code**: em modo `--check-only`, o CLI Python (`kata --check-only`) termina com status apropriado (aprovado/rejeitado); esta skill em si não tem exit code, apenas reporta o resultado
 - **Português BR**: todas as interações com o usuário em português brasileiro

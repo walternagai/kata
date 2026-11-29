@@ -179,7 +179,7 @@ não pode ser reescrito depois do fato.
 
 A aprovação acontece sobre a árvore de trabalho, então `approved_commit` não
 pode ser gravado aqui (teto igual ao piso é janela vazia). Assim que o commit
-existir, rode `python -m kata --stamp <task>`: sem o carimbo, o JUDGE difa
+existir, rode `kata --stamp <task>`: sem o carimbo, o JUDGE difa
 `base..HEAD` e a task seguinte passa a contaminar a anterior — a task
 aprovada volta REFUTED por escopo que não é dela (P-1).
 
@@ -258,12 +258,14 @@ skill nem precisa ser carregada: chame o CLI diretamente via `exec_command`.
 
 Para executar via CLI:
 ```bash
-python -m kata --check-only
+kata --check-only
 ```
+
+Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
 ## Modo --verify-task (o gate de um ciclo curto)
 
-`python -m kata --verify-task <tarefa> --criterion-met` roda as mesmas
+`kata --verify-task <tarefa> --criterion-met` roda as mesmas
 verificações e **grava** `verify.*`, `status` e `kata_version` na tarefa.
 `--check-only` não grava nada (o resultado morre num dict local): use-o para
 CI sem tarefa, e `--verify-task` quando existe arquivo de tarefa para carregar
@@ -280,4 +282,4 @@ evitar: evidência digitada é afirmação, e é isso que o JUDGE chama de
 - **Gate é inegociável**: coverage < 70% = rejeitado, sem exceção
 - **Falso verde é pior que vermelho**: se os testes passam mas não testam nada, é pior que falhar
 - **Critério de sucesso é subjetivo mas obrigatório**: o humano precisa confirmar que resolveu
-- **Exit code**: 0 = aprovado, 1 = rejeitado — para integração com CI (via o CLI `python -m kata`)
+- **Exit code**: 0 = aprovado, 1 = rejeitado — para integração com CI (via o CLI `kata`)

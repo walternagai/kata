@@ -32,14 +32,16 @@ Verificar adversarialmente uma tarefa concluída:
 Via {{RUN}}:
 
 ```bash
-python -m kata --task <name> --judge
+kata --task <name> --judge
 ```
 
 Ou para tarefa detectada por branch:
 
 ```bash
-python -m kata --judge
+kata --judge
 ```
+
+Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
 ## As 8 Fraudes
 
@@ -158,7 +160,7 @@ A verificação adversarial do Kata opera em dois estágios complementares:
 
 ### Estágio 1: Verificação Mecânica (Determinística)
 
-Executa o CLI Python (`python -m kata --task <name> --judge` via {{RUN}}).
+Executa o CLI Python (`kata --task <name> --judge` via {{RUN}}).
 Ele re-executa linters e testes, varre o diff e a AST contra as 8 fraudes
 sintáticas e confessa pontos cegos. Se o veredito mecânico for REFUTED ou
 houver falha de execução, o ciclo para imediatamente — a tarefa é reprovada

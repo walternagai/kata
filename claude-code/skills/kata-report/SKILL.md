@@ -27,9 +27,11 @@ Produzir um relatório legível por humanos que:
 
 Via `Bash`:
 ```bash
-python -m kata --task <name>     # relatório automático ao final do ciclo
-python -m kata --task <name> --report   # regenerar relatório de tarefa existente
+kata --task <name>     # relatório automático ao final do ciclo
+kata --task <name> --report   # regenerar relatório de tarefa existente
 ```
+
+Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
 ## Formato do relatório
 
@@ -86,7 +88,7 @@ com o resultado.
 Regenera o relatório de uma tarefa já concluída sem reexecutar o ciclo:
 
 ```bash
-python -m kata --task minha-tarefa --report
+kata --task minha-tarefa --report
 ```
 
 Útil para compartilhar resultados em CI ou revisão.
@@ -97,7 +99,7 @@ Gradua as fases de uma tarefa como **followed** / **skipped** / **faked**
 (afirmado sem observação), com o risco concreto de cada skip/fake:
 
 ```bash
-python -m kata --task minha-tarefa --audit
+kata --task minha-tarefa --audit
 ```
 
 Exit codes: `0` = audit limpo; `1` = há fakes/skips (ou tarefa não

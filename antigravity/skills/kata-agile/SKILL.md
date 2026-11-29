@@ -163,10 +163,10 @@ Regras que não mudam:
 O gate é do CLI, não seu:
 
 ```bash
-python -m kata --verify-task <task> --criterion-met
+kata --verify-task <task> --criterion-met
 ```
 
-(no Windows, `py -m kata ...`)
+Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
 - `--verify-task` roda os checks aplicáveis ao perfil de `.kata/config.yaml`
   e grava `verify.command_argv`, os resultados e o `status`. Com
@@ -188,7 +188,7 @@ Duas coisas: o **cálculo das linhas devidas** (era o ARTIFACT) e o relatório.
 1. Calcule as linhas devidas pelo CLI:
 
    ```bash
-   python -m kata --artifact-task <task>
+   kata --artifact-task <task>
    ```
 
    Ele preenche `artifact.*` a partir do que já está no YAML: `intent_owed` se
@@ -212,7 +212,7 @@ Duas coisas: o **cálculo das linhas devidas** (era o ARTIFACT) e o relatório.
 3. Salve o YAML e gere o relatório pelo CLI, que é quem sabe o formato:
 
    ```bash
-   python -m kata --task <task> --report
+   kata --task <task> --report
    ```
 
    O `--report` recusa tarefa que não está `approved` — ou seja, não há

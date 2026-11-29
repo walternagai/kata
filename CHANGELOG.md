@@ -8,6 +8,53 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Adicionado
+
+- `--json` em `--judge`, `--audit`, `--doctor`, `--verify-task` e
+  `--check-only`: um objeto JSON no stdout (`mode`, `exit_code`, o resultado
+  do modo e `error` quando ele para antes) e o texto humano no stderr. Agentes
+  deixam de interpretar texto com emojis para saber veredito, fraudes ou fases.
+- `verify.coverage_runs_tests: true` em `.kata/config.yaml`: o comando de
+  coverage declarado também fornece `tests_pass`, e a suíte roda uma vez em
+  vez de duas. Exige `verify.coverage`, recusa `verify.test` junto, e o
+  comando não pode aplicar o gate por conta própria (sem `--cov-fail-under`):
+  o gate é o `verify.gate`, conferido pelo kata.
+- `verify.started_at`, gravado na tarefa antes dos checks. Se o processo for
+  morto no meio (timeout do host), `--report` avisa que o VERIFY não terminou.
+  Durante a verificação, uma linha de progresso por etapa.
+
+### Alterado
+
+- No perfil Python padrão, testes e coverage saem de **uma** execução do
+  pytest: o VERIFY e o JUDGE rodam a suíte metade das vezes. Vale quando o
+  interpretador usado tem pytest-cov; um `.venv` com pytest e sem pytest-cov
+  mantém as duas execuções.
+- **Compatibilidade:** tarefas aprovadas pelo kata 0.14.0 ou anterior gravaram
+  o comando de teste sem `--cov`. O `--judge` passa a registrar nelas um ponto
+  cego de comando divergente, o que reprova `--require-verified` até a tarefa
+  ser verificada de novo (`kata --verify-task`).
+- As skills chamam o binário `kata` em vez de `python -m kata`, que falhava
+  com `pipx install kata-dev`. A forma de módulo fica como alternativa
+  documentada para quem não tem o binário no `PATH`.
+- O ciclo e o `kata-agile` criam a tarefa com `kata --init`, que grava o
+  `base_commit` e a âncora do juiz; escrever o YAML à mão fica como fallback.
+- A fase VERIFY orienta o agente a pedir ao host o maior timeout disponível e
+  a rodar de novo após uma interrupção, nunca transcrever o resultado.
+
+### Corrigido
+
+- Saída para um pipe em code page sem emoji (cp1252, comum no Windows) não
+  derruba mais o CLI com `UnicodeEncodeError` e exit 1, o mesmo código de
+  `REFUTED`: caracteres sem representação viram `?`.
+- `kata --init` sem terminal cria o template e para, em vez de marcar FIT e
+  THINK como pulados — o `--audit` acusava dois pulos que ninguém deu.
+- `--check-only` não cria mais o diretório `.kata/` no projeto.
+- `--test-paths` e `--ignore` avisam que são ignorados também com
+  `verify.coverage_runs_tests`.
+- A caixa de APROVADO/REJEITADO fecha alinhada.
+
 ## 0.14.0 — 2026-11-28
 
 ### Adicionado

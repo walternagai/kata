@@ -43,6 +43,8 @@ kata --judge
 
 Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no Windows) — só funciona no interpretador onde o pacote foi instalado; com `pipx install kata-dev` só o binário `kata` existe.
 
+Para ler o resultado sem interpretar o texto, acrescente `--json`: o stdout traz um objeto com `verdict`, `frauds`, `blind_spots`, `caveats` e `exit_code`; o texto de sempre vai para o stderr.
+
 ## As 8 Fraudes
 
 | # | Fraude | Descrição | Severidade |

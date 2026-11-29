@@ -460,6 +460,7 @@ it. `--no-criterion-met` records the refusal, and the task ends `rejected`.
 | `--gate PERCENT` | `verify.gate`, else `70` | Minimum coverage percentage |
 | `--trusted-base REF` | none | With `--judge` only: a ref the agent does not control (e.g. `origin/main` in CI). The diff floor becomes `merge-base(REF, HEAD)` and the YAML ceiling is ignored; a REF without a merge base with `HEAD` (it does not resolve, or the clone is shallow — use `fetch-depth: 0`) exits 1 without judging |
 | `--require-verified` | off | With `--judge` only: exit `0` only for the exact `VERIFIED` verdict, without changing the findings or verdict |
+| `--json` | off | With `--judge`, `--audit`, `--doctor`, `--verify-task` or `--check-only`: print one JSON object on stdout and send the usual human-readable text to stderr. The object carries `mode`, `exit_code` (the same as the process's), the mode's result (`verdict`, `frauds`, `blind_spots`, `caveats`… for `--judge`; `phases` for `--audit`; `frontends` for `--doctor`; `status` and `verify` for the verification modes) and `error` when the mode stopped early |
 
 These flags configure the **built-in Python defaults**. A role declared in
 `.kata/config.yaml` is run verbatim, so the path flags for that role no

@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -270,6 +271,7 @@ def _load_task_or_exit(path: Path, *, view: _TaskView | None = None) -> dict[str
         return data
     except (ValueError, OSError) as exc:
         print(f"⚠  {path.name}: {exc}")
+        _registra_json(error=f"{path.name}: {exc}")
         sys.exit(1)
 
 
@@ -1859,6 +1861,19 @@ _SO_COM: dict[str, str] = {
 }
 
 
+# R13-6: os modos cujo resultado um agente lê para decidir o próximo passo.
+_MODOS_COM_JSON: tuple[str, ...] = ("judge", "audit", "doctor", "verify_task", "check_only")
+
+# Preenchido pelo modo em execução quando há `--json`; `None` fora dele.
+_saida_json: dict[str, Any] | None = None
+
+
+def _registra_json(**campos: Any) -> None:
+    """Acrescenta campos ao objeto que `--json` imprime ao sair."""
+    if _saida_json is not None:
+        _saida_json.update(campos)
+
+
 def _flag(destino: str) -> str:
     return "--" + destino.replace("_", "-")
 
@@ -1874,6 +1889,13 @@ def _valida_combinacoes(parser: argparse.ArgumentParser, args: argparse.Namespac
     for destino, modo in _SO_COM.items():
         if presente(destino) and not presente(modo):
             parser.error(f"{_flag(destino)} só vale com {_flag(modo)}")
+
+    if args.json and not any(presente(modo) for modo in _MODOS_COM_JSON):
+        parser.error(
+            "--json só vale com "
+            + ", ".join(_flag(m) for m in _MODOS_COM_JSON[:-1])
+            + f" ou {_flag(_MODOS_COM_JSON[-1])}"
+        )
 
     ativos = [modo for modo in _MODOS_DE_ACAO if presente(modo)]
     if len(ativos) > 1:
@@ -2057,6 +2079,14 @@ def _build_parser() -> argparse.ArgumentParser:
             "Gradua as fases da tarefa: followed / skipped / faked / degraded (com risco concreto)"
         ),
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help=(
+            "Com --judge, --audit, --doctor, --verify-task ou --check-only: imprime um objeto "
+            "JSON no stdout (o texto humano vai para o stderr)"
+        ),
+    )
     return parser
 
 
@@ -2066,7 +2096,40 @@ def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
     _valida_combinacoes(parser, args)
+    if not args.json:
+        _executa(args)
+        return
+    _executa_com_json(args)
 
+
+def _executa_com_json(args: argparse.Namespace) -> None:
+    """R13-6: um objeto JSON no stdout; o texto humano de sempre vai ao stderr.
+
+    O agente lia veredito e achados interpretando texto pt-BR com emojis e
+    caixas. Aqui o stdout carrega só o objeto, e `exit_code` repete o código
+    de saída para quem só tem o stdout em mãos.
+    """
+    global _saida_json
+    _saida_json = {"mode": next(m for m in _MODOS_COM_JSON if getattr(args, m))}
+    stdout = sys.stdout
+    sys.stdout = sys.stderr
+    code = 0
+    try:
+        _executa(args)
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    finally:
+        sys.stdout = stdout
+        saida, _saida_json = _saida_json, None
+    saida["exit_code"] = code
+    # ASCII com escapes: um pipe cp1252 (R13-2) trocaria acentos por `?`; o
+    # escape `\uXXXX` atravessa qualquer codificação sem perda.
+    print(json.dumps(saida, default=str))
+    sys.exit(code)
+
+
+def _executa(args: argparse.Namespace) -> None:
+    """Executa o modo pedido. Sai por `sys.exit` com o código do modo."""
     # --install/--uninstall não tocam em tarefa nem precisam de .kata/: são
     # sobre a instalação das skills, e têm de funcionar de qualquer diretório.
     if args.install or args.uninstall:
@@ -2098,13 +2161,16 @@ def main() -> None:
     # instalação das skills, e tem de funcionar de qualquer diretório.
     if args.doctor:
         _print_header("DOCTOR — Instalação das skills de fase")
-        sys.exit(_print_doctor(doctor(None if args.doctor == "all" else args.doctor)))
+        estados = doctor(None if args.doctor == "all" else args.doctor)
+        _registra_json(frontends=[asdict(estado) for estado in estados])
+        sys.exit(_print_doctor(estados))
 
     # Estes modos usam evidência já gravada, não a configuração de verificação.
     if args.report or args.audit:
         task = args.task or _pick_task()
         path = _resolve_task_or_suggest(task)
         if path is None:
+            _registra_json(task=task, error="tarefa não encontrada")
             sys.exit(1)
         data = _load_task_or_exit(path, view="report" if args.report else "audit")
         if args.report:
@@ -2113,6 +2179,7 @@ def main() -> None:
             sys.exit(1 if data.get("status") == "rejected" or consistency_failures(data) else 0)
         _print_header(f"AUDIT — Graduação das fases de '{task}'")
         achados = _audit_task(data)
+        _registra_json(task=task, phases=achados)
         _print_audit(achados)
         sys.exit(1 if any(a["status"] != "followed" for a in achados) else 0)
 
@@ -2152,6 +2219,7 @@ def main() -> None:
         config = load_verify_config()
     except ConfigError as exc:
         print(f"⚠  {exc}")
+        _registra_json(error=str(exc))
         sys.exit(1)
 
     # Precedência do gate: flag explícita > config do projeto > 70%.
@@ -2217,6 +2285,7 @@ def main() -> None:
         task = args.task or _pick_task()
         path = _resolve_task_or_suggest(task)
         if path is None:
+            _registra_json(task=task, error="tarefa não encontrada")
             sys.exit(1)
         data = _load_task_or_exit(path)
         # M1 (revisão completa 2026-10): a skill já exigia `status: approved`;
@@ -2228,6 +2297,7 @@ def main() -> None:
         if status != "approved":
             print(f"❌ JUDGE julga só tarefa concluída: '{task}' está '{status}'.")
             print("   Conclua o ciclo (VERIFY) ou use --report / --audit para o estado atual.")
+            _registra_json(task=task, error=f"tarefa não aprovada (status: {status})")
             sys.exit(1)
         if args.trusted_base and _resolve_trusted_base(args.trusted_base) is None:
             # Cair de volta na janela do YAML seria julgar exatamente o que
@@ -2236,6 +2306,7 @@ def main() -> None:
                 f"❌ base confiável '{args.trusted_base}' não resolve ou não tem merge-base "
                 "com o HEAD (clone raso? use fetch-depth: 0)"
             )
+            _registra_json(task=task, error=f"base confiável não resolve: {args.trusted_base}")
             sys.exit(1)
         _print_header(f"JUDGE — Verificação adversarial de '{task}'")
         result = judge_task(
@@ -2249,6 +2320,7 @@ def main() -> None:
             trusted_base=args.trusted_base,
         )
         _print_judge_verdict(result)
+        _registra_json(task=task, **asdict(result))
         # A política estrita muda só o exit code, não os achados ou o veredito.
         if args.require_verified:
             if result.verdict != "VERIFIED":
@@ -2271,6 +2343,7 @@ def main() -> None:
             gate=gate,
             config=config,
         )
+        _registra_json(status=data.get("status"), verify=data.get("verify"))
         sys.exit(0 if data.get("status") == "approved" else 1)
 
     # Modo --verify-task: o gate de um ciclo curto, gravado na tarefa.
@@ -2287,6 +2360,7 @@ def main() -> None:
         if not path.exists():
             print(f"⚠  tarefa '{task}' não existe: {path}")
             print(f"   Crie com `kata --init {task}` antes de verificar.")
+            _registra_json(task=task, error="tarefa não encontrada")
             sys.exit(1)
         data = _load_task_or_exit(path)
         data = _capture_base_commit(data, task=task)
@@ -2305,6 +2379,7 @@ def main() -> None:
         )
         _save_task(path, data)
         print(f"\n📝  Resultado salvo em {path}")
+        _registra_json(task=task, status=data.get("status"), verify=data.get("verify"))
         sys.exit(0 if data.get("status") == "approved" else 1)
 
     # Modo interativo: escolher ou criar tarefa

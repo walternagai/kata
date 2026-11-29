@@ -5345,3 +5345,83 @@ class TestProgressoDoRunAll:
         run_all(config=cfg, ao_iniciar=papeis.append)
 
         assert papeis == ["pytest"]
+
+
+class TestSaidaJson:
+    """R13-6: `--json` põe um objeto no stdout e o texto humano no stderr."""
+
+    @staticmethod
+    def _roda(argv: list[str], capsys) -> tuple[dict, str, int]:
+        import json
+
+        with patch("sys.argv", ["kata", *argv]):
+            with pytest.raises(SystemExit) as exc:
+                cli.main()
+        out, err = capsys.readouterr()
+        return json.loads(out), err, exc.value.code
+
+    def test_audit(self, repo_git, monkeypatch, capsys) -> None:
+        monkeypatch.chdir(repo_git)
+        cli._init_task("t")
+        capsys.readouterr()
+
+        saida, err, code = self._roda(["--task", "t", "--audit", "--json"], capsys)
+
+        assert saida["mode"] == "audit"
+        assert saida["task"] == "t"
+        assert saida["phases"] == cli._audit_task(cli._load_task_or_exit(cli._task_path("t")))
+        assert saida["exit_code"] == code
+        assert "AUDIT" in err
+
+    def test_judge_de_tarefa_nao_aprovada_explica_o_erro(
+        self, repo_git, monkeypatch, capsys
+    ) -> None:
+        monkeypatch.chdir(repo_git)
+        cli._init_task("t")
+        capsys.readouterr()
+
+        saida, _err, code = self._roda(["--task", "t", "--judge", "--json"], capsys)
+
+        assert code == 1
+        assert saida == {
+            "mode": "judge",
+            "task": "t",
+            "error": "tarefa não aprovada (status: draft)",
+            "exit_code": 1,
+        }
+
+    @patch("kata.cli.judge_task")
+    def test_judge_traz_veredito_e_fraudes(self, mock_judge, repo_git, monkeypatch, capsys) -> None:
+        from kata.judge import JudgeFraud, JudgeResult
+
+        monkeypatch.chdir(repo_git)
+        cli._save_task(cli._task_path("t"), {"task": "t", "status": "approved", "verify": {}})
+        mock_judge.return_value = JudgeResult(
+            verdict="REFUTED",
+            frauds=[JudgeFraud(type="scope_creep", severity="high", description="x")],
+        )
+
+        saida, _err, code = self._roda(["--task", "t", "--judge", "--json"], capsys)
+
+        assert code == 1
+        assert saida["verdict"] == "REFUTED"
+        assert saida["frauds"][0]["type"] == "scope_creep"
+        assert saida["blind_spots"] == []
+
+    @patch("kata.cli.run_all")
+    def test_check_only(self, mock_run_all, tmp_path, monkeypatch, capsys) -> None:
+        monkeypatch.chdir(tmp_path)
+        mock_run_all.return_value = {"ruff": VerifyResult(ok=True)}
+
+        saida, _err, code = self._roda(["--check-only", "--json"], capsys)
+
+        assert code == 0
+        assert saida["status"] == "approved"
+        assert saida["verify"]["ruff_clean"] is True
+
+    def test_json_sem_modo_suportado_e_erro_de_uso(self, capsys) -> None:
+        with patch("sys.argv", ["kata", "--plan", "--json"]):
+            with pytest.raises(SystemExit) as exc:
+                cli.main()
+        assert exc.value.code == 2
+        assert "--json só vale com" in capsys.readouterr().err

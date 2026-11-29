@@ -44,6 +44,7 @@ from kata.config import (
     load_verify_config,
 )
 from kata.fit import diff_stats, is_trivial, untracked_stats
+from kata.init_config import SemProposta, detecta, renderiza
 from kata.install import FRONTENDS_VALIDOS, config_dir_de, run_install, run_uninstall
 from kata.judge import (
     _read_baseline_ref,
@@ -1029,8 +1030,41 @@ def _dica_ferramentas_ausentes(results: dict[str, Any]) -> None:
     print(f"   • no projeto:      python -m venv .venv && .venv/bin/pip install {trio}")
     print(f"     (Windows:        .venv\\Scripts\\pip install {trio})")
     print(f"   • no kata (pipx):  pipx inject kata-dev {trio}")
-    print("   • outro stack:     declare os comandos em .kata/config.yaml")
-    print("                      (verify.lint, verify.test, verify.coverage)")
+    print("   • outro stack:     `kata --init-config` propõe .kata/config.yaml pelo")
+    print("                      manifesto (package.json, go.mod, Cargo.toml)")
+
+
+def _init_config() -> int:
+    """Escreve `.kata/config.yaml` proposto pelo manifesto. Devolve o exit code."""
+    destino = _kata_dir() / "config.yaml"
+    if destino.exists():
+        print(f"  ⚠  {destino} já existe — nada foi alterado.")
+        print("     Para gerar de novo, mova o arquivo atual para outro nome e rode outra vez.")
+        return 1
+    try:
+        proposta = detecta(_cwd())
+    except SemProposta as exc:
+        print(f"  ❌ {exc}")
+        return 1
+    if not proposta.comandos:
+        print(f"  ✅ projeto {proposta.stack}: os defaults (ruff, pytest, pytest-cov) já valem.")
+        print("     Nada foi escrito; rode `kata --check-only`.")
+        return 0
+    texto = renderiza(proposta)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(texto, encoding="utf-8")
+    try:
+        load_verify_config(_cwd())
+    except ConfigError as exc:
+        # Um config que o próprio kata recusa não pode ficar no disco.
+        destino.unlink()
+        print(f"  ❌ config gerado é inválido e foi removido: {exc}")
+        return 1
+    print(f"  ✅ projeto {proposta.stack}: {destino} criado\n")
+    for linha in texto.splitlines():
+        print(f"     {linha}")
+    print("\n     Revise os comandos e rode `kata --check-only`.")
+    return 0
 
 
 def _step_verify(
@@ -1886,6 +1920,7 @@ _MODOS_DE_ACAO: tuple[str, ...] = (
     "judge",
     "plan",
     "check_only",
+    "init_config",
 )
 
 # `--verify-task`, `--artifact-task` e `--stamp` já nomeiam a tarefa: `--task`
@@ -2040,6 +2075,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(
             "Gate mínimo de coverage, em %%. Default: o `verify.gate` de "
             f".kata/config.yaml, ou {DEFAULT_GATE:.0f}"
+        ),
+    )
+    parser.add_argument(
+        "--init-config",
+        action="store_true",
+        help=(
+            "Propõe .kata/config.yaml a partir do manifesto (package.json, go.mod, "
+            "Cargo.toml) para projetos que não são Python. Não sobrescreve um config existente"
         ),
     )
     parser.add_argument(
@@ -2205,6 +2248,12 @@ def _executa(args: argparse.Namespace) -> None:
         estados = doctor(None if args.doctor == "all" else args.doctor)
         _registra_json(frontends=[asdict(estado) for estado in estados])
         sys.exit(_print_doctor(estados))
+
+    # --init-config cria o config; vem antes de load_verify_config(), porque um
+    # config quebrado não pode impedir justamente o comando que o substituiria.
+    if args.init_config:
+        _print_header("INIT-CONFIG — Comandos de verificação do projeto")
+        sys.exit(_init_config())
 
     # Estes modos usam evidência já gravada, não a configuração de verificação.
     if args.report or args.audit:

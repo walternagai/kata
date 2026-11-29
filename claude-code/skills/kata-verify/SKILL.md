@@ -39,6 +39,12 @@ for declarado (ao menos um comando); não há fallback. No perfil padrão
 `python`, papéis omitidos usam Ruff/pytest/pytest-cov, exceto `typecheck`.
 Uma checagem não configurada não conta como sucesso.
 
+**Projeto que não é Python e não tem `.kata/config.yaml`:** rode
+`kata --init-config` via `Bash` antes de verificar. Ele lê o manifesto
+(`package.json`, `go.mod`, `Cargo.toml`), escreve só os comandos que a
+toolchain base garante e recusa projeto poliglota. Mostre o arquivo gerado ao
+usuário e confirme os comandos antes do VERIFY — eles passam a ser o gate.
+
 **Sem shell.** O comando é executado sem shell, então `&&`, `||`, `|`, `;`,
 `>` e `<` viram argumento do primeiro processo. `verify.test: "npm run check
 && npm run test:db"` devolve **exit 0 com o tier 2 não executado** — verde

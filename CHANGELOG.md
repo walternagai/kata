@@ -8,6 +8,21 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Adicionado
+
+- `kata --init-config` propõe `.kata/config.yaml` a partir do manifesto do
+  projeto, para quem não usa Python: **Node** (um papel por script existente
+  em `package.json`, pelo gerenciador que o lockfile indica — pnpm, yarn, bun
+  ou npm —, com o padrão de coverage do istanbul), **Go** (`go vet` e
+  `go test -count=1`) e **Rust** (`cargo test`). Escreve só o que a toolchain
+  base garante, carrega o arquivo de volta pelo validador do config antes de
+  aprovar e não sobrescreve um config existente. Projeto Python não precisa
+  (os defaults valem); poliglota e desconhecido saem 1 com a orientação.
+- A dica de ferramentas ausentes do VERIFY e a fase VERIFY passam a indicar o
+  `kata --init-config` para projetos que não são Python.
+
 ## 0.17.0 — 2026-11-29
 
 ### Adicionado

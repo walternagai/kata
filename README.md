@@ -40,8 +40,17 @@ kata --check-only      # ruff + pytest + coverage ≥ 70%, sem perguntas
 
 Se faltar `ruff`, `pytest` ou `pytest-cov`, o próprio kata diz como instalar
 — no `.venv` do projeto ou no kata (`pipx inject kata-dev ruff pytest
-pytest-cov`). Projeto em outra linguagem? Declare os comandos em
-`.kata/config.yaml` ([Projetos que não são Python](#projetos-que-não-são-python)).
+pytest-cov`).
+
+Projeto Node, Go ou Rust? Gere o config antes:
+
+```bash
+kata --init-config     # lê package.json / go.mod / Cargo.toml e escreve .kata/config.yaml
+kata --check-only
+```
+
+Revise o arquivo gerado; para outras stacks, veja
+[Projetos que não são Python](#projetos-que-não-são-python).
 
 **3. Use no seu agente**: `/kata` no Claude Code e no Antigravity, `@kata` no
 OpenCode, `$kata` no Codex, `/skill:kata` no Pi e no Tau. O ciclo pergunta o

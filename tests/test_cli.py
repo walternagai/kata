@@ -5211,6 +5211,7 @@ class TestCombinacoesDeModos:
         "install": ["--install", "opencode"],
         "uninstall": ["--uninstall", "opencode"],
         "doctor": ["--doctor"],
+        "init_config": ["--init-config"],
     }
     ACEITAM_TASK = {"init", "plan", "judge", "report", "audit"}
     SO_COM = {

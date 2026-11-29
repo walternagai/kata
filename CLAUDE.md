@@ -98,7 +98,8 @@ The `kata` CLI itself (this tool applied to *other* projects) is invoked as `kat
 package — `test_comandos_das_skills_chamam_o_binario_kata` enforces it). See
 [`DOCUMENTATION.md`](DOCUMENTATION.md#cli) for its modes (`--init`, `--plan`, `--check-only`,
 `--verify-task`, `--artifact-task`, `--stamp`, `--judge`, `--report`, `--audit`, `--doctor`,
-`--install`), verification flags (`--ruff-paths`, `--test-paths`, `--cov-source`, `--gate`, and
+`--install`, `--init-config` — `.kata/config.yaml` proposed from `package.json`/`go.mod`/`Cargo.toml`,
+logic in `src/kata/init_config.py`), verification flags (`--ruff-paths`, `--test-paths`, `--cov-source`, `--gate`, and
 `--trusted-base` for `--judge` in CI) and `--json` (machine-readable result for `--judge`, `--audit`,
 `--doctor`, `--verify-task`, `--check-only`; human text goes to stderr).
 

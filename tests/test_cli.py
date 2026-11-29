@@ -5187,3 +5187,66 @@ class TestSaidaTolerante:
         assert b"UnicodeEncodeError" not in result.stderr, result.stderr.decode(errors="replace")
         assert result.returncode == 0
         assert b"foo.yaml criado" in result.stdout
+
+
+class TestCombinacoesDeModos:
+    """R13-7: a tabela de exclusões reproduz a matriz escrita à mão.
+
+    O conjunto esperado foi medido na matriz antiga, par a par, antes da
+    troca — e as três regras abaixo o descrevem por inteiro.
+    """
+
+    MODOS = {
+        "init": ["--init", "x"],
+        "plan": ["--plan"],
+        "check_only": ["--check-only"],
+        "verify_task": ["--verify-task", "x", "--criterion-met"],
+        "artifact_task": ["--artifact-task", "x"],
+        "judge": ["--judge"],
+        "report": ["--report"],
+        "audit": ["--audit"],
+        "stamp": ["--stamp", "x"],
+        "install": ["--install", "opencode"],
+        "uninstall": ["--uninstall", "opencode"],
+        "doctor": ["--doctor"],
+    }
+    ACEITAM_TASK = {"init", "plan", "judge", "report", "audit"}
+    SO_COM = {
+        "--trusted-base r": "judge",
+        "--require-verified": "judge",
+        "--no-criterion-met": "verify_task",
+        "--commit c": "stamp",
+        "--force": "install",
+    }
+
+    @staticmethod
+    def _rejeita(argv: list[str]) -> bool:
+        parser = cli._build_parser()
+        args = parser.parse_args(argv)
+        try:
+            with patch("sys.stderr"):
+                cli._valida_combinacoes(parser, args)
+        except SystemExit as exc:
+            assert exc.code == 2
+            return True
+        return False
+
+    def test_modos_de_acao_se_excluem_dois_a_dois(self) -> None:
+        nomes = list(self.MODOS)
+        for i, a in enumerate(nomes):
+            assert not self._rejeita(self.MODOS[a]), a
+            for b in nomes[i + 1 :]:
+                assert self._rejeita(self.MODOS[a] + self.MODOS[b]), (a, b)
+
+    def test_task_so_modifica_alguns_modos(self) -> None:
+        assert not self._rejeita(["--task", "x"])
+        for modo, argv in self.MODOS.items():
+            assert self._rejeita([*argv, "--task", "x"]) is (modo not in self.ACEITAM_TASK), modo
+
+    def test_flags_dependentes_exigem_o_seu_modo(self) -> None:
+        for flag, modo in self.SO_COM.items():
+            assert self._rejeita(flag.split()), flag
+            argv = [*self.MODOS[modo], *flag.split()]
+            if modo == "verify_task":
+                argv.remove("--criterion-met")
+            assert not self._rejeita(argv), flag

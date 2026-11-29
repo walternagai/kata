@@ -1787,9 +1787,75 @@ def _saida_tolerante() -> None:
 # Risco concreto que cada fase faked/skipped cria, no estilo do
 # `/fable-method audit` do The Fable Method: cada skip/fake nomeia o que
 # deixou de ser observado e o que isso permite que aconteça.
-def main() -> None:
-    """Entry point do CLI kata."""
-    _saida_tolerante()
+# R13-7: a matriz de exclusões era escrita à mão, ~100 linhas de `if`, e cada
+# modo novo pedia editar 6 a 8 delas. Medida antes da troca, ela se reduzia a
+# três regras: os modos de ação se excluem dois a dois; `--task` só modifica
+# alguns deles; e cinco flags só valem acompanhando um modo. A ordem decide
+# qual par aparece na mensagem quando há mais de um.
+_MODOS_DE_ACAO: tuple[str, ...] = (
+    "doctor",
+    "install",
+    "uninstall",
+    "verify_task",
+    "artifact_task",
+    "stamp",
+    "init",
+    "audit",
+    "report",
+    "judge",
+    "plan",
+    "check_only",
+)
+
+# `--verify-task`, `--artifact-task` e `--stamp` já nomeiam a tarefa: `--task`
+# junto seria uma segunda forma de dizer o mesmo, e as duas podem divergir
+# (K-17). `--install`/`--uninstall`/`--doctor` são globais por frontend.
+_ACEITAM_TASK: frozenset[str] = frozenset({"init", "audit", "report", "judge", "plan"})
+
+_SO_COM: dict[str, str] = {
+    "trusted_base": "judge",
+    "require_verified": "judge",
+    "criterion_met": "verify_task",
+    "commit": "stamp",
+    "force": "install",
+}
+
+
+def _flag(destino: str) -> str:
+    return "--" + destino.replace("_", "-")
+
+
+def _valida_combinacoes(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Recusa combinação de modos sem sentido (exit 2, como o argparse)."""
+
+    def presente(destino: str) -> bool:
+        valor = getattr(args, destino)
+        # --criterion-met/--no-criterion-met: False é escolha, só None é ausência.
+        return valor is not None if destino == "criterion_met" else bool(valor)
+
+    for destino, modo in _SO_COM.items():
+        if presente(destino) and not presente(modo):
+            parser.error(f"{_flag(destino)} só vale com {_flag(modo)}")
+
+    ativos = [modo for modo in _MODOS_DE_ACAO if presente(modo)]
+    if len(ativos) > 1:
+        parser.error(f"{_flag(ativos[0])} é mutuamente exclusivo com {_flag(ativos[1])}")
+    if args.task and ativos and ativos[0] not in _ACEITAM_TASK:
+        parser.error(f"{_flag(ativos[0])} é mutuamente exclusivo com --task")
+
+    # Sem `--criterion-met` e sem terminal, ninguém afirmou o critério: aprovar
+    # aqui seria o "assumido satisfeito" do --check-only aplicado a uma tarefa
+    # que declarou `done`. Falha de uso, não de verificação — antes de gastar
+    # a execução do gate.
+    if args.verify_task and args.criterion_met is None and not sys.stdin.isatty():
+        parser.error(
+            "--verify-task sem --criterion-met exige terminal para perguntar. "
+            "Passe --criterion-met ou --no-criterion-met depois de confirmar com o usuário"
+        )
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Parser do CLI — separado de `main()` para testar as combinações sem executar."""
     parser = argparse.ArgumentParser(
         description="Kata (型) — Karpathy Development Cycle",
     )
@@ -1953,122 +2019,15 @@ def main() -> None:
             "Gradua as fases da tarefa: followed / skipped / faked / degraded (com risco concreto)"
         ),
     )
-    args = parser.parse_args()
+    return parser
 
-    if args.plan and args.check_only:
-        parser.error("--plan e --check-only são mutuamente exclusivos")
-    if args.trusted_base and not args.judge:
-        parser.error("--trusted-base só vale com --judge")
-    if args.require_verified and not args.judge:
-        parser.error("--require-verified só vale com --judge")
-    if args.doctor and (
-        args.task
-        or args.init
-        or args.plan
-        or args.check_only
-        or args.verify_task
-        or args.artifact_task
-        or args.judge
-        or args.report
-        or args.audit
-        or args.stamp
-        or args.install
-        or args.uninstall
-    ):
-        parser.error("--doctor é mutuamente exclusivo com --task e os outros modos")
-    if args.judge and (args.plan or args.check_only):
-        parser.error("--judge é mutuamente exclusivo com --plan e --check-only")
-    if args.report and args.judge:
-        parser.error("--report e --judge são mutuamente exclusivos")
-    if args.report and (args.plan or args.check_only):
-        parser.error("--report é mutuamente exclusivo com --plan e --check-only")
-    if args.audit and (args.init or args.plan or args.check_only or args.judge or args.report):
-        parser.error(
-            "--audit é mutuamente exclusivo com --init, --plan, --check-only, --judge e --report"
-        )
-    # K-17: --init/--check-only com os modos de tarefa eram descartados em
-    # silêncio (o branch do --init roda primeiro). `--init foo --judge`
-    # parecia julgar e ganhava um init; `--task x --check-only` rodava o
-    # check-only sobre a task resolvida de outro jeito. Agora é erro nomeado.
-    if args.init and (args.judge or args.report or args.plan or args.check_only):
-        parser.error("--init é mutuamente exclusivo com --judge, --report, --plan e --check-only")
-    if args.task and args.check_only:
-        parser.error("--task é mutuamente exclusivo com --check-only")
-    # --verify-task já nomeia a tarefa; `--task` junto seria uma segunda forma
-    # de dizer o mesmo, e as duas divergindo é o tipo de ambiguidade que o K-17
-    # fechou para --init/--check-only.
-    if args.verify_task and (
-        args.task
-        or args.init
-        or args.plan
-        or args.check_only
-        or args.judge
-        or args.report
-        or args.audit
-        or args.stamp
-        or args.install
-        or args.uninstall
-    ):
-        parser.error(
-            "--verify-task é mutuamente exclusivo com --task, --init, --plan, "
-            "--check-only, --judge, --report, --audit, --stamp e --install/--uninstall"
-        )
-    if args.criterion_met is not None and not args.verify_task:
-        parser.error("--criterion-met só vale com --verify-task")
-    # --artifact-task é o outro modo avulso de uma tarefa. As exclusões são as
-    # mesmas de --verify-task: os dois nomeiam a própria tarefa e não fazem
-    # sentido junto de um modo que já percorre o ciclo.
-    if args.artifact_task and (
-        args.task
-        or args.init
-        or args.plan
-        or args.check_only
-        or args.verify_task
-        or args.judge
-        or args.report
-        or args.audit
-        or args.stamp
-        or args.install
-        or args.uninstall
-    ):
-        parser.error(
-            "--artifact-task é mutuamente exclusivo com --task, --init, --plan, "
-            "--check-only, --verify-task, --judge, --report, --audit, --stamp e "
-            "--install/--uninstall"
-        )
-    # Sem `--criterion-met` e sem terminal, ninguém afirmou o critério: aprovar
-    # aqui seria o "assumido satisfeito" do --check-only aplicado a uma tarefa
-    # que declarou `done`. Falha de uso, não de verificação — antes de gastar
-    # a execução do gate.
-    if args.verify_task and args.criterion_met is None and not sys.stdin.isatty():
-        parser.error(
-            "--verify-task sem --criterion-met exige terminal para perguntar. "
-            "Passe --criterion-met ou --no-criterion-met depois de confirmar com o usuário"
-        )
-    if args.commit and not args.stamp:
-        parser.error("--commit só vale com --stamp")
-    if args.stamp and (
-        args.init
-        or args.plan
-        or args.check_only
-        or args.judge
-        or args.report
-        or args.audit
-        or args.task
-        or args.install
-        or args.uninstall
-    ):
-        parser.error("--stamp é mutuamente exclusivo com os outros modos")
-    if args.install and args.uninstall:
-        parser.error("--install e --uninstall são mutuamente exclusivos")
-    if args.force and not args.install:
-        parser.error("--force só vale com --install")
-    if (args.install or args.uninstall) and (
-        args.init or args.plan or args.check_only or args.judge or args.report or args.audit
-    ):
-        parser.error("--install/--uninstall são mutuamente exclusivos com os outros modos")
-    if (args.install or args.uninstall) and args.task:
-        parser.error("--install/--uninstall não usam --task (são globais por frontend)")
+
+def main() -> None:
+    """Entry point do CLI kata."""
+    _saida_tolerante()
+    parser = _build_parser()
+    args = parser.parse_args()
+    _valida_combinacoes(parser, args)
 
     # --install/--uninstall não tocam em tarefa nem precisam de .kata/: são
     # sobre a instalação das skills, e têm de funcionar de qualquer diretório.

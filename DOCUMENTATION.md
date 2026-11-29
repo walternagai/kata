@@ -670,6 +670,12 @@ marks the interruption, and `--report` says so. While the checks run, the CLI
 prints one progress line per role (`⏳ rodando test…`), because their output is
 captured until each finishes.
 
+When a role fails because its tool is missing from the chosen interpreter
+(`No module named ruff|pytest|pytest_cov`, or pytest rejecting `--cov`), VERIFY
+prints how to fix the environment — install `ruff pytest pytest-cov` in the
+project's `.venv`, `pipx inject kata-dev …`, or declare the commands in
+`.kata/config.yaml` — instead of leaving only `❌ não executado`.
+
 In the default path the interpreter is the project's (`.venv/bin/python`,
 `.venv/Scripts/python.exe`, or `venv/`) when it can import the modules of the
 role, and `sys.executable` otherwise. `sys.executable` is Kata's own Python —

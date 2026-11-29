@@ -8,6 +8,19 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Adicionado
+
+- README com **Comece em 5 minutos**: `pipx install kata-dev`, `kata --install
+  all`, `kata --check-only` e a invocação em cada agente, mais uma tabela de
+  "quero só uma parte". A instalação por `pipx` passa a ser a rota principal de
+  cada frontend; clonar o repositório fica como alternativa de desenvolvimento.
+- Quando `ruff`, `pytest` ou `pytest-cov` faltam no interpretador usado, o
+  VERIFY diz como instalar (no `.venv` do projeto, com `pipx inject` no kata, ou
+  declarando os comandos em `.kata/config.yaml`), em vez de só mostrar
+  `❌ não executado`.
+
 ## 0.16.1 — 2026-11-29
 
 ### Corrigido

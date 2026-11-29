@@ -994,6 +994,45 @@ def _step_surgical(task: str, data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+# Saída que só aparece quando a ferramenta do papel não está no interpretador:
+# o módulo não existe, ou o pytest existe mas não conhece `--cov` (falta o
+# pytest-cov). Os dois são problema de instalação, não de código.
+_FERRAMENTA_AUSENTE = re.compile(
+    r"No module named (?P<modulo>ruff|pytest_cov|pytest)\b|unrecognized arguments: --cov"
+)
+_PACOTE_DO_MODULO = {"ruff": "ruff", "pytest": "pytest", "pytest_cov": "pytest-cov"}
+
+
+def _dica_ferramentas_ausentes(results: dict[str, Any]) -> None:
+    """Diz como instalar o que faltou, em vez de só reprovar (custo de adoção).
+
+    Quem instala com `pipx install kata-dev` num projeto sem `.venv` recebia
+    `❌ não executado — No module named ruff` em todos os papéis e nenhuma
+    pista de que o problema era o ambiente, não o código. A recomendação é
+    sempre o trio do perfil Python: cada papel escolhe o interpretador pelo
+    que ele importa, então um `.venv` com só parte das ferramentas faz o
+    papel restante cair no Python do kata — instalar só o que a mensagem
+    acusou levaria a uma segunda rodada com outra ausência.
+    """
+    faltando: list[str] = []
+    for result in results.values():
+        for m in _FERRAMENTA_AUSENTE.finditer(result.output or ""):
+            pacote = _PACOTE_DO_MODULO[m.group("modulo")] if m.group("modulo") else "pytest-cov"
+            if pacote not in faltando:
+                faltando.append(pacote)
+    if not faltando:
+        return
+    trio = "ruff pytest pytest-cov"
+    print(f"\n💡 Ferramenta(s) de verificação não encontrada(s): {', '.join(faltando)}.")
+    print("   O kata usa o Python do projeto (.venv/ ou venv/) para cada papel cuja")
+    print("   ferramenta ele importa; senão, o próprio Python do kata. Escolha um caminho:")
+    print(f"   • no projeto:      python -m venv .venv && .venv/bin/pip install {trio}")
+    print(f"     (Windows:        .venv\\Scripts\\pip install {trio})")
+    print(f"   • no kata (pipx):  pipx inject kata-dev {trio}")
+    print("   • outro stack:     declare os comandos em .kata/config.yaml")
+    print("                      (verify.lint, verify.test, verify.coverage)")
+
+
 def _step_verify(
     task: str,
     data: dict[str, Any],
@@ -1063,6 +1102,8 @@ def _step_verify(
             print("  ❌ falhou — saída:" if result.executed else "  ❌ não executado — motivo:")
             for line in result.output.splitlines():
                 print(f"     {line}")
+
+    _dica_ferramentas_ausentes(results)
 
     # ── evidência da execução ──
     # O que rodou, com que gate e quando. Antes o YAML guardava só

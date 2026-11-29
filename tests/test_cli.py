@@ -5446,3 +5446,40 @@ class TestInitSemTerminal:
         assert data["base_commit"]
         assert not any(a["status"] == "skipped" for a in cli._audit_task(data))
         assert "preencha `fit` e `think`" in capsys.readouterr().out
+
+
+class TestDicaDeFerramentaAusente:
+    """Custo de adoção: ferramenta ausente vira instrução, não só `❌ não executado`."""
+
+    def test_modulo_ausente_recomenda_o_trio(self, capsys) -> None:
+        cli._dica_ferramentas_ausentes(
+            {
+                "ruff": VerifyResult(ok=False, executed=False, output="/py: No module named ruff"),
+                "pytest": VerifyResult(ok=True, output="1 passed"),
+            }
+        )
+        out = capsys.readouterr().out
+        assert "não encontrada(s): ruff" in out
+        assert "pip install ruff pytest pytest-cov" in out
+        assert "pipx inject kata-dev ruff pytest pytest-cov" in out
+        assert ".kata/config.yaml" in out
+
+    def test_pytest_sem_pytest_cov_e_reconhecido(self, capsys) -> None:
+        saida = "pytest: error: unrecognized arguments: --cov=src"
+        cli._dica_ferramentas_ausentes({"coverage": VerifyResult(ok=False, output=saida)})
+        assert "não encontrada(s): pytest-cov" in capsys.readouterr().out
+
+    def test_teste_que_falha_nao_gera_dica(self, capsys) -> None:
+        cli._dica_ferramentas_ausentes(
+            {"pytest": VerifyResult(ok=False, output="FAILED tests/test_x.py::test_a")}
+        )
+        assert capsys.readouterr().out == ""
+
+    @patch("kata.cli._confirm", return_value=True)
+    @patch("kata.cli.run_all")
+    def test_step_verify_mostra_a_dica(self, mock_run_all, _confirm, capsys) -> None:
+        mock_run_all.return_value = {
+            "ruff": VerifyResult(ok=False, executed=False, output="/py: No module named ruff")
+        }
+        cli._step_verify("t", {"task": "t", "done": "x"})
+        assert "💡 Ferramenta(s) de verificação" in capsys.readouterr().out

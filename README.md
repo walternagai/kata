@@ -19,6 +19,43 @@ com AUDIT e JUDGE adversarial, inspirado em:
 
 Para a referência técnica completa, consulte [`DOCUMENTATION.md`](DOCUMENTATION.md).
 
+## Comece em 5 minutos
+
+Nada para clonar. Você precisa de Python 3.11+ e do
+[`pipx`](https://pipx.pypa.io) (ou `uv tool`).
+
+**1. Instale o CLI e as skills**
+
+```bash
+pipx install kata-dev
+kata --install all     # instala nos frontends que existem nesta máquina
+kata --doctor          # confere: deve terminar em "Instalação completa"
+```
+
+**2. Rode o gate num projeto Python** (na raiz dele, com `tests/`):
+
+```bash
+kata --check-only      # ruff + pytest + coverage ≥ 70%, sem perguntas
+```
+
+Se faltar `ruff`, `pytest` ou `pytest-cov`, o próprio kata diz como instalar
+— no `.venv` do projeto ou no kata (`pipx inject kata-dev ruff pytest
+pytest-cov`). Projeto em outra linguagem? Declare os comandos em
+`.kata/config.yaml` ([Projetos que não são Python](#projetos-que-não-são-python)).
+
+**3. Use no seu agente**: `/kata` no Claude Code e no Antigravity, `@kata` no
+OpenCode, `$kata` no Codex, `/skill:kata` no Pi e no Tau. O ciclo pergunta o
+que for preciso e grava cada fase em `.kata/<tarefa>.yaml`.
+
+Não precisa adotar tudo de uma vez — cada peça funciona sozinha:
+
+| Quero… | Comando |
+|---|---|
+| um gate de qualidade no CI | `kata --check-only` (com `--json` para ler o resultado num script) |
+| conferir se o agente fez o que disse numa tarefa concluída | `kata --task <nome> --judge --require-verified` |
+| o ciclo completo, guiado pelo agente | `/kata`, `@kata`, `$kata` ou `/skill:kata` |
+| um ciclo curto para tarefa pequena | `/kata-agile` (e equivalentes) |
+
 O ciclo completo:
 ```
 FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → TWIN CHECK → ARTIFACT → REPORT
@@ -48,14 +85,21 @@ intenção, mudanças cirúrgicas e verificar com critérios objetivos.
 
 ## Instalação
 
-### Agente OpenCode (recomendado)
+A rota recomendada para qualquer frontend é a do [Comece em 5 minutos](#comece-em-5-minutos):
+`pipx install kata-dev` e `kata --install <frontend>`. As seções abaixo trazem
+o que é próprio de cada host e a alternativa por checkout (symlinks para o
+repositório, útil para quem desenvolve o kata).
+
+### Agente OpenCode
 
 ```bash
-git clone https://github.com/walternagai/kata.git ~/dev/ninja-apps/kata
-cd ~/dev/ninja-apps/kata
-make install
+pipx install kata-dev
+kata --install opencode
 # Reinicie o OpenCode
 ```
+
+A partir do checkout (desenvolvimento): `git clone https://github.com/walternagai/kata.git`
+e `make install` na raiz do clone.
 
 Após reiniciar, use `@kata` no OpenCode para iniciar o ciclo. O subagente
 `kata-advisor` (Hostile Reviewer) é disponibilizado para revisão adversarial semântica.
@@ -80,10 +124,11 @@ O instalador usa `OPENCODE_CONFIG_DIR` quando definido; caso contrário, usa
 ### Skills Claude Code
 
 ```bash
-git clone https://github.com/walternagai/kata.git ~/dev/ninja-apps/kata
-cd ~/dev/ninja-apps/kata
-make install-claude-code
+pipx install kata-dev
+kata --install claude-code
 ```
+
+A partir do checkout (desenvolvimento): `make install-claude-code` na raiz do clone.
 
 Depois de instalado, use a skill `kata` no Claude Code (ex: `/kata`, ou
 descreva a tarefa e deixe o Claude Code acioná-la pela descrição).

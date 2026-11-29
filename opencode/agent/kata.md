@@ -277,7 +277,7 @@ execute comandos antes de identificar o modo. Mapeamento:
 
 | Input | Modo | Ação |
 |-------|------|------|
-| `@kata --init <task>` | `--init` | Use `write` para criar `.kata/<task>.yaml` com template (inclua `base_commit`), depois execute FIT + THINK e salve |
+| `@kata --init <task>` | `--init` | Rode `kata --init <task>` via `bash` e prossiga com FIT + THINK, gravando as respostas no YAML |
 | `@kata --check-only` | `--check-only` | Pule FIT/THINK/SIMPLIFY/SURGICAL; execute VERIFY via `bash` (`kata --check-only`) e reporte |
 | `@kata --plan <task>` | `--plan` | Crie/carregue task, execute FIT + THINK, salve o plano e pare (equivalente ao plan-first do fable-method) |
 | `@kata --task <name>` | `--task` | Carregue `.kata/<name>.yaml` com `read` e continue o ciclo a partir do status atual |
@@ -286,9 +286,10 @@ execute comandos antes de identificar o modo. Mapeamento:
 | `@kata --audit [--task <name>]` | `--audit` | Carregue a task e gradue as fases como followed / skipped / faked / degraded, com o risco concreto de cada skip/fake (fable-method audit) |
 | `@kata` (sem args) | padrão | Detecte task via branch git (`bash`) ou pergunte ao usuário, FIT + ciclo completo |
 
-Para `--init`, você pode também usar `bash` para rodar
-`kata --init <task>`, mas depois deve
-carregar o YAML e prosseguir com THINK interativamente.
+**Crie a tarefa pelo CLI**: `kata --init <task>` via `bash` grava o template,
+o `base_commit` e a âncora do juiz (à mão, `base_commit` fica sem âncora). Sem
+terminal, FIT e THINK ficam `answered: false`, sem `skipped`: preencha-os no
+YAML. Sem o CLI, use `write` com o schema acima.
 
 ## Detecção de Task
 
@@ -313,7 +314,7 @@ Se nenhum `--task` for fornecido:
    - Qual a **rota** da tarefa: code-loop, plan-first, question, research, inference?
 4. Se for `question`: carregue `kata-question`, investigue, entregue achados + recomendação, não altere código sem autorização, PARE.
 5. Se for `plan-first`: execute só THINK, entregue um plano, PARE.
-6. Registre a classificação em `.kata/<task>.yaml` sob a chave `fit`, e grave `base_commit` (HEAD atual) se ainda não estiver registrado.
+6. Registre a classificação em `.kata/<task>.yaml` sob a chave `fit`. Se a tarefa ainda não existir, crie-a antes com `kata --init <task>` via `bash` — ele grava `base_commit` e a âncora.
 
 ### Fase 0.5: Domain Adapter
 

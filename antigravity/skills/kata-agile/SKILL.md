@@ -85,8 +85,10 @@ Carregue `kata-fit` com `view_file` (caminho do `SKILL.md` no índice de skills)
 completo: você faz **uma** pergunta, e ela cobre rota, trivialidade e
 escalonamento.
 
-Grave `base_commit` (HEAD atual, via `run_command`: `git rev-parse HEAD`) se a
-tarefa ainda não tiver. Sem ele, o `--judge` não tem piso de comparação.
+Se a tarefa ainda não existir, crie-a com `kata --init <task>` via `run_command`:
+ele grava `base_commit` e a âncora de baseline (sem terminal, deixa FIT e
+THINK por responder, sem marcá-los como pulados). Sem `base_commit`, o
+`--judge` não tem piso de comparação.
 
 Se a rota for `question`, `plan-first` ou `research`: **saia do kata-agile**.
 As rotas são `code-loop | plan-first | question | research | inference` — só

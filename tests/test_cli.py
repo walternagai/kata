@@ -5425,3 +5425,22 @@ class TestSaidaJson:
                 cli.main()
         assert exc.value.code == 2
         assert "--json só vale com" in capsys.readouterr().err
+
+
+class TestInitSemTerminal:
+    """R13-5: `--init` sem terminal cria o template e não inventa fases puladas."""
+
+    def test_template_sem_skips_e_audit_limpo_de_pulos(self, repo_git, monkeypatch, capsys) -> None:
+        monkeypatch.chdir(repo_git)
+        with patch("kata.cli.sys.stdin") as stdin:
+            stdin.isatty.return_value = False
+            with patch("sys.argv", ["kata", "--init", "t"]):
+                cli.main()
+
+        data = cli._load_task_or_exit(cli._task_path("t"))
+        assert data["fit"]["skipped"] is False
+        assert data["fit"]["answered"] is False
+        assert data["think"]["skipped"] is False
+        assert data["base_commit"]
+        assert not any(a["status"] == "skipped" for a in cli._audit_task(data))
+        assert "preencha `fit` e `think`" in capsys.readouterr().out

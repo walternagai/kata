@@ -86,8 +86,10 @@ Carregue `kata-fit` com {{LOAD_PHASE}} e siga-o. Diferença em relação ao cicl
 completo: você faz **uma** pergunta, e ela cobre rota, trivialidade e
 escalonamento.
 
-Grave `base_commit` (HEAD atual, via {{RUN}}: `git rev-parse HEAD`) se a
-tarefa ainda não tiver. Sem ele, o `--judge` não tem piso de comparação.
+Se a tarefa ainda não existir, crie-a com `kata --init <task>` via {{RUN}}:
+ele grava `base_commit` e a âncora de baseline (sem terminal, deixa FIT e
+THINK por responder, sem marcá-los como pulados). Sem `base_commit`, o
+`--judge` não tem piso de comparação.
 
 Se a rota for `question`, `plan-first` ou `research`: **saia do kata-agile**.
 As rotas são `code-loop | plan-first | question | research | inference` — só

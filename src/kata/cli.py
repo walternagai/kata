@@ -1799,7 +1799,7 @@ def _init_task(task: str) -> bool:
     }
     template = _capture_base_commit(template, task=task)
     _save_task(path, template)
-    print(f"✅  {path} criado. Preencha as respostas com o modo interativo.")
+    print(f"✅  {path} criado.")
     return True
 
 
@@ -2273,6 +2273,16 @@ def _executa(args: argparse.Namespace) -> None:
         data = _capture_base_commit(data, task=args.init)
         _avisa_domain_desconhecido(data)
         _save_task(path, data)
+        # R13-5: sem terminal, ninguém responde FIT nem THINK. Seguir para as
+        # fases gravava as duas como `skipped`, e o `--audit` acusava dois
+        # pulos que ninguém deu — justamente no caminho de um agente, que é
+        # quem roda sem terminal e vai preencher as fases no YAML a seguir.
+        if not sys.stdin.isatty():
+            print(
+                f"\n📝  Template criado em {path}. Sem terminal, FIT e THINK ficam por "
+                "responder: preencha `fit` e `think` no YAML (com `answered: true`)."
+            )
+            return
         data = _step_fit(args.init, data)
         _save_task(path, data)
         data = _step_think(args.init, data)

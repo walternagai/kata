@@ -118,9 +118,13 @@ class TestSubagenteOpcional:
     que funciona — e o `--doctor` existe para nomear o que quebra de fato.
     """
 
-    def test_advisor_esperado_so_no_opencode(self) -> None:
-        assert FRONTENDS[0].subagentes == ("kata-advisor.md",)
-        assert FRONTENDS[1].subagentes == ()
+    def test_advisor_esperado_onde_o_host_aceita_subagente(self) -> None:
+        """Só onde o host aceita subagente revisor em arquivo e o build o gera."""
+        por_host = {f.nome: f.subagentes for f in FRONTENDS if f.subagentes}
+        assert por_host == {
+            "opencode": ("kata-advisor.md",),
+            "claude-code": ("kata-advisor.md",),
+        }
 
     def test_diretorio_dos_subagentes_tem_uma_fonte(self) -> None:
         """B8: o literal morava em skills.py e em install.py.
@@ -153,9 +157,23 @@ class TestSubagenteOpcional:
 
         assert check_frontend(oc).subagentes_faltando == []
 
-    def test_claude_code_nao_tem_subagente_esperado(self, tmp_path, monkeypatch) -> None:
+    def test_claude_code_sem_advisor_avisa_sem_reprovar(self, tmp_path, monkeypatch) -> None:
+        """Toda instalação do Claude Code anterior ao advisor cai aqui até reinstalar."""
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
         _instala(tmp_path, FRONTENDS[1].esperadas())
+
+        e = check_frontend(FRONTENDS[1])
+
+        assert e.completo is True
+        assert e.parcial is False
+        assert e.subagentes_faltando == ["kata-advisor.md"]
+
+    def test_claude_code_com_advisor_limpa_o_aviso(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+        _instala(tmp_path, FRONTENDS[1].esperadas())
+        (tmp_path / "agents").mkdir()
+        (tmp_path / "agents" / "kata-advisor.md").write_text("sub", encoding="utf-8")
+
         assert check_frontend(FRONTENDS[1]).subagentes_faltando == []
 
 

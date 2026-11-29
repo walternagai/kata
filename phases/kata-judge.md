@@ -229,23 +229,44 @@ O CLI não interpreta `model` nem `effort`: valida que são strings e deixa a
 escolha para o host. Um projeto sem `advisor:` roda o Estágio 2 pelo
 checklist acima, sem perda de contrato.
 
+<!--if:subagent_reviewer-->
+**No {{FRONTEND_NOME}}:**
+Acione o subagente `kata-advisor`. Ele começa sem o contexto de quem
+implementou — é isso que tira o viés de autoavaliação — e só deve **ler**: não
+roda git nem altera nada. Por isso a chamada leva o material da revisão:
+
+- o diff da janela da tarefa, obtido via {{RUN}}: `git diff <base_commit>
+  <approved_commit>` (sem `approved_commit`, `git diff <base_commit>`);
+- o `done` e o `think.problem` da tarefa;
+- o caminho de `.kata/<task>.yaml`, para ele ler o resto se precisar.
+
+Peça a saída no formato do checklist acima.
+
 <!--only:opencode-->
-**No OpenCode:**
-Acione o subagente `kata-advisor` (armazenado em `.opencode/agents/kata-advisor.md`
+Use a ferramenta `subagent` (o subagente fica em `.opencode/agents/kata-advisor.md`
 ou `~/.config/opencode/agents/kata-advisor.md`). Se `advisor.model` estiver
-configurado em `.kata/config.yaml`, passe-o explicitamente no parâmetro `model`
-da ferramenta `subagent`. O subagente opera em modo *read-only* (`edit: deny`,
-`shell: deny`) e retorna seu veredito semântico (VERIFIED / CAVEATS / REFUTED)
-seguindo o checklist acima. Se o subagente não estiver instalado, execute o
-checklist na conversa principal.
+configurado em `.kata/config.yaml`, passe-o no parâmetro `model`. O subagente
+opera em modo *read-only* (`edit: deny`, `shell: deny`).
+
 <!--/only-->
-<!--only:claude-code, pi, tau, codex, antigravity-->
+<!--only:claude-code-->
+Use a ferramenta `Agent` com `subagent_type: kata-advisor` (o subagente fica em
+`~/.claude/agents/kata-advisor.md`, instalado por `kata --install claude-code`
+ou `make install-claude-code`). Ele tem só `Read`, `Grep` e `Glob`. Se
+`advisor.model` estiver configurado, passe-o no parâmetro `model` apenas se a
+ferramenta aceitar aquele valor; senão omita-o e registre isso em `caveats`.
+
+<!--/only-->
+Se o subagente não estiver instalado, execute o checklist na conversa principal
+e registre em `caveats` que o Estágio 2 não foi independente.
+<!--/if-->
+<!--ifnot:subagent_reviewer-->
 **No {{FRONTEND_NOME}}:**
 Não há subagente embarcado — o Estágio 2 é executado na conversa principal.
 Aplique o checklist acima ao diff e à especificação. Se o host oferecer um
 comando de revisão ou de esforço elevado, ele é opcional; o checklist é o que
 define a saída.
-<!--/only-->
+<!--/ifnot-->
 
 ## Registro no YAML
 

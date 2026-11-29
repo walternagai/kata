@@ -37,10 +37,11 @@ MARKER = ".kata-managed"
 AGENT_FILE = "kata.md"
 AGENT_DIR = "agent"
 ADVISOR_FILE = "kata-advisor.md"
-# Subagente do OpenCode (OpenCode V2 procura em `agents/`). O Claude Code não
-# recebe este arquivo: o advisor lá é o `/advisor` nativo. O nome do diretório
-# vem de `skills.py`, que é quem descreve o layout do frontend e quem o doctor
-# consulta — um só literal para os dois (B8).
+# Subagente revisor do JUDGE, nos hosts que o aceitam em arquivo: OpenCode
+# (V2 procura em `agents/`) e Claude Code (`~/.claude/agents/`). O nome do
+# arquivo vem de `Frontend.subagentes`. O nome do
+# diretório vem de `skills.py`, que é quem descreve o layout do frontend e
+# quem o doctor consulta — um só literal para os dois (B8).
 ADVISOR_DIR = SUBAGENTES_DIR
 
 
@@ -93,13 +94,10 @@ def _frontend(nome: str) -> Frontend:
 def _origens(frontend: Frontend) -> tuple[Path, Path | None, Path | None]:
     """Diretórios de origem (skills, agent?, agents?) dentro do pacote embarcado."""
     raiz = bundled_root()
+    agents = raiz / frontend.nome / ADVISOR_DIR if frontend.subagentes else None
     if frontend.nome == "opencode":
-        return (
-            raiz / "opencode" / "skills",
-            raiz / "opencode" / AGENT_DIR,
-            raiz / "opencode" / ADVISOR_DIR,
-        )
-    return raiz / frontend.nome / "skills", None, None
+        return raiz / "opencode" / "skills", raiz / "opencode" / AGENT_DIR, agents
+    return raiz / frontend.nome / "skills", None, agents
 
 
 def _harness_disponivel(frontend: Frontend) -> bool:
@@ -307,7 +305,7 @@ def _remover_arquivo(destino_dir: Path, origem: Path, report: InstallReport) -> 
 
 
 def install_frontend(nome: str, force: bool = False) -> InstallReport:
-    """Copia skills + agente (+ subagentes, no OpenCode) para o config dir."""
+    """Copia skills + agente (OpenCode) + subagente revisor (onde há) para o config dir."""
     frontend = _frontend(nome)
     report = InstallReport(frontend=nome)
     if not _harness_disponivel(frontend):
@@ -360,11 +358,15 @@ def install_frontend(nome: str, force: bool = False) -> InstallReport:
         _escrever_marcador(destino)
         report.instaladas.append(origem.name)
 
+    # Orquestrador recusado interrompe (sem ele o ciclo não existe); o
+    # subagente recusado só é reportado — sem ele o JUDGE fica no Estágio 1,
+    # que continua válido. No OpenCode o advisor vem depois do orquestrador.
     if agent_src is not None:
         if not _instalar_arquivo(agent_src / AGENT_FILE, config / AGENT_DIR, report, force):
             return report
-        if agents_src is not None:
-            _instalar_arquivo(agents_src / ADVISOR_FILE, config / ADVISOR_DIR, report, force)
+    if agents_src is not None:
+        for nome in frontend.subagentes:
+            _instalar_arquivo(agents_src / nome, config / ADVISOR_DIR, report, force)
 
     return report
 
@@ -419,7 +421,8 @@ def uninstall_frontend(nome: str) -> InstallReport:
 
     if agents_src is not None:
         advisor_dir = config / ADVISOR_DIR
-        _remover_arquivo(advisor_dir, agents_src / ADVISOR_FILE, report)
+        for nome in frontend.subagentes:
+            _remover_arquivo(advisor_dir, agents_src / nome, report)
         _limpar_bak_de_link(advisor_dir, agents_src, report)
 
     return report

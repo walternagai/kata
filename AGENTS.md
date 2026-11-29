@@ -36,7 +36,8 @@ tests/          testes pytest (test_cli.py, test_config.py, test_fit.py,
                 DOCUMENTATION.md contra o código e o template do --init)
 opencode/       definição do agente, subagente e skills para o OpenCode
   agent/kata.md          prompt do agente orquestrador @kata
-  agents/kata-advisor.md subagente de revisão adversarial semântica (Hostile Reviewer)
+  agents/kata-advisor.md subagente de revisão adversarial semântica (Hostile Reviewer),
+                         gerado de agents/kata-advisor.md
   skills/kata-*/SKILL.md 15 skills (10 de fase + 4 domain adapters + o
                          orquestrador alternativo kata-agile; TWIN CHECK
                          vive no orquestrador)
@@ -65,9 +66,11 @@ pelo pacote `kata` — e os comandos de cada papel saem de `.kata/config.yaml`
 do projeto alvo, com os defaults Python (ruff/pytest/pytest-cov) valendo
 para o que não for declarado.
 
-Claude Code, Pi, Tau, Codex e Antigravity são integrações por skills (sem
-subagente). Os quatro últimos carregam as fases pelo índice de skills e
-aguardam no chat.
+Claude Code, Pi, Tau, Codex e Antigravity são integrações por skills. O
+Claude Code tem também o subagente revisor `kata-advisor`
+(`claude-code/agents/`), chamado pela fase JUDGE; os outros quatro carregam as
+fases pelo índice de skills, aguardam no chat e rodam o Estágio 2 do JUDGE na
+conversa principal.
 
 **A fonte de uma fase é uma só: `phases/kata-<fase>.md`.** Os arquivos em
 `opencode/`, `claude-code/`, `pi/`, `tau/`, `codex/` e `antigravity/` são **gerados** por
@@ -75,11 +78,13 @@ aguardam no chat.
 não os edite à mão; `make build-skills` os regrava e
 `tests/test_skills_build.py` reprova se ficarem desatualizados.
 
-Exceção declarada: `opencode/agents/kata-advisor.md` é escrito à mão (não é
-fase nem domínio, então não passa por render). O build não o reescreve — só
-**espelha** o arquivo em `src/kata/assets/opencode/agents/`, porque sem isso o
+O subagente `kata-advisor` não é fase nem domínio: o corpo vive em
+`agents/kata-advisor.md`, e cada host com a capacidade `subagent_reviewer`
+declara o próprio frontmatter (`advisor` em `FRONTENDS`, no
+`scripts/build_skills.py`). O build gera `opencode/agents/` e
+`claude-code/agents/` e os espelha em `src/kata/assets/` — sem o espelho o
 wheel sairia com uma fase JUDGE que manda chamar um subagente que o wheel não
-traz. Editar a fonte é correto; editar o espelho em `assets/`, não.
+traz. Edite `agents/kata-advisor.md`; os gerados e o espelho, não.
 
 Antes disto a fase vivia em duplicata mantida por disciplina manual, e a
 disciplina falhou: 395 linhas divergentes, parte delas melhoria aplicada num
@@ -145,8 +150,8 @@ Fases com lógica objetiva (FIT, VERIFY, JUDGE) continuam existindo também em
 - `install.py` é o `kata --install` / `--uninstall` / `--force`: copia as
   skills empacotadas de `src/kata/assets/` para o config dir do frontend, sem
   exigir clone do repo (quem instalou via `pipx install kata-dev` não tem
-  checkout). No OpenCode copia também o agente orquestrador (`agent/kata.md`)
-  e o subagente `agents/kata-advisor.md`; a recusa do advisor é reportada mas
+  checkout). No OpenCode copia também o agente orquestrador (`agent/kata.md`);
+  no OpenCode e no Claude Code, o subagente `agents/kata-advisor.md`. A recusa do advisor é reportada mas
   não interrompe o resto (sem ele o JUDGE cai no Estágio 1, que continua
   válido), enquanto a recusa do orquestrador interrompe. A prova de "criado
   pelo Kata" é o marcador `.kata-managed`, que guarda versão e hashes do que

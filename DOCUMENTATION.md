@@ -48,7 +48,9 @@ Kata is the tool itself, not a framework that must be embedded in the project
 being changed. It stores task evidence in `.kata/` at the target project's
 root.
 
-Two frontends share the same Python backend and cycle logic:
+Six frontends share the same Python backend and cycle logic; the two below
+have the longest history, and Pi, Tau, Codex and Antigravity are described in
+[their own section](#pi-tau-codex-and-antigravity-integration):
 
 - **OpenCode**: a single `@kata` agent (`opencode/agent/kata.md`) that
   orchestrates the cycle, backed by 10 phase-specific skills and by the
@@ -56,8 +58,9 @@ Two frontends share the same Python backend and cycle logic:
   Reviewer that performs Stage 2 of the JUDGE.
 - **Claude Code**: a `kata` skill (`claude-code/skills/kata/SKILL.md`) that
   plays the same orchestration role, backed by the same 10 phase-specific
-  skills ported to Claude Code's tool set. Stage 2 runs the JUDGE checklist in
-  the main conversation, with no bundled subagent. See
+  skills ported to Claude Code's tool set, and by the same `kata-advisor`
+  subagent (`claude-code/agents/kata-advisor.md`, read-only: `Read`, `Grep`,
+  `Glob`) for Stage 2 of the JUDGE. See
   [Claude Code integration](#claude-code-integration).
 
 Only the orchestration/interaction layer differs between the two — the
@@ -127,10 +130,14 @@ domains/                          SINGLE SOURCE for the domain adapters
 opencode/                         GENERATED from phases/ — do not edit by hand,
 │                                 except agents/ (see below)
 ├── agent/kata.md                 OpenCode @kata agent definition
-├── agents/kata-advisor.md        HOSTILE REVIEWER — hand-written source (not
-│                                 rendered from phases/). The build only mirrors
-│                                 it into src/kata/assets/ so the wheel ships it
+├── agents/kata-advisor.md        HOSTILE REVIEWER — generated from agents/
+│                                 (body) + the frontend's frontmatter
 └── skills/kata-*/SKILL.md        The 10 phase skills + the 4 domain adapters
+
+agents/kata-advisor.md            Source of the kata-advisor body, shared by every
+                                  host with `subagent_reviewer` (OpenCode, Claude
+                                  Code); each host's frontmatter lives in
+                                  scripts/build_skills.py
 
 claude-code/, pi/, tau/, codex/,
  antigravity/                      GENERATED — do not edit by hand
@@ -339,10 +346,15 @@ Same `-Copy` / `-Uninstall` flags as the OpenCode PowerShell installer.
 make uninstall-claude-code
 ```
 
-Unlike the OpenCode `@kata` agent, the Claude Code version ships as skills
-only — no subagent. The cycle asks a question at nearly every phase, which
-fits the main conversation better than an isolated subagent that only
-reports a summary at the end.
+Unlike the OpenCode `@kata` agent, the Claude Code orchestrator is a skill,
+not a subagent: the cycle asks a question at nearly every phase, which fits
+the main conversation better than an isolated subagent that only reports a
+summary at the end. The one subagent is the reviewer: `kata-advisor` goes to
+`~/.claude/agents/` (`kata --install claude-code` or `make install-claude-code`)
+and the JUDGE phase calls it through the `Agent` tool for Stage 2. Its tools
+are `Read`, `Grep` and `Glob` only, it pins no model (`advisor.model`, when
+set, is passed on the call), and its description restricts it to the JUDGE so
+the host does not pick it for unrelated reviews.
 
 ### Pi, Tau, Codex, and Antigravity integration
 
@@ -830,8 +842,8 @@ has the phase skills but not the subagent, `--doctor` prints a hint and still
 exits `0`. Without it the JUDGE degrades to Stage 1 (the mechanical,
 deterministic check) — which remains valid — and Stage 2 is run by whoever is
 available: a human through the phase's checklist, or the host's own reviewer.
-Claude Code never expects the subagent; it runs the same checklist in the main
-conversation.
+OpenCode and Claude Code expect the subagent; Pi, Tau, Codex and Antigravity
+have no `kata-advisor` and run the same checklist in the main conversation.
 
 When a skill fails to load mid-cycle, the orchestrator is instructed not to
 improvise: it falls back to a per-phase minimum contract documented in the
@@ -904,7 +916,8 @@ The JUDGE phase supports two complementary stages:
    cases). No specific model is required, and the stage never assumes the reviewer is more
    capable than whoever wrote the diff: it is a procedure with a fixed output shape.
    - **Executed by**: the host's own reviewer (the `kata-advisor` subagent in OpenCode, with
-     read-only permissions `edit: deny` and `shell: deny`), or the user through the checklist,
+     `edit: deny` and `shell: deny`, and in Claude Code, with only `Read`/`Grep`/`Glob`), or the
+     user through the checklist,
      or not at all — an absent reviewer is recorded as a caveat, never as a pass.
    - **Checklist** (same for a human, a subagent or any other reviewer, each item anchored on
      `file:line` or a quoted sentence): tautology (what would stop failing if the

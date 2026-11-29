@@ -101,10 +101,13 @@ Set-ExecutionPolicy -Scope Process Bypass
 O instalador usa `CLAUDE_CONFIG_DIR` quando definido; caso contrário, usa
 `~/.claude`, o caminho global do Claude Code em todas as plataformas.
 
-Diferente do agente `@kata` do OpenCode, a versão Claude Code é só skills
-(sem subagente): o ciclo do kata é muito interativo — pergunta a cada
-fase — e isso se encaixa melhor rodando na conversa principal do que em um
-subagente isolado que só reporta um resumo ao final.
+Diferente do agente `@kata` do OpenCode, o orquestrador no Claude Code é uma
+skill: o ciclo do kata é muito interativo — pergunta a cada fase — e isso se
+encaixa melhor na conversa principal do que em um subagente isolado que só
+reporta um resumo ao final. O único subagente é o revisor: o instalador põe o
+`kata-advisor` em `~/.claude/agents/`, só com `Read`, `Grep` e `Glob`, e a fase
+JUDGE o chama para o Estágio 2 — sem o contexto de quem implementou, que é o
+que tira o viés de autoavaliação.
 
 ### Skills Pi e Tau
 
@@ -460,9 +463,9 @@ Verificação adversarial em dois estágios complementares:
 2. **Estágio 2: Verificação Semântica Adversarial**: Se o Estágio 1 for aprovado e a tarefa
    não for trivial (`fit.trivial == false`), um revisor adversarial caça o que linter não alcança:
    testes tautológicos, desvios sutis de especificação, complexidade YAGNI e edge cases.
-   O Estágio 2 **não exige modelo específico**: vale o revisor do host (subagente `kata-advisor`
-   no OpenCode, `mode: subagent`, somente leitura), o checklist de quatro itens executado pelo
-   humano no Claude Code, ou o mesmo checklist numa sessão sem advisor — sempre com saída ancorada
+   O Estágio 2 **não exige modelo específico**: vale o revisor do host (subagente `kata-advisor`,
+   somente leitura, no OpenCode e no Claude Code), o checklist de quatro itens na conversa
+   principal nos demais frontends, ou o mesmo checklist numa sessão sem advisor — sempre com saída ancorada
    em `arquivo:linha`. Item não checado vira caveat; estágio inteiro não verificado nunca produz
    VERIFIED. As diretrizes opcionais ficam em `.kata/config.yaml` (`advisor:`).
 

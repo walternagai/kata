@@ -88,11 +88,12 @@ def test_todo_destino_existe(frontend: str) -> None:
 
 
 class TestEspelhoDeSubagente:
-    """`opencode/agents/` é escrito à mão, mas precisa viajar no wheel.
+    """O `kata-advisor` sai de uma fonte (`agents/`) para cada host que o tem.
 
-    Sem o espelho, `kata --install` (a rota do `pipx install kata-dev`)
-    entregava uma fase JUDGE que manda chamar o `kata-advisor` num frontend
-    onde o wheel nunca o colocou.
+    Antes `opencode/agents/` era escrito à mão e só espelhado; um segundo host
+    repetiria o corpo e reabriria a deriva que `phases/` existe para fechar. O
+    espelho no wheel continua obrigatório: sem ele, `kata --install` entregava
+    uma fase JUDGE que manda chamar o `kata-advisor` onde ele não existe.
     """
 
     def _prepara(self, tmp_path, monkeypatch):
@@ -106,30 +107,35 @@ class TestEspelhoDeSubagente:
         dominios = tmp_path / "domains"
         dominios.mkdir()
         monkeypatch.setattr(bs, "DOMINIOS", dominios)
-        agentes = tmp_path / "opencode" / "agents"
-        agentes.mkdir(parents=True)
+        agentes = tmp_path / "agents"
+        agentes.mkdir()
         return bs, agentes
 
-    def test_espelha_o_subagente_em_assets(self, tmp_path, monkeypatch) -> None:
+    def test_gera_um_advisor_por_host_e_o_espelho(self, tmp_path, monkeypatch) -> None:
         bs, agentes = self._prepara(tmp_path, monkeypatch)
-        (agentes / "kata-advisor.md").write_text("revisor\n", encoding="utf-8")
+        (agentes / "kata-advisor.md").write_text("# revisor\n", encoding="utf-8")
 
         bs.build(check=False)
 
-        espelho = tmp_path / "src/kata/assets/opencode/agents/kata-advisor.md"
-        assert espelho.read_text(encoding="utf-8") == "revisor\n"
+        for host in ("opencode", "claude-code"):
+            for raiz in (tmp_path, tmp_path / "src/kata/assets"):
+                gerado = (raiz / host / "agents/kata-advisor.md").read_text(encoding="utf-8")
+                assert gerado.startswith("---\n"), host
+                assert gerado.endswith("# revisor\n"), host
+        for host in ("pi", "tau", "codex", "antigravity"):
+            assert not (tmp_path / host / "agents").exists(), host
 
-    def test_divergencia_do_espelho_reprova_no_check(self, tmp_path, monkeypatch) -> None:
+    def test_divergencia_do_gerado_reprova_no_check(self, tmp_path, monkeypatch) -> None:
         bs, agentes = self._prepara(tmp_path, monkeypatch)
-        (agentes / "kata-advisor.md").write_text("novo\n", encoding="utf-8")
-        espelho = tmp_path / "src/kata/assets/opencode/agents/kata-advisor.md"
-        espelho.parent.mkdir(parents=True)
+        (agentes / "kata-advisor.md").write_text("# novo\n", encoding="utf-8")
+        bs.build(check=False)
+        espelho = tmp_path / "src/kata/assets/claude-code/agents/kata-advisor.md"
         espelho.write_text("velho\n", encoding="utf-8")
 
         assert bs.build(check=True) > 0
 
-    def test_espelho_sem_fonte_e_orfaoo(self, tmp_path, monkeypatch) -> None:
-        bs, agentes = self._prepara(tmp_path, monkeypatch)
+    def test_subagente_sem_fonte_e_orfao(self, tmp_path, monkeypatch) -> None:
+        bs, _agentes = self._prepara(tmp_path, monkeypatch)
         espelho = tmp_path / "src/kata/assets/opencode/agents/kata-velho.md"
         espelho.parent.mkdir(parents=True)
         espelho.write_text("orfao\n", encoding="utf-8")
@@ -138,6 +144,64 @@ class TestEspelhoDeSubagente:
 
         bs.build(check=False)
         assert not espelho.exists(), "órfão deveria ter sido removido pelo build"
+
+
+class TestAdvisorDoClaudeCode:
+    """O `kata-advisor` do Claude Code: só leitura, sem modelo, gatilho estreito."""
+
+    @staticmethod
+    def _frontmatter() -> dict:
+        texto = (REPO / "claude-code/agents/kata-advisor.md").read_text(encoding="utf-8")
+        return yaml.safe_load(texto.split("---\n")[1])
+
+    def test_so_ferramentas_de_leitura(self) -> None:
+        ferramentas = {f.strip() for f in self._frontmatter()["tools"].split(",")}
+        assert ferramentas <= {"Read", "Grep", "Glob"}, ferramentas
+
+    def test_nao_fixa_modelo(self) -> None:
+        """1b58e09: o Estágio 2 não exige modelo; `advisor.model` vai na chamada."""
+        assert "model" not in self._frontmatter()
+
+    def test_descricao_nao_disputa_revisao_generica(self) -> None:
+        """O host delega pela descrição: tem de amarrar o subagente ao JUDGE."""
+        descricao = self._frontmatter()["description"]
+        assert "kata-judge" in descricao
+        assert "não use para revisão de código genérica" in descricao
+
+    def test_corpo_identico_ao_do_opencode(self) -> None:
+        corpos = {
+            host: (REPO / f"{host}/agents/kata-advisor.md")
+            .read_text(encoding="utf-8")
+            .split("-->\n", 1)[1]
+            for host in ("opencode", "claude-code")
+        }
+        assert corpos["opencode"] == corpos["claude-code"]
+
+
+def test_capacidade_de_revisor_casa_com_os_subagentes_do_doctor() -> None:
+    """O builder e o runtime não se importam: este teste os mantém de acordo.
+
+    Host com `subagent_reviewer` recebe uma fase JUDGE que manda chamar o
+    `kata-advisor`; o `--doctor` e o `--install` só cuidam dele onde
+    `Frontend.subagentes` o lista. Divergir é instruir um host a chamar um
+    subagente que ninguém instala — ou instalar um que nenhuma fase chama.
+    """
+    from kata.skills import FRONTENDS as FRONTENDS_RUNTIME
+
+    com_capacidade = {n for n, s in FRONTENDS.items() if "subagent_reviewer" in s["capabilities"]}
+    com_subagente = {
+        f.nome
+        for f in FRONTENDS_RUNTIME
+        if any(s.startswith("kata-advisor.") for s in f.subagentes)
+    }
+    assert com_capacidade == com_subagente
+
+
+def test_capacidade_sem_advisor_e_erro_de_build() -> None:
+    spec = {**FRONTENDS["pi"], "capabilities": {"chat_ask", "subagent_reviewer"}}
+    with patch.dict(FRONTENDS, {"pi": spec}):
+        with pytest.raises(ValueError, match="andam juntos"):
+            validate_frontends()
 
 
 def test_uma_fonte_por_skill_instalavel() -> None:
@@ -416,6 +480,12 @@ def test_um_frontend_novo_e_so_uma_entrada_na_tabela() -> None:
         "capabilities": set(CAPABILITIES),
         "orquestrador": "hipotetico/kata.md",
         "fase": "hipotetico/{slug}/SKILL.md",
+        # Com todas as capacidades, inclusive `subagent_reviewer`, o host
+        # declara também onde o `kata-advisor` dele mora.
+        "advisor": {
+            "frontmatter": "---\nname: kata-advisor\n---\n",
+            "destino": "hipotetico/agents/kata-advisor.md",
+        },
     }
     with patch.dict(FRONTENDS, {"hipotetico": novo}):
         validate_frontends()
@@ -459,3 +529,16 @@ def test_comandos_das_skills_chamam_o_binario_kata() -> None:
         texto = fonte.read_text(encoding="utf-8")
         if re.search(r"^kata --|`kata --(?:verify|check|task|judge|stamp|artifact)", texto, re.M):
             assert "não estiver no PATH" in texto, f"{fonte.name} não nomeia o fallback"
+
+
+@pytest.mark.parametrize("frontend", list(FRONTENDS))
+def test_judge_so_chama_o_advisor_onde_ele_e_instalado(frontend: str) -> None:
+    """A fase JUDGE manda chamar o `kata-advisor` só no host que o recebe."""
+    judge = _destino("kata-judge", frontend).read_text(encoding="utf-8")
+    tem = "subagent_reviewer" in FRONTENDS[frontend]["capabilities"]
+
+    assert ("Acione o subagente `kata-advisor`" in judge) is tem
+    assert ("Não há subagente embarcado" in judge) is not tem
+    if tem:
+        # Sem shell no subagente, o diff tem de ir na chamada.
+        assert "git diff <base_commit>" in judge

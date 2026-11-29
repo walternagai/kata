@@ -231,13 +231,24 @@ escolha para o host. Um projeto sem `advisor:` roda o Estágio 2 pelo
 checklist acima, sem perda de contrato.
 
 **No OpenCode:**
-Acione o subagente `kata-advisor` (armazenado em `.opencode/agents/kata-advisor.md`
+Acione o subagente `kata-advisor`. Ele começa sem o contexto de quem
+implementou — é isso que tira o viés de autoavaliação — e só deve **ler**: não
+roda git nem altera nada. Por isso a chamada leva o material da revisão:
+
+- o diff da janela da tarefa, obtido via `bash`: `git diff <base_commit>
+  <approved_commit>` (sem `approved_commit`, `git diff <base_commit>`);
+- o `done` e o `think.problem` da tarefa;
+- o caminho de `.kata/<task>.yaml`, para ele ler o resto se precisar.
+
+Peça a saída no formato do checklist acima.
+
+Use a ferramenta `subagent` (o subagente fica em `.opencode/agents/kata-advisor.md`
 ou `~/.config/opencode/agents/kata-advisor.md`). Se `advisor.model` estiver
-configurado em `.kata/config.yaml`, passe-o explicitamente no parâmetro `model`
-da ferramenta `subagent`. O subagente opera em modo *read-only* (`edit: deny`,
-`shell: deny`) e retorna seu veredito semântico (VERIFIED / CAVEATS / REFUTED)
-seguindo o checklist acima. Se o subagente não estiver instalado, execute o
-checklist na conversa principal.
+configurado em `.kata/config.yaml`, passe-o no parâmetro `model`. O subagente
+opera em modo *read-only* (`edit: deny`, `shell: deny`).
+
+Se o subagente não estiver instalado, execute o checklist na conversa principal
+e registre em `caveats` que o Estágio 2 não foi independente.
 
 ## Registro no YAML
 

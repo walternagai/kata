@@ -231,10 +231,25 @@ escolha para o host. Um projeto sem `advisor:` roda o Estágio 2 pelo
 checklist acima, sem perda de contrato.
 
 **No Claude Code:**
-Não há subagente embarcado — o Estágio 2 é executado na conversa principal.
-Aplique o checklist acima ao diff e à especificação. Se o host oferecer um
-comando de revisão ou de esforço elevado, ele é opcional; o checklist é o que
-define a saída.
+Acione o subagente `kata-advisor`. Ele começa sem o contexto de quem
+implementou — é isso que tira o viés de autoavaliação — e só deve **ler**: não
+roda git nem altera nada. Por isso a chamada leva o material da revisão:
+
+- o diff da janela da tarefa, obtido via `Bash`: `git diff <base_commit>
+  <approved_commit>` (sem `approved_commit`, `git diff <base_commit>`);
+- o `done` e o `think.problem` da tarefa;
+- o caminho de `.kata/<task>.yaml`, para ele ler o resto se precisar.
+
+Peça a saída no formato do checklist acima.
+
+Use a ferramenta `Agent` com `subagent_type: kata-advisor` (o subagente fica em
+`~/.claude/agents/kata-advisor.md`, instalado por `kata --install claude-code`
+ou `make install-claude-code`). Ele tem só `Read`, `Grep` e `Glob`. Se
+`advisor.model` estiver configurado, passe-o no parâmetro `model` apenas se a
+ferramenta aceitar aquele valor; senão omita-o e registre isso em `caveats`.
+
+Se o subagente não estiver instalado, execute o checklist na conversa principal
+e registre em `caveats` que o Estágio 2 não foi independente.
 
 ## Registro no YAML
 

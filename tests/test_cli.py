@@ -4389,6 +4389,8 @@ class TestDoctor:
         (tmp_path / "oc" / "agents").mkdir(parents=True)
         (tmp_path / "oc" / "agents" / "kata-advisor.md").write_text("sub", encoding="utf-8")
         self._instala(tmp_path / "cc", [*PHASE_SKILLS, ORCHESTRATOR_SKILL])
+        (tmp_path / "cc" / "agents").mkdir(parents=True)
+        (tmp_path / "cc" / "agents" / "kata-advisor.md").write_text("sub", encoding="utf-8")
 
         with patch("sys.argv", ["kata", "--doctor"]):
             with pytest.raises(SystemExit) as exc:

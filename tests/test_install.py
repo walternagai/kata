@@ -204,3 +204,32 @@ def test_uninstall_sh_preserva_subagente_de_terceiro(tmp_path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert (agents / "kata-advisor.md").is_symlink()
+
+
+def test_install_claude_code_sh_linka_o_advisor(tmp_path) -> None:
+    """A fase JUDGE do Claude Code chama o `kata-advisor`; `make install-claude-code` o instala."""
+    result = _run("scripts/install-claude-code.sh", "CLAUDE_CONFIG_DIR", tmp_path)
+    assert result.returncode == 0, result.stderr
+
+    alvo = tmp_path / "agents" / "kata-advisor.md"
+    assert alvo.is_symlink()
+    assert alvo.resolve() == (REPO / "claude-code/agents/kata-advisor.md").resolve()
+
+
+def test_install_claude_code_sh_recusa_advisor_de_terceiro(tmp_path) -> None:
+    agents = tmp_path / "agents"
+    agents.mkdir(parents=True)
+    (agents / "kata-advisor.md").write_text("revisor do usuário", encoding="utf-8")
+
+    result = _run("scripts/install-claude-code.sh", "CLAUDE_CONFIG_DIR", tmp_path)
+
+    assert result.returncode != 0
+    assert (agents / "kata-advisor.md").read_text(encoding="utf-8") == "revisor do usuário"
+
+
+def test_uninstall_claude_code_sh_remove_o_advisor(tmp_path) -> None:
+    _run("scripts/install-claude-code.sh", "CLAUDE_CONFIG_DIR", tmp_path)
+    result = _run("scripts/install-claude-code.sh", "CLAUDE_CONFIG_DIR", tmp_path, "--uninstall")
+
+    assert result.returncode == 0, result.stderr
+    assert not (tmp_path / "agents" / "kata-advisor.md").is_symlink()

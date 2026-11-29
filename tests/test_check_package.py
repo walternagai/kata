@@ -100,12 +100,18 @@ class TestMain:
         assert "ausente no wheel" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("nome", ["kata-advisor.md"])
-def test_o_asset_do_subagente_esta_na_lista(nome: str) -> None:
+@pytest.mark.parametrize(
+    "caminho",
+    [
+        "opencode/agents/kata-advisor.md",
+        "claude-code/agents/kata-advisor.md",
+    ],
+)
+def test_o_asset_do_subagente_esta_na_lista(caminho: str) -> None:
     """Regressão da v0.7.4: o advisor ficou fora do wheel com tudo verde."""
     from check_package import assets_esperados
 
-    assert any(p.endswith(nome) for p in assets_esperados())
+    assert f"kata/assets/{caminho}" in assets_esperados()
 
 
 def test_versao_do_pacote_bate_com_o_pyproject() -> None:

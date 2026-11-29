@@ -32,6 +32,14 @@ $skillsRoot = Join-Path $kataRoot "claude-code/skills"
 $skills = Get-ChildItem -Directory -Path $skillsRoot | Select-Object -ExpandProperty Name | Sort-Object
 if ($skills.Count -eq 0) { throw "Nenhuma skill encontrada em $skillsRoot" }
 
+# Subagentes (o `kata-advisor` do JUDGE), também do filesystem.
+$subagentsRoot = Join-Path $kataRoot "claude-code/agents"
+$subagents = @()
+if (Test-Path -LiteralPath $subagentsRoot) {
+    $subagents = Get-ChildItem -File -Path $subagentsRoot -Filter *.md |
+        Select-Object -ExpandProperty Name | Sort-Object
+}
+
 # O instalador REGISTRA o que criou, em vez de tentar inferir do filesystem.
 # Inferir não funcionava para arquivo: o marcador só podia ser gravado dentro
 # de um diretório, então a cópia do agente não era reconhecida pelo próprio
@@ -142,6 +150,9 @@ if ($Uninstall) {
         # .sh (R10-32).
         Remove-ManagedPath (Join-Path $configRoot "skills/$skill/$skill") (Join-Path $kataRoot "claude-code/skills/$skill")
     }
+    foreach ($sub in $subagents) {
+        Remove-ManagedPath (Join-Path $configRoot "agents/$sub") (Join-Path $subagentsRoot $sub)
+    }
     # O manifesto registra cópias; depois de removê-las ele não deve
     # sobreviver apontando para caminhos que já não existem.
     if (Test-Path -LiteralPath $manifestPath) { Remove-Item -Force -LiteralPath $manifestPath }
@@ -154,6 +165,9 @@ if ($Uninstall) {
 $destinos = @()
 foreach ($skill in $skills) {
     $destinos += , @((Join-Path $configRoot "skills/$skill"), (Join-Path $kataRoot "claude-code/skills/$skill"))
+}
+foreach ($sub in $subagents) {
+    $destinos += , @((Join-Path $configRoot "agents/$sub"), (Join-Path $subagentsRoot $sub))
 }
 foreach ($par in $destinos) {
     if (-not (Test-ManagedPath $par[0] $par[1])) {
@@ -171,6 +185,13 @@ foreach ($skill in $skills) {
     $target = Join-Path $configRoot "skills/$skill"
     $mode = Install-Entry $source $target $true
     Write-Host "skills/$skill instalado como $mode."
+}
+
+foreach ($sub in $subagents) {
+    $source = Join-Path $subagentsRoot $sub
+    $target = Join-Path $configRoot "agents/$sub"
+    $mode = Install-Entry $source $target $false
+    Write-Host "agents/$sub instalado como $mode."
 }
 
 Write-Host "Kata instalado em $configRoot. Use a skill kata no Claude Code."

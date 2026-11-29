@@ -89,6 +89,11 @@ CAPABILITIES: frozenset[str] = frozenset(
         "task_tracker",
         # Não há uma ferramenta de perguntas: a resposta vem no próximo turno.
         "chat_ask",
+        # O host aceita um subagente revisor em arquivo, só leitura, e o Kata
+        # instala o `kata-advisor` nele. Amarrada a `advisor` na spec por
+        # `validate_frontends()`: capacidade sem o arquivo seria uma fase
+        # JUDGE mandando chamar um subagente que ninguém instalou.
+        "subagent_reviewer",
     }
 )
 
@@ -151,6 +156,57 @@ def _chat_frontend(slug: str, name: str, roles: dict[str, str], invocation: str)
     }
 
 
+# Fonte do corpo do subagente revisor, comum a todo host que o tem. Só o
+# frontmatter muda: é ele que declara permissões, e cada host as escreve à sua
+# maneira. Antes o arquivo do OpenCode era escrito à mão e só espelhado no
+# wheel — um segundo host repetiria o corpo e reabriria a deriva que `phases/`
+# existe para fechar.
+ADVISOR = "kata-advisor"
+
+_ADVISOR_OPENCODE = (
+    "---\n"
+    'description: "Revisor adversarial semântico do Kata (Hostile Reviewer). Examina '
+    "o diff, spec e testes para caçar falhas semânticas, testes tautológicos e "
+    'desvios de especificação."\n'
+    "mode: subagent\n"
+    "permissions:\n"
+    "  - action: edit\n"
+    '    resource: "*"\n'
+    "    effect: deny\n"
+    "  - action: shell\n"
+    '    resource: "*"\n'
+    "    effect: deny\n"
+    "  - action: subagent\n"
+    '    resource: "*"\n'
+    "    effect: deny\n"
+    "  - action: read\n"
+    '    resource: "*"\n'
+    "    effect: allow\n"
+    "  - action: glob\n"
+    '    resource: "*"\n'
+    "    effect: allow\n"
+    "  - action: grep\n"
+    '    resource: "*"\n'
+    "    effect: allow\n"
+    "---\n"
+)
+
+# Claude Code: `tools` é uma allowlist; Read/Grep/Glob é só leitura. Sem
+# `model:` de propósito — o Estágio 2 não exige modelo nenhum (1b58e09); o
+# `advisor.model` do projeto, se houver, vai na chamada da ferramenta `Agent`.
+# A descrição é estreita porque o host delega a subagentes pela descrição: um
+# "revisor hostil" genérico seria escolhido para qualquer revisão de código.
+_ADVISOR_CLAUDE_CODE = (
+    "---\n"
+    "name: kata-advisor\n"
+    'description: "Estágio 2 (revisão semântica adversarial) do JUDGE do Kata. Use '
+    "SOMENTE quando a skill kata-judge pedir a revisão de uma tarefa "
+    ".kata/<task>.yaml já aprovada pelo Estágio 1; não use para revisão de código "
+    'genérica nem fora do ciclo kata."\n'
+    "tools: Read, Grep, Glob\n"
+    "---\n"
+)
+
 FRONTENDS: dict[str, dict] = {
     "opencode": {
         "roles": {
@@ -173,9 +229,10 @@ FRONTENDS: dict[str, dict] = {
             "INVOC_SEM_ARGS": "`@kata` (sem args)",
         },
         # `question` é uma ferramenta de pergunta geral, sem teto de opções.
-        "capabilities": set(),
+        "capabilities": {"subagent_reviewer"},
         "orquestrador": "opencode/agent/kata.md",
         "fase": "opencode/skills/{slug}/SKILL.md",
+        "advisor": {"frontmatter": _ADVISOR_OPENCODE, "destino": "opencode/agents/kata-advisor.md"},
     },
     "claude-code": {
         "roles": {
@@ -199,9 +256,13 @@ FRONTENDS: dict[str, dict] = {
         },
         # AskUserQuestion é fechada e cabe até 4 opções; pergunta aberta vai
         # em texto normal. TaskCreate/TaskUpdate espelham as fases na UI.
-        "capabilities": {"closed_choice_ask", "task_tracker"},
+        "capabilities": {"closed_choice_ask", "task_tracker", "subagent_reviewer"},
         "orquestrador": "claude-code/skills/kata/SKILL.md",
         "fase": "claude-code/skills/{slug}/SKILL.md",
+        "advisor": {
+            "frontmatter": _ADVISOR_CLAUDE_CODE,
+            "destino": "claude-code/agents/kata-advisor.md",
+        },
     },
     "pi": _chat_frontend("pi", "Pi", _CHAT_ROLES, "/skill:kata"),
     "tau": _chat_frontend("tau", "Tau", _CHAT_ROLES, "/skill:kata"),
@@ -230,6 +291,11 @@ def validate_frontends() -> None:
         desconhecidas = set(spec["capabilities"]) - CAPABILITIES
         if desconhecidas:
             raise ValueError(f"{nome}: capacidades desconhecidas: {sorted(desconhecidas)}")
+        if ("subagent_reviewer" in spec["capabilities"]) != ("advisor" in spec):
+            raise ValueError(
+                f"{nome}: `subagent_reviewer` e `advisor` andam juntos — a capacidade "
+                "manda a fase JUDGE chamar o subagente, e `advisor` é o arquivo que o instala"
+            )
 
 
 def _vars(frontend: str) -> dict[str, str]:
@@ -396,20 +462,37 @@ def _destino_dirs(frontend: str) -> list[Path]:
     return [raiz, _assets_root() / raiz.relative_to(REPO)]
 
 
-# Subagentes escritos à mão, fora de phases/: não são fases nem domínios, então
-# não passam por render. Mesmo assim precisam viajar no wheel — sem o espelho,
-# `kata --install` distribuía uma fase JUDGE que manda chamar `kata-advisor`
-# num frontend onde o wheel nunca o colocou.
-AGENTES_DIR = "opencode/agents"
+def _advisores() -> list[tuple[Path, str]]:
+    """(destino, conteúdo) do `kata-advisor` de cada host com `advisor`, no repo e no espelho.
 
-
-def _espelhar_agentes() -> list[tuple[Path, Path]]:
-    """Pares (fonte em opencode/agents/, espelho em assets) dos subagentes."""
-    origem_dir = REPO / AGENTES_DIR
-    if not origem_dir.is_dir():
+    O espelho em assets continua obrigatório: sem ele, `kata --install` (a rota
+    do `pipx install kata-dev`) distribuía uma fase JUDGE que manda chamar
+    `kata-advisor` num frontend onde o wheel nunca o colocou.
+    """
+    # `REPO` e não uma constante: os testes o trocam por tmp_path.
+    fonte = REPO / "agents" / f"{ADVISOR}.md"
+    if not fonte.is_file():
         return []
-    destino_dir = _assets_root() / AGENTES_DIR
-    return [(p, destino_dir / p.name) for p in sorted(origem_dir.glob("*.md"))]
+    corpo = fonte.read_text(encoding="utf-8")
+    origem = str(fonte.relative_to(REPO))
+    saida: list[tuple[Path, str]] = []
+    for frontend, spec in FRONTENDS.items():
+        advisor = spec.get("advisor")
+        if advisor is None:
+            continue
+        texto = _com_aviso(advisor["frontmatter"] + "\n" + render(corpo, frontend, origem), origem)
+        destino = REPO / advisor["destino"]
+        saida += [(destino, texto), (_assets_root() / destino.relative_to(REPO), texto)]
+    return saida
+
+
+def _dirs_de_agentes() -> list[Path]:
+    """`<frontend>/agents/` de todo host, no repo e no espelho — onde mora um órfão."""
+    dirs: list[Path] = []
+    for spec in FRONTENDS.values():
+        raiz = REPO / Path(spec["fase"]).parts[0] / "agents"
+        dirs += [raiz, _assets_root() / raiz.relative_to(REPO)]
+    return dirs
 
 
 def _fontes() -> list[Path]:
@@ -500,29 +583,31 @@ def build(check: bool = False) -> int:
                 filho.unlink() if not any(filho.iterdir()) else destino.unlink()
                 print(f"  🗑  {rel} (órfão — fonte removida)")
 
-    # Subagentes à mão (opencode/agents/*.md): cópia idêntica no wheel.
-    for fonte, destino in _espelhar_agentes():
-        esperado = fonte.read_bytes()
-        atual = destino.read_bytes() if destino.is_file() else None
+    # Subagente revisor (agents/kata-advisor.md): um arquivo por host com
+    # `advisor`, mais o espelho no wheel.
+    advisores = _advisores()
+    for destino, esperado in advisores:
+        atual = destino.read_text(encoding="utf-8") if destino.is_file() else None
         if atual == esperado:
             continue
         if check:
             divergentes.append(str(destino.relative_to(REPO)))
             continue
         destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_bytes(esperado)
+        destino.write_text(esperado, encoding="utf-8")
         print(f"  ✅ {destino.relative_to(REPO)}")
 
-    # Espelho órfão: asset de subagente cuja fonte saiu de opencode/agents/.
-    espelho_dir = _assets_root() / AGENTES_DIR
-    if espelho_dir.is_dir():
-        vivos = {destino.name for _, destino in _espelhar_agentes()}
-        for filho in sorted(espelho_dir.glob("*.md")):
-            if filho.name in vivos:
+    # Órfão: subagente em `<frontend>/agents/` (ou no espelho) sem fonte em agents/.
+    vivos = {destino for destino, _ in advisores}
+    for agentes_dir in _dirs_de_agentes():
+        if not agentes_dir.is_dir():
+            continue
+        for filho in sorted(agentes_dir.glob("*.md")):
+            if filho in vivos:
                 continue
             rel = str(filho.relative_to(REPO))
             if check:
-                divergentes.append(f"{rel} (órfão — sem fonte em {AGENTES_DIR}/)")
+                divergentes.append(f"{rel} (órfão — sem fonte em agents/)")
                 continue
             filho.unlink()
             print(f"  🗑  {rel} (órfão — fonte removida)")

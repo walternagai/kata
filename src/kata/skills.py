@@ -80,8 +80,11 @@ class Frontend:
     # Só o orquestrador do OpenCode é um agente em outro diretório.
     orquestrador_e_skill: bool
     # Subagentes opcionais instalados ao lado das skills, por nome de arquivo
-    # em `agents/`. Vazio no Claude Code, onde o revisor adversarial é o
-    # `/advisor` nativo — não há arquivo nosso para instalar.
+    # em `agents/`. Só nos hosts que aceitam um subagente revisor em arquivo
+    # (OpenCode e Claude Code); nos demais o Estágio 2 do JUDGE roda na
+    # conversa principal. Um teste do build
+    # (`test_capacidade_de_revisor_casa_com_os_subagentes_do_doctor`) mantém
+    # esta lista de acordo com a capacidade `subagent_reviewer`.
     subagentes: tuple[str, ...] = ()
     # Frontends opcionais: o instalador só os seleciona com o binário no PATH.
     executable: str | None = None
@@ -111,7 +114,7 @@ FRONTENDS: tuple[Frontend, ...] = (
         False,
         subagentes=("kata-advisor.md",),
     ),
-    Frontend("claude-code", "CLAUDE_CONFIG_DIR", ".claude", True),
+    Frontend("claude-code", "CLAUDE_CONFIG_DIR", ".claude", True, subagentes=("kata-advisor.md",)),
     Frontend("pi", "PI_CODING_AGENT_DIR", ".pi/agent", True, executable="pi"),
     Frontend("tau", None, ".tau", True, executable="tau"),
     Frontend("codex", "CODEX_HOME", ".codex", True, executable="codex"),

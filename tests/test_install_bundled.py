@@ -57,15 +57,39 @@ def test_install_opencode_copia_skills_agente_e_subagente(tmp_path, monkeypatch)
     assert (tmp_path / "agents" / bundled.ADVISOR_MARKER).is_file()
 
 
-def test_install_claude_code_nao_tem_agente_nem_subagente(tmp_path, monkeypatch) -> None:
+def test_install_claude_code_instala_o_advisor_sem_agente(tmp_path, monkeypatch) -> None:
+    """No Claude Code o orquestrador é skill; o `kata-advisor` vai para `agents/`."""
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     report = bundled.install_frontend("claude-code")
 
     assert report.ok, report.recusadas or report.erros
     assert "agent/kata.md" not in report.instaladas
-    assert "agents/kata-advisor.md" not in report.instaladas
     assert not (tmp_path / "agent").exists()
-    assert not (tmp_path / "agents").exists()
+    assert "agents/kata-advisor.md" in report.instaladas
+    instalado = (tmp_path / "agents" / "kata-advisor.md").read_text(encoding="utf-8")
+    assert "name: kata-advisor" in instalado
+
+
+def test_advisor_do_claude_code_recusado_nao_aborta_as_skills(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    (tmp_path / "agents").mkdir()
+    (tmp_path / "agents" / "kata-advisor.md").write_text("do usuário\n", encoding="utf-8")
+
+    report = bundled.install_frontend("claude-code")
+
+    assert any("kata-advisor.md" in r for r in report.recusadas)
+    assert "kata-fit" in report.instaladas
+    assert (tmp_path / "agents" / "kata-advisor.md").read_text(encoding="utf-8") == "do usuário\n"
+
+
+def test_uninstall_claude_code_remove_o_advisor(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    assert bundled.install_frontend("claude-code").ok
+
+    report = bundled.uninstall_frontend("claude-code")
+
+    assert "agents/kata-advisor.md" in report.removidas
+    assert not (tmp_path / "agents" / "kata-advisor.md").exists()
 
 
 def test_install_e_idempotente(tmp_path, monkeypatch) -> None:

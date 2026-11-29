@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Instala a skill @kata e as skills de fase (9 fases + JUDGE + QUESTION) no Claude Code via symlinks.
+# Instala a skill @kata, as skills de fase (9 fases + JUDGE + QUESTION) e o subagente
+# kata-advisor (~/.claude/agents/) no Claude Code via symlinks.
 #
 # Uso:
 #   bash scripts/install-claude-code.sh             # instalar
@@ -16,6 +17,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KATA_DIR="$(dirname "$SCRIPT_DIR")"
 CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 
+# Subagentes (o `kata-advisor` do JUDGE): a lista também vem do filesystem.
+SUBAGENTS=()
+for _arq in "$KATA_DIR/claude-code/agents"/*.md; do
+    [[ -f "$_arq" ]] || continue
+    SUBAGENTS+=("$(basename "$_arq")")
+done
 # A lista vem do filesystem. Mantê-la escrita à mão aqui significava que
 # criar uma skill exigia lembrar de editar 4 instaladores; nada verificava.
 SKILLS=()
@@ -71,10 +78,19 @@ is_our_link() {
 
 check_targets() {
     local problema=0
+    local fontes=()
+    local alvos=()
+    for sub in "${SUBAGENTS[@]}"; do
+        fontes+=("$KATA_DIR/claude-code/agents/$sub")
+        alvos+=("$CONFIG_DIR/agents/$sub")
+    done
     for skill in "${SKILLS[@]}"; do
-        local alvo="$CONFIG_DIR/skills/$skill"
-        local fonte="$KATA_DIR/claude-code/skills/$skill"
-        if [[ -e "$alvo" || -L "$alvo" ]] && ! is_our_link "$alvo" "$fonte"; then
+        fontes+=("$KATA_DIR/claude-code/skills/$skill")
+        alvos+=("$CONFIG_DIR/skills/$skill")
+    done
+    for i in "${!alvos[@]}"; do
+        local alvo="${alvos[$i]}"
+        if [[ -e "$alvo" || -L "$alvo" ]] && ! is_our_link "$alvo" "${fontes[$i]}"; then
             echo "  ❌ $alvo já existe e não foi criado pelo Kata"
             problema=1
         fi
@@ -97,6 +113,14 @@ install() {
         echo "  ✅ skills/$skill → $KATA_DIR/claude-code/skills/$skill"
     done
 
+    if (( ${#SUBAGENTS[@]} > 0 )); then
+        mkdir -p "$CONFIG_DIR/agents"
+        for sub in "${SUBAGENTS[@]}"; do
+            ln -sf "$KATA_DIR/claude-code/agents/$sub" "$CONFIG_DIR/agents/$sub"
+            echo "  ✅ agents/$sub → $KATA_DIR/claude-code/agents/$sub"
+        done
+    fi
+
     echo ""
     echo "✅ Kata instalado! Use a skill kata (ex: /kata ou 'use a skill kata') no Claude Code."
 }
@@ -116,6 +140,15 @@ uninstall() {
             echo "  ✅ removido link aninhado skills/$skill/$skill (instalação antiga)"
         elif [[ -e "$CONFIG_DIR/skills/$skill" ]]; then
             echo "  ⚠  skills/$skill não é symlink — não foi criado por nós (pulando)"
+        fi
+    done
+
+    for sub in "${SUBAGENTS[@]}"; do
+        if is_our_link "$CONFIG_DIR/agents/$sub" "$KATA_DIR/claude-code/agents/$sub"; then
+            rm "$CONFIG_DIR/agents/$sub"
+            echo "  ✅ removido agents/$sub"
+        elif [[ -e "$CONFIG_DIR/agents/$sub" ]]; then
+            echo "  ⚠  agents/$sub não é symlink — não foi criado por nós (pulando)"
         fi
     done
 

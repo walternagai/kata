@@ -8,6 +8,25 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Adicionado
+
+- Subagente **`kata-advisor` no Claude Code**: `kata --install claude-code` (e
+  `make install-claude-code`) o instala em `~/.claude/agents/`, só com `Read`,
+  `Grep` e `Glob` e sem modelo fixo. A fase JUDGE o chama pela ferramenta
+  `Agent` para o Estágio 2 — a revisão semântica sai de um contexto que não
+  escreveu o código, em vez da conversa principal. A chamada leva o diff, o
+  `done` e o `think.problem`, já que o subagente não roda git. O `--doctor`
+  avisa (sem reprovar) quando ele falta; instalações anteriores caem nesse
+  aviso até reinstalar.
+
+### Alterado
+
+- O corpo do `kata-advisor` passa a ter fonte única (`agents/kata-advisor.md`);
+  o de cada host é gerado com o frontmatter dele. O corpo ganhou a regra
+  explícita de só ler (não editar, não alterar o repositório, não commitar).
+
 ## 0.15.0 — 2026-11-29
 
 ### Adicionado

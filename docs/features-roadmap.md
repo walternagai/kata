@@ -1,6 +1,6 @@
 # Features do Kata — inventário e roadmap
 
-> Inventário revisado sobre a **v0.15.0**.
+> Inventário revisado sobre a **v0.16.1**.
 > As contagens de cenários e
 > de extensões de linguagem são conferidas por `tests/test_docs_eval.py`; o
 > commit exato de cada afirmação fica no histórico do Git.
@@ -52,15 +52,16 @@ agente OpenCode + skills Claude Code.
 | Frontend | Onde | Estado |
 |---|---|---|
 | Agente `@kata` OpenCode | `opencode/agent/kata.md` + 15 skills em `opencode/skills/` | ✅ |
-| Subagente `kata-advisor` OpenCode (Hostile Reviewer) | `opencode/agents/kata-advisor.md` | ✅ |
+| Subagente `kata-advisor` (Hostile Reviewer) no OpenCode, Claude Code, Codex (TOML) e Antigravity; Pi e Tau rodam o checklist na conversa principal | `<frontend>/agents/`, gerados de `agents/kata-advisor.md` | ✅ |
+| Capacidade `subagent_reviewer` amarrada ao arquivo do advisor e ao `--doctor` | `scripts/build_skills.py` `validate_frontends`, `skills.py` `Frontend.subagentes` | ✅ |
 | Orquestrador `kata` Claude Code | `claude-code/skills/` (16 skills, incluindo o orquestrador) | ✅ |
 | Frontends Pi e Tau (`/skill:kata`, `/skill:kata-agile`) | `pi/skills/` e `tau/skills/` | ✅ |
 | Frontend Codex (`$kata`, `$kata-agile`) | `codex/skills/` | ✅ |
-| Frontend Antigravity (`/kata`, `/kata-agile`) | `antigravity/skills/` | ✅ |
+| Frontend Antigravity (`/kata`, `/kata-agile`), com os nomes de ferramenta de uma sessão real do App (`read_file`, `write_file`, `edit_file`, `run_command`) | `antigravity/skills/` | ✅ |
 | Ciclo curto opcional `kata-agile` | `phases/kata-agile.md` | ✅ |
 | Fonte única das fases | `phases/` (12 arquivos) | ✅ |
 | Build de skills (`build-skills`/`check-skills`) | `scripts/build_skills.py` | ✅ |
-| Instaladores symlink (sh/ps1, OpenCode + Claude Code) | `scripts/install*.sh/.ps1` | ✅ |
+| Instaladores symlink (sh/ps1, OpenCode + Claude Code, incluindo o `kata-advisor`) | `scripts/install*.sh/.ps1` | ✅ |
 
 ### 2.3 Adversarial eval
 

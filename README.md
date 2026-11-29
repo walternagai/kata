@@ -307,8 +307,11 @@ kata --doctor                      # As skills de fase estão instaladas?
                                    # (parcial sai 1; domain adapters ausentes, a
                                    # skill opcional kata-agile e o subagente
                                    # kata-advisor ausentes só avisam)
-kata --install all [--force]       # Instala skills + agente + subagente advisor
-                                   # (opencode, claude-code ou all)
+kata --install all [--force]       # Instala as skills nos seis frontends (ou
+                                   # opencode, claude-code, pi, tau, codex,
+                                   # antigravity), o agente @kata no OpenCode e
+                                   # o subagente kata-advisor onde o host aceita
+                                   # (OpenCode, Claude Code, Codex, Antigravity)
 kata --uninstall all               # Remove só o que o --install criou
 kata --task minha-tarefa --audit   # Gradua fases (followed/skipped/faked/degraded)
 kata --task minha-tarefa --judge   # Verificação adversarial (caça fraudes)

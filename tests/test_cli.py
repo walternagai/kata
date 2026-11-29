@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -5116,3 +5118,25 @@ class TestInstallImprimeResultado:
                     cli.main()
 
         assert not (tmp_path / ".kata").exists()
+
+
+class TestSaidaTolerante:
+    """R13-2: emoji numa saída cp1252 (pipe no Windows) não pode virar exit 1."""
+
+    def test_init_por_pipe_cp1252_nao_quebra(self, repo_git) -> None:
+        env = {
+            **os.environ,
+            "PYTHONIOENCODING": "cp1252",
+            "PYTHONPATH": str(Path(__file__).resolve().parent.parent / "src"),
+        }
+        result = subprocess.run(
+            [sys.executable, "-m", "kata", "--init", "foo"],
+            cwd=repo_git,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+        )
+
+        assert b"UnicodeEncodeError" not in result.stderr, result.stderr.decode(errors="replace")
+        assert result.returncode == 0
+        assert b"foo.yaml criado" in result.stdout

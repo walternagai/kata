@@ -1767,6 +1767,24 @@ def _init_task(task: str) -> bool:
     return True
 
 
+# ── saída ───────────────────────────────────────────────────────────────
+
+
+def _saida_tolerante() -> None:
+    """R13-2: troca por `?` o caractere que a codificação da saída não tem.
+
+    Os frontends leem o kata por pipe, e no Windows o pipe usa a code page do
+    locale (cp1252), que não tem os emojis do relatório. O primeiro `print`
+    morria com `UnicodeEncodeError` e saía 1 — o mesmo código de REFUTED e de
+    rejeição, então uma falha de exibição parecia fraude encontrada. Só o
+    tratamento de erro muda: a codificação fica a do ambiente.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
+
 # ── audit ────────────────────────────────────────────────────────────────
 
 
@@ -1775,6 +1793,7 @@ def _init_task(task: str) -> bool:
 # deixou de ser observado e o que isso permite que aconteça.
 def main() -> None:
     """Entry point do CLI kata."""
+    _saida_tolerante()
     parser = argparse.ArgumentParser(
         description="Kata (型) — Karpathy Development Cycle",
     )

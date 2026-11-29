@@ -156,7 +156,7 @@ não). Use `/kata` para o ciclo completo (ex.: `/kata --plan minha-tarefa`) ou
 o pedido casa com a descrição. O App não coloca o binário `agy` no `PATH`, e
 por isso `kata --install antigravity` também reconhece o config dir existente.
 O `--install` também põe o subagente `kata-advisor` em
-`~/.gemini/config/agents/` (só `view_file` e `grep_search`, `mainAgent: false`,
+`~/.gemini/config/agents/` (só `read_file`, `mainAgent: false`,
 `model: inherit`), que a fase JUDGE chama por `invoke_subagent` no Estágio 2.
 Para remover as skills gerenciadas, use `kata --uninstall antigravity`.
 

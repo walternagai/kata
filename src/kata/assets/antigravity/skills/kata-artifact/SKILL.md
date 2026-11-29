@@ -17,9 +17,9 @@ linhas devidas estão presentes. Se algo está ausente e é devido, adicione.
 
 ## Ferramentas
 
-- **`view_file`**: verifique o `.kata/<task>.yaml` atual.
+- **`read_file`**: verifique o `.kata/<task>.yaml` atual.
 - **mensagem no chat** (via `kata-question`) ou texto livre: preencha linhas devidas ausentes.
-- **`create_file` / `edit_file`**: registre o resultado em `.kata/<task>.yaml`.
+- **`write_file` / `edit_file`**: registre o resultado em `.kata/<task>.yaml`.
 
 ## Linhas devidas
 

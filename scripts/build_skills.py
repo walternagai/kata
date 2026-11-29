@@ -121,20 +121,25 @@ _CODEX_ROLES = {
     "LIST_FILES": "`exec_command` (ex.: `rg --files`)",
 }
 
-# O Antigravity (App, CLI e IDE) expõe as ferramentas nativas do agente — os
-# mesmos identificadores do SDK (`view_file`, `create_file`, `edit_file`,
-# `run_command`, `search_directory`, `find_file`). A pergunta fica no chat,
-# como nos demais hosts que carregam as fases por skill.
+# O Antigravity (App, CLI e IDE): os nomes vêm de uma sessão real do App
+# (2026-11-29), porque as duas fontes oficiais discordam entre si e da sessão.
+# A página do SDK documenta `view_file`/`create_file`/`search_directory`/
+# `find_file`, e as de hooks e subagentes, `view_file`/`write_to_file`/
+# `grep_search`/`find_by_name`. O agente da sessão tinha `read_file`,
+# `write_file`, `edit_file`, `run_command` e `invoke_subagent`, e nenhuma
+# ferramenta de busca, glob ou listagem: isso se faz por `run_command`. Até a
+# 0.16.0 as fases usavam os nomes do SDK. A pergunta fica no chat, como nos
+# demais hosts que carregam as fases por skill.
 _ANTIGRAVITY_ROLES = {
     **_CHAT_ROLES,
-    "LOAD_PHASE": "`view_file` (caminho do `SKILL.md` no índice de skills)",
-    "LOAD_DOMAIN": "`view_file` (caminho do `SKILL.md` no índice de skills)",
+    "LOAD_PHASE": "`read_file` (caminho do `SKILL.md` no índice de skills)",
+    "LOAD_DOMAIN": "`read_file` (caminho do `SKILL.md` no índice de skills)",
     "RUN": "`run_command`",
-    "READ": "`view_file`",
-    "WRITE": "`create_file`",
+    "READ": "`read_file`",
+    "WRITE": "`write_file`",
     "EDIT": "`edit_file`",
-    "SEARCH": "`search_directory`",
-    "LIST_FILES": "`find_file`",
+    "SEARCH": "`run_command` (ex.: `rg`)",
+    "LIST_FILES": "`run_command` (ex.: `rg --files`)",
 }
 
 
@@ -208,9 +213,12 @@ _ADVISOR_CLAUDE_CODE = (
 )
 
 # Antigravity: arquivo em `~/.gemini/config/agents/`, `tools` é allowlist. Só
-# nomes que a documentação do subagente cita (`view_file`, `grep_search`): um
-# nome de ferramenta errado pode travar o subagente. `mainAgent: false` o tira
-# da lista de agentes selecionáveis; `model: inherit` não fixa modelo.
+# `read_file`, que uma sessão real do App confirmou: a documentação cita
+# `view_file`/`grep_search`, que a sessão não tinha, e um nome de ferramenta
+# inexistente pode travar o subagente. Sem busca dedicada no host, a única
+# outra via seria `run_command`, que abriria o shell — então o advisor lê os
+# arquivos que o diff da chamada aponta. `mainAgent: false` o tira da lista de
+# agentes selecionáveis; `model: inherit` não fixa modelo.
 _ADVISOR_ANTIGRAVITY = (
     "---\n"
     "name: kata-advisor\n"
@@ -219,8 +227,7 @@ _ADVISOR_ANTIGRAVITY = (
     ".kata/<task>.yaml já aprovada pelo Estágio 1; não use para revisão de código "
     'genérica nem fora do ciclo kata."\n'
     "tools:\n"
-    "  - view_file\n"
-    "  - grep_search\n"
+    "  - read_file\n"
     "subagent: true\n"
     "mainAgent: false\n"
     "model: inherit\n"

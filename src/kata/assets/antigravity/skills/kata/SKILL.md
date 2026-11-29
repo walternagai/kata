@@ -55,16 +55,16 @@ Mapeamento de ferramentas do Antigravity para cada tarefa do kata:
 
 | Tarefa | Ferramenta | Uso |
 |--------|------------|-----|
-| Carregar instruções da fase | `view_file` (caminho do `SKILL.md` no índice de skills) | `kata-fit`, `kata-question`, `kata-think`, `kata-simplify`, `kata-intent`, `kata-surgical`, `kata-verify`, `kata-artifact`, `kata-report`, `kata-judge` |
-| Carregar adapter de domínio | `view_file` (caminho do `SKILL.md` no índice de skills) | `kata-devops`, `kata-data-analysis`, `kata-research`, `kata-docs` |
+| Carregar instruções da fase | `read_file` (caminho do `SKILL.md` no índice de skills) | `kata-fit`, `kata-question`, `kata-think`, `kata-simplify`, `kata-intent`, `kata-surgical`, `kata-verify`, `kata-artifact`, `kata-report`, `kata-judge` |
+| Carregar adapter de domínio | `read_file` (caminho do `SKILL.md` no índice de skills) | `kata-devops`, `kata-data-analysis`, `kata-research`, `kata-docs` |
 | Perguntar ao usuário | mensagem no chat + `kata-question` | Uma pergunta por vez; consulte a skill para a rota `question` e as regras |
 | Executar comandos | `run_command` | `git diff`, `ruff`, `pytest`, `kata --check-only` etc. |
-| Ler arquivos | `view_file` | Inspecionar diff/código de arquivos específicos |
-| Buscar no código | `search_directory` / `find_file` | Encontrar callers, imports, patterns, arquivos |
+| Ler arquivos | `read_file` | Inspecionar diff/código de arquivos específicos |
+| Buscar no código | `run_command` (ex.: `rg`) / `run_command` (ex.: `rg --files`) | Encontrar callers, imports, patterns, arquivos |
 | Editar arquivos | `edit_file` | Aplicar correções pontuais |
-| Criar/escrever YAML | `create_file` | Criar/atualizar `.kata/<task>.yaml` |
+| Criar/escrever YAML | `write_file` | Criar/atualizar `.kata/<task>.yaml` |
 
-**Regra**: em cada fase, carregue primeiro a skill correspondente com `view_file` (caminho do `SKILL.md` no índice de skills)
+**Regra**: em cada fase, carregue primeiro a skill correspondente com `read_file` (caminho do `SKILL.md` no índice de skills)
 e siga suas instruções. Esta skill é a orquestração; as demais
 skills `kata-*` contêm o detalhe de cada fase.
 
@@ -79,7 +79,7 @@ uma resposta explícita antes de registrar a decisão ou avançar.
 ### Compatibilidade operacional
 
 O kata deve funcionar em Linux, macOS e Windows. Trate os caminhos como
-relativos à raiz do projeto e use `view_file`, `create_file`, `edit_file` e `find_file` para
+relativos à raiz do projeto e use `read_file`, `write_file`, `edit_file` e `run_command` (ex.: `rg --files`) para
 arquivos sempre que possível; não construa caminhos concatenando
 separadores manualmente. Ao executar comandos com `run_command`, use a sintaxe do
 shell hospedeiro. Para Python, prefira `python -m ...`; no Windows, use
@@ -127,7 +127,7 @@ pacote Python, e não no texto da skill.
 | INTENT | Ler código, teste e spec; se discordarem, resolver por usuário > spec > teste > código **antes** de editar |
 | SURGICAL | Confirmar arquivo por arquivo que a mudança rastreia ao pedido; conferir imports órfãos |
 | VERIFY | `kata --verify-task <task>` (grava na tarefa) ou `--check-only` (sem tarefa) — a lógica é do CLI |
-| TWIN CHECK | Se um defeito foi corrigido, buscar o mesmo padrão no projeto inteiro com `search_directory` |
+| TWIN CHECK | Se um defeito foi corrigido, buscar o mesmo padrão no projeto inteiro com `run_command` (ex.: `rg`) |
 | ARTIFACT | Conferir as linhas devidas: INTENT, AUTH, PENDING, TWINS |
 | REPORT | Resultado na primeira linha, verificações, caveats honestos, linhas devidas |
 | JUDGE | `kata --task <name> --judge` — a lógica é do CLI |
@@ -282,7 +282,7 @@ Mapeamento:
 | `/kata --init <task>` | `--init` | Rode `kata --init <task>` via `run_command` e prossiga com FIT + THINK, gravando as respostas no YAML |
 | `/kata --check-only` | `--check-only` | Pule FIT/THINK/SIMPLIFY/SURGICAL; execute VERIFY via `run_command` (`kata --check-only`) e reporte |
 | `/kata --plan <task>` | `--plan` | Crie/carregue task, execute FIT + THINK, salve o plano e pare (equivalente ao plan-first do fable-method) |
-| `/kata --task <name>` | `--task` | Carregue `.kata/<name>.yaml` com `view_file` e continue o ciclo a partir do status atual |
+| `/kata --task <name>` | `--task` | Carregue `.kata/<name>.yaml` com `read_file` e continue o ciclo a partir do status atual |
 | `/kata --judge` | `--judge` | Carregue a task (por branch ou --task), execute verificação adversarial (re-executa checks, caça fraudes) |
 | `/kata --report` | `--report` | Carregue a task (por branch ou --task), gere relatório outcome-first |
 | `/kata --audit [--task <name>]` | `--audit` | Carregue a task e gradue as fases como followed / skipped / faked / degraded, com o risco concreto de cada skip/fake (fable-method audit) |
@@ -291,7 +291,7 @@ Mapeamento:
 **Crie a tarefa pelo CLI**: `kata --init <task>` via `run_command` grava o template,
 o `base_commit` e a âncora do juiz (à mão, `base_commit` fica sem âncora). Sem
 terminal, FIT e THINK ficam `answered: false`, sem `skipped`: preencha-os no
-YAML. Sem o CLI, use `create_file` com o schema acima.
+YAML. Sem o CLI, use `write_file` com o schema acima.
 
 ## Detecção de Task
 
@@ -308,7 +308,7 @@ Se nenhum `--task` for fornecido:
 
 ### Fase 0: FIT
 
-1. Carregue a skill `kata-fit` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-fit` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Execute `git diff HEAD --stat` via `run_command` para incluir alterações staged e
    unstaged; se não houver HEAD, use os diffs local e staged.
 3. Classifique a tarefa (com `kata-question` para envolver o usuário):
@@ -321,7 +321,7 @@ Se nenhum `--task` for fornecido:
 ### Fase 0.5: Domain Adapter
 
 Após o FIT, se o `.kata/<task>.yaml` declarar `domain` diferente de `coding`
-(ex.: `domain: devops`), carregue o adapter correspondente com `view_file` (caminho do `SKILL.md` no índice de skills):
+(ex.: `domain: devops`), carregue o adapter correspondente com `read_file` (caminho do `SKILL.md` no índice de skills):
 
 - `domain: devops` → `kata-devops`
 - `domain: data-analysis` → `kata-data-analysis`
@@ -337,7 +337,7 @@ O adapter define:
 5. **Minimum evidence set (binding)**: checklist obrigatório antes de agir.
 6. **Rotas FIT por shape**: quando cada rota se aplica no domínio.
 
-**Domain skills são opcionais.** Se `view_file` (caminho do `SKILL.md` no índice de skills) falhar:
+**Domain skills são opcionais.** Se `read_file` (caminho do `SKILL.md` no índice de skills) falhar:
 
 - Não improvise o conteúdo do adapter.
 - Registre o nome da skill em `preflight.skills_missing`.
@@ -347,7 +347,7 @@ O adapter define:
 
 ### Fase 1: THINK
 
-1. Carregue a skill `kata-think` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-think` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Pergunte, em texto livre e uma de cada vez (ver `kata-question`):
    - "Qual o problema exato que estou resolvendo?"
    - "Quais assumptions estou fazendo? (separadas por ;)"
@@ -358,7 +358,7 @@ O adapter define:
      confronta este critério com o resultado final.
 3. Registre as respostas no `.kata/<task>.yaml` sob a chave `think`
 4. Atualize `status` para `think-complete`
-5. Se houver unknowns que podem ser investigados no código, faça-o (`search_directory`/`view_file`)
+5. Se houver unknowns que podem ser investigados no código, faça-o (`run_command` (ex.: `rg`)/`read_file`)
    — **budget de investigação (Fable Step 5)**: 2 buscas/lookups consecutivos
    sem resultado → pare de procurar e pergunte ao usuário em vez de continuar
    vasculhando.
@@ -366,7 +366,7 @@ O adapter define:
 
 ### Fase 2: SIMPLIFY
 
-1. Carregue a skill `kata-simplify` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-simplify` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Execute `git diff --stat` (ou `git diff --cached --stat` se vazio)
 3. Mostre o diff ao usuário
 4. Pergunte via mensagem no chat (fechada, ver `kata-question`):
@@ -379,8 +379,8 @@ O adapter define:
 
 ### Fase 2.5: INTENT
 
-1. Carregue a skill `kata-intent` com `view_file` (caminho do `SKILL.md` no índice de skills).
-2. Abra o código, o teste e a spec/README/docstring dos arquivos a alterar (`view_file`).
+1. Carregue a skill `kata-intent` com `read_file` (caminho do `SKILL.md` no índice de skills).
+2. Abra o código, o teste e a spec/README/docstring dos arquivos a alterar (`read_file`).
 3. Determine ou pergunte:
    - O que o código FAZ hoje?
    - O que o teste/check ESPERA?
@@ -391,11 +391,11 @@ O adapter define:
 
 ### Fase 3: SURGICAL
 
-1. Carregue a skill `kata-surgical` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-surgical` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Execute `git diff --name-only` (ou `git diff --cached --name-only`)
 3. Para cada arquivo, pergunte: "`<arquivo>` — necessário para esta tarefa?" (mensagem no chat se poucos arquivos, texto livre listando todos se forem muitos)
 4. **Recall Gate**: antes de usar qualquer API/endpoint/config de memória,
-   abra a fonte real (docstring, docs, lib source) com `view_file`. Se não acessível, marque
+   abra a fonte real (docstring, docs, lib source) com `read_file`. Se não acessível, marque
    como low-confidence no relatório.
 5. Verifique imports órfãos com a ferramenta do projeto, se houver; caso
    contrário, revise o diff e registre o que não pôde verificar.
@@ -404,7 +404,7 @@ O adapter define:
 
 ### Fase 4: VERIFY
 
-1. Carregue a skill `kata-verify` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-verify` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. **Leia `.kata/config.yaml` primeiro.** Em `verify.profile: declared`, só
    os comandos declarados rodam. O perfil padrão `python` preenche papéis
    omitidos com Ruff/pytest/pytest-cov; `typecheck` não tem default. Se o
@@ -434,7 +434,7 @@ depois de "corrigidos" num único ponto.
    para o ARTIFACT. **Gravar a resposta importa**: é a única evidência de que
    a pergunta foi feita, e sem ela o gate TWINS não consegue distinguir "não
    houve defeito" de "ninguém verificou".
-3. Se houve, pergunte qual padrão buscar (regex) e rode a busca com `search_directory`
+3. Se houve, pergunte qual padrão buscar (regex) e rode a busca com `run_command` (ex.: `rg`)
    no projeto inteiro.
 4. Mostre as ocorrências, pergunte se deseja corrigi-las agora, e registre:
 
@@ -454,7 +454,7 @@ gravado por um host que tenha feito e verificado a edição de fato.
 
 ### Fase 4.5: ARTIFACT
 
-1. Carregue a skill `kata-artifact` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-artifact` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Verifique se as linhas devidas estão no relatório:
    - **INTENT**: comportamento mudou? Intent gate está registrado?
    - **AUTH**: ação irreversível? Autorização do usuário documentada?
@@ -465,7 +465,7 @@ gravado por um host que tenha feito e verificado a edição de fato.
 
 ### Fase 5: REPORT
 
-1. Carregue a skill `kata-report` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-report` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. O relatório é gerado automaticamente ao final do ciclo completo.
 3. Para regenerar: `kata --task <name> --report` via `run_command`.
 4. Verifique se o relatório contém:
@@ -482,7 +482,7 @@ gravado por um host que tenha feito e verificado a edição de fato.
 
 ### Fase 6: JUDGE (opcional — adversarial verification)
 
-1. Carregue a skill `kata-judge` com `view_file` (caminho do `SKILL.md` no índice de skills).
+1. Carregue a skill `kata-judge` com `read_file` (caminho do `SKILL.md` no índice de skills).
 2. Verifique se `status` é `approved` (julgar só tarefas concluídas).
 3. Execute o judge: `kata --task <name> --judge` via `run_command`.
 4. Interprete o veredito:
@@ -528,7 +528,7 @@ verificações corretas. Detecte automaticamente:
 | `app/` + `services/` | `app/ services/ tests/` | `tests/unit/` | `--cov=app` |
 | `app/` | `app/ tests/` | `tests/` | `--cov=app` |
 
-Se houver `pyproject.toml` ou `setup.cfg`, leia-o (`view_file`) para identificar:
+Se houver `pyproject.toml` ou `setup.cfg`, leia-o (`read_file`) para identificar:
 - `[tool.ruff]` → caminhos padrão
 - `[tool.pytest]` → testpaths
 - `[tool.coverage.run]` → source
@@ -536,7 +536,7 @@ Se houver `pyproject.toml` ou `setup.cfg`, leia-o (`view_file`) para identificar
 ## Persistência
 
 Após **cada fase**, escreva/atualize `.kata/<task>.yaml` com os resultados
-(via `create_file`/`edit_file`). Isso permite retomar uma tarefa interrompida.
+(via `write_file`/`edit_file`). Isso permite retomar uma tarefa interrompida.
 
 Use o formato YAML (se PyYAML disponível) ou JSON como fallback — o mesmo
 comportamento do CLI `kata`.
@@ -553,7 +553,7 @@ podem ser respondidas; se puder perguntar, pergunte normalmente.
 ## Comportamento Importante
 
 - **Propose, don't interrogate**: se o usuário não sabe uma resposta, proponha baseando-se no contexto do código
-- **Investigue unknowns**: se o usuário declara um unknown sobre o código, investigue com `search_directory`/`view_file` antes de perguntar
+- **Investigue unknowns**: se o usuário declara um unknown sobre o código, investigue com `run_command` (ex.: `rg`)/`read_file` antes de perguntar
 - **Seja específico**: rejeite respostas vagas em THINK — peça especificidade
 - **Não pule fases**: cada fase existe por uma razão. Mesmo que pareça redundante, execute-a
 - **Exceção: triviality gate**: se FIT classificar como trivial (1 arquivo, <10 linhas, sem busca), pule THINK/SIMPLIFY/SURGICAL e vá direto a VERIFY + reporte em 2 frases

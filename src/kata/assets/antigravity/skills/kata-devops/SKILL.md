@@ -33,7 +33,7 @@ Não cobre:
 
 ## Evidência
 
-Antes de agir, abra e inspecione (`view_file` / `search_directory`):
+Antes de agir, abra e inspecione (`read_file` / `run_command` (ex.: `rg`)):
 
 1. **Arquivos de configuração**:
    - `docker-compose.yml`, `docker-compose.*.yml`
@@ -106,7 +106,7 @@ Fraudes específicas de devops que o JUDGE e o agente devem caçar:
 
 Antes de qualquer ação no domínio **devops**:
 
-1. Abrir os arquivos de configuração relevantes (`view_file`)
+1. Abrir os arquivos de configuração relevantes (`read_file`)
 2. Abrir a documentação de deploy/operacional, se existir
 3. Rodar o comando de validação de sintaxe do domínio (`run_command`):
    - `docker compose config`
@@ -214,7 +214,7 @@ fit:
 ## Carregamento
 
 Se a tarefa declarar `domain: devops`, carregue este adapter com
-`view_file` (caminho do `SKILL.md` no índice de skills) imediatamente após a fase FIT e siga as regras acima.
-Se `view_file` (caminho do `SKILL.md` no índice de skills) falhar, registre `kata-devops` em
+`read_file` (caminho do `SKILL.md` no índice de skills) imediatamente após a fase FIT e siga as regras acima.
+Se `read_file` (caminho do `SKILL.md` no índice de skills) falhar, registre `kata-devops` em
 `preflight.skills_missing`, aplique o contrato mínimo descrito aqui e
 continue — domain adapters são opcionais, mas a ausência deve ser transparente.

@@ -20,10 +20,10 @@ Nenhuma mudança deve ser "de passagem" ou "enquanto estou aqui".
 Para esta fase, use:
 
 - **`run_command`**: `git diff --name-only` (ou `--cached` se vazio) para listar arquivos.
-- **`view_file`**: inspecione o diff de cada arquivo suspeito (`git diff <arquivo>` via `run_command`).
-- **`search_directory`**: busque callers quando uma assinatura mudar.
+- **`read_file`**: inspecione o diff de cada arquivo suspeito (`git diff <arquivo>` via `run_command`).
+- **`run_command` (ex.: `rg`)**: busque callers quando uma assinatura mudar.
 - **mensagem no chat** (via `kata-question`): confirme com o usuário se cada arquivo é necessário.
-- **`create_file` / `edit_file`**: registre o resultado em `.kata/<task>.yaml`.
+- **`write_file` / `edit_file`**: registre o resultado em `.kata/<task>.yaml`.
 
 ## Procedimento
 
@@ -90,7 +90,7 @@ Registre `true` ou `false` no YAML.
 
 Para cada arquivo, verifique:
 - **Mudança de assinatura**: se uma função mudou assinatura, todos os callers foram atualizados?
-  - Use `search_directory` para encontrar chamadas à função alterada.
+  - Use `run_command` (ex.: `rg`) para encontrar chamadas à função alterada.
 - **Mudança de schema**: se um modelo mudou, as migrations estão incluídas no diff?
 - **Mudança de comportamento**: se a lógica mudou, os testes foram atualizados?
 - **Imports novos**: cada import novo é realmente necessário para a mudança?
@@ -100,7 +100,7 @@ Para cada arquivo, verifique:
 Antes de utilizar qualquer API, endpoint, assinatura de função, chave de
 configuração, ou valor que você está escrevendo de memória:
 
-1. **Pare e abra a fonte real** com `view_file` — o arquivo de documentação, o código-fonte
+1. **Pare e abra a fonte real** com `read_file` — o arquivo de documentação, o código-fonte
    da biblioteca, a página de referência, ou o arquivo de configuração real.
 2. Se a fonte não estiver acessível, **marque no relatório** que o valor veio
    de memória e não foi verificado (low-confidence).

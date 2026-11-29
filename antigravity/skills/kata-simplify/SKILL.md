@@ -22,8 +22,8 @@ Para esta fase, use:
 
 - **`run_command`**: `git diff --stat` (ou `git diff --cached --stat` se vazio) para medir volume.
 - **mensagem no chat** (via `kata-question`): checklist de minimalismo — pergunte ao usuário, não valide sozinho.
-- **`view_file`**: inspecione partes do diff que parecerem suspeitas.
-- **`create_file` / `edit_file`**: registre as respostas em `.kata/<task>.yaml`.
+- **`read_file`**: inspecione partes do diff que parecerem suspeitas.
+- **`write_file` / `edit_file`**: registre as respostas em `.kata/<task>.yaml`.
 
 ## Procedimento
 

@@ -8,6 +8,22 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não publicado
+
+### Corrigido
+
+- As skills do **Antigravity** nomeavam ferramentas do SDK (`view_file`,
+  `create_file`, `search_directory`, `find_file`), que o agente do App não tem.
+  Agora usam os nomes que uma sessão real do App mostrou: `read_file`,
+  `write_file`, `edit_file` e `run_command`. Busca no conteúdo, busca por
+  padrão e listagem passam por `run_command` (ex.: `rg`), porque o agente não
+  tem ferramenta dedicada para isso.
+- O `kata-advisor` do Antigravity declarava `view_file` e `grep_search`, nomes
+  que a sessão não tinha — e um nome de ferramenta inexistente pode travar o
+  subagente. Agora declara só `read_file` e lê os arquivos que o diff da
+  chamada aponta; liberar `run_command` abriria o shell.
+- Reinstale com `kata --install antigravity`.
+
 ## 0.16.0 — 2026-11-29
 
 ### Adicionado

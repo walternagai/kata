@@ -29,11 +29,14 @@ Six frontends share one Python backend, all **generated from a single source in
   (`codex/agents/kata-advisor.toml`); Codex has no per-agent read-only sandbox, so read-only is by
   instruction and the JUDGE phase diffs `git status` before/after the review.
 - **Antigravity**: `antigravity/skills/`, with `/kata` and `/kata-agile`. The App
-  and the CLI read `~/.gemini/config/skills/`; the file/shell tools are the native
-  ones (`view_file`, `create_file`, `edit_file`, `run_command`, `search_directory`,
-  `find_file`) and questions stay in chat. The `kata-advisor` subagent
-  (`antigravity/agents/kata-advisor.md`) has only `view_file`/`grep_search`, `mainAgent: false`,
-  and is called through `invoke_subagent`. Pi and Tau have no `kata-advisor`.
+  and the CLI read `~/.gemini/config/skills/`; the tool names come from a real App session
+  (`read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent`; search, glob and
+  listing go through `run_command`). Neither the SDK docs (`view_file`/`create_file`/
+  `search_directory`/`find_file`) nor the App's hooks/subagents docs (`view_file`/`grep_search`/
+  `find_by_name`/`write_to_file`) matched that session — trust a session over the docs, and
+  `test_antigravity_usa_os_nomes_da_sessao_real` guards it. Questions stay in chat. The
+  `kata-advisor` subagent (`antigravity/agents/kata-advisor.md`) has only `read_file`,
+  `mainAgent: false`, and is called through `invoke_subagent`. Pi and Tau have no `kata-advisor`.
 
 Only the orchestration layer differs between frontends; Ruff/pytest/coverage/judge logic always runs
 through the `kata` Python package (`src/kata/`).

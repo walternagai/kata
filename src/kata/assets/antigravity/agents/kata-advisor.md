@@ -2,8 +2,7 @@
 name: kata-advisor
 description: "Estágio 2 (revisão semântica adversarial) do JUDGE do Kata. Use SOMENTE quando a skill kata-judge pedir a revisão de uma tarefa .kata/<task>.yaml já aprovada pelo Estágio 1; não use para revisão de código genérica nem fora do ciclo kata."
 tools:
-  - view_file
-  - grep_search
+  - read_file
 subagent: true
 mainAgent: false
 model: inherit

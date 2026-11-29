@@ -21,8 +21,8 @@ Antes de escrever qualquer linha de código, declarar explicitamente:
 Para esta fase, use:
 
 - **mensagem no chat**: faça as 4 perguntas ao usuário, **uma a uma**. Não jogue todas de uma vez.
-- **`view_file` / `search_directory`**: investigue unknowns sobre código existente (ex: "Como X funciona hoje?").
-- **`create_file` / `edit_file`**: registre as respostas em `.kata/<task>.yaml` e atualize `status: think-complete`.
+- **`read_file` / `run_command` (ex.: `rg`)**: investigue unknowns sobre código existente (ex: "Como X funciona hoje?").
+- **`write_file` / `edit_file`**: registre as respostas em `.kata/<task>.yaml` e atualize `status: think-complete`.
 
 ## Roteiro de Perguntas
 
@@ -69,7 +69,7 @@ Unknowns são coisas que você precisa investigar no código, perguntar ao usuá
 ou testar antes de prosseguir.
 
 **Tipos de unknown:**
-- **Código**: "Como X funciona hoje?" → investigar com `search_directory`/`view_file`
+- **Código**: "Como X funciona hoje?" → investigar com `run_command` (ex.: `rg`)/`read_file`
 - **Decisão**: "Devo usar A ou B?" → perguntar ao usuário
 - **Comportamento**: "O que acontece quando Y?" → testar ou perguntar
 

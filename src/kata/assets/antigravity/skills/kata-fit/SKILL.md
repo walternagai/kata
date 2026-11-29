@@ -25,8 +25,8 @@ Para esta fase, use:
 
 - **`run_command`**: `git diff --stat` e `git diff --name-only` para medir volume do diff.
 - **mensagem no chat** (via `kata-question`): classifique a tarefa com o usuário, uma pergunta por vez.
-- **`search_directory`**: investigue se a tarefa exige pesquisa no código.
-- **`create_file` / `edit_file`**: registre a classificação em `.kata/<task>.yaml`.
+- **`run_command` (ex.: `rg`)**: investigue se a tarefa exige pesquisa no código.
+- **`write_file` / `edit_file`**: registre a classificação em `.kata/<task>.yaml`.
 
 ## Procedimento
 

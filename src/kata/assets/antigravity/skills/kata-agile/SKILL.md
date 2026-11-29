@@ -56,7 +56,7 @@ Exit 1 é instalação **parcial** de skill obrigatória — pare e peça ao usu
 mensagem for só `ℹ️ skill de fase opcional faltando`, a instalação está sadia
 e você está lendo esta skill, então ela existe.
 
-Se a skill de uma fase não carregar com `view_file` (caminho do `SKILL.md` no índice de skills), **não improvise** o
+Se a skill de uma fase não carregar com `read_file` (caminho do `SKILL.md` no índice de skills), **não improvise** o
 conteúdo dela: consulte o orquestrador `kata`, seção "Contrato mínimo de cada
 fase", acrescente o nome a `preflight.skills_missing` e diga no relatório.
 
@@ -81,7 +81,7 @@ ciclo curto — é o ciclo curto funcionando.
 
 ## Fase 1: FIT
 
-Carregue `kata-fit` com `view_file` (caminho do `SKILL.md` no índice de skills) e siga-o. Diferença em relação ao ciclo
+Carregue `kata-fit` com `read_file` (caminho do `SKILL.md` no índice de skills) e siga-o. Diferença em relação ao ciclo
 completo: você faz **uma** pergunta, e ela cobre rota, trivialidade e
 escalonamento.
 
@@ -99,7 +99,7 @@ rigor.
 
 ## Fase 2: THINK
 
-Carregue `kata-think` com `view_file` (caminho do `SKILL.md` no índice de skills) e pergunte **duas** coisas, uma por
+Carregue `kata-think` com `read_file` (caminho do `SKILL.md` no índice de skills) e pergunte **duas** coisas, uma por
 vez:
 
 1. "Qual o problema exato, em uma frase?"
@@ -206,7 +206,7 @@ Duas coisas: o **cálculo das linhas devidas** (era o ARTIFACT) e o relatório.
    0.10.0. Não existe caminho em que a linha AUTH seja devida e você a omita.
 
 2. Se um **defeito foi corrigido** (ou se o INTENT registrou conflito),
-   pergunte qual padrão buscar (``search_directory`` no projeto inteiro) e grave
+   pergunte qual padrão buscar (``run_command` (ex.: `rg`)` no projeto inteiro) e grave
    `twins.pattern`, `twins.result`, `twins.searched: true`, contagens. Sem
    defeito corrigido, grave `twins.defect_fixed: false` — a resposta também é
    evidência de que a pergunta foi feita.
@@ -244,7 +244,7 @@ O ciclo curto **não muda o schema**. Ele grava as mesmas chaves, e por isso:
 
 ## Persistência
 
-Grave o YAML **depois de cada fase** (`create_file`/`edit_file`). É o mesmo arquivo do
+Grave o YAML **depois de cada fase** (`write_file`/`edit_file`). É o mesmo arquivo do
 ciclo completo: uma tarefa pode começar em `kata-agile` e terminar no ciclo completo
 sem perder `base_commit`, `done` nem o que já foi declarado.
 

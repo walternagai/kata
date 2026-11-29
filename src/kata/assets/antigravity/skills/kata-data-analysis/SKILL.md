@@ -33,7 +33,7 @@ Não cobre:
 
 ## Evidência
 
-Antes de agir, abra e inspecione (`view_file` / `search_directory`):
+Antes de agir, abra e inspecione (`read_file` / `run_command` (ex.: `rg`)):
 
 1. **Dados e código de análise**:
    - `*.ipynb`, `*.py` (scripts de análise), `*.sql`
@@ -101,7 +101,7 @@ Fraudes específicas de data-analysis que o JUDGE e o agente devem caçar:
 
 Antes de qualquer ação no domínio **data-analysis**:
 
-1. Abrir o código de análise e os dados relevantes (`view_file`)
+1. Abrir o código de análise e os dados relevantes (`read_file`)
 2. Abrir o dicionário de dados/metadados, se existir
 3. Rodar a verificação de schema/amostra do domínio (`run_command`):
    - `head` do dataframe / `SELECT ... LIMIT 10`
@@ -171,7 +171,7 @@ fit:
   reason: "..."
 ```
 
-Se o domínio não for `coding`, carregue este adapter com `view_file` (caminho do `SKILL.md` no índice de skills) e
+Se o domínio não for `coding`, carregue este adapter com `read_file` (caminho do `SKILL.md` no índice de skills) e
 siga as regras acima.
 
 ## AUTH/PENDING

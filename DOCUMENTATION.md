@@ -393,7 +393,7 @@ conversation:
 | Harness | `kata-advisor` | Read-only | How the JUDGE calls it |
 |---|---|---|---|
 | Codex | `$CODEX_HOME/agents/kata-advisor.toml` (`name`, `description`, `developer_instructions`) | **By instruction only** — Codex has no per-agent read-only sandbox, and it reads files through the shell, so the shell cannot be turned off. The phase compares `git status --porcelain`/`git diff` before and after and discards the review if anything changed | asks Codex to delegate to the custom agent and wait |
-| Antigravity | `~/.gemini/config/agents/kata-advisor.md` (`tools: [view_file, grep_search]`, `subagent: true`, `mainAgent: false`, `model: inherit`) | Allowlist of the two tools the subagent docs name; a misspelled tool name can hang the subagent | `invoke_subagent` |
+| Antigravity | `~/.gemini/config/agents/kata-advisor.md` (`tools: [read_file]`, `subagent: true`, `mainAgent: false`, `model: inherit`) | Allowlist with `read_file` only — the name a real App session showed (the docs cite `view_file`/`grep_search`, which that session lacked, and a missing tool name can hang the subagent). The host has no dedicated search tool, and allowing `run_command` would open the shell, so the advisor reads the files the diff points to | `invoke_subagent` |
 | Pi | — (no subagents in core) | — | — |
 | Tau | — (built-in `subagent` tool, but no documented named-agent files) | — | — |
 
@@ -928,7 +928,7 @@ The JUDGE phase supports two complementary stages:
    capable than whoever wrote the diff: it is a procedure with a fixed output shape.
    - **Executed by**: the host's own reviewer (the `kata-advisor` subagent in OpenCode, with
      `edit: deny` and `shell: deny`; in Claude Code, with only `Read`/`Grep`/`Glob`; in
-     Antigravity, with only `view_file`/`grep_search`; in Codex, read-only by instruction), or the
+     Antigravity, with only `read_file`; in Codex, read-only by instruction), or the
      user through the checklist,
      or not at all — an absent reviewer is recorded as a caveat, never as a pass.
    - **Checklist** (same for a human, a subagent or any other reviewer, each item anchored on

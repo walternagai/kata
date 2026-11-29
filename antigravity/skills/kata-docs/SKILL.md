@@ -29,7 +29,7 @@ Não cobre:
 
 ## Evidência
 
-Antes de agir, abra e inspecione (`view_file` / `search_directory`):
+Antes de agir, abra e inspecione (`read_file` / `run_command` (ex.: `rg`)):
 
 1. **Documentos existentes**: o(s) arquivo(s) a alterar e seus vizinhos
 2. **Fonte da verdade técnica**: código/CLI/docs gerados que o documento descreve
@@ -54,7 +54,7 @@ doc (não o código) e registrar o drift.
 ## Verify by observation
 
 - **Comando citado**: rodar o comando e conferir que a saída bate (`run_command`)
-- **Flag/assinatura**: grep na fonte (`search_directory`)
+- **Flag/assinatura**: grep na fonte (`run_command` (ex.: `rg`))
 - **Contagem**: derivar da implementação (teste que conta; ver test_docs_eval.py)
 - **Build de docs**: `make build-skills` / `make check-skills` quando a doc é fonte de skills
 - **Formatação**: `ruff format --check` para docstring; lint de markdown quando houver
@@ -72,8 +72,8 @@ Não declare "doc atualizada" sem conferir que o comando/flag citado existe.
 
 ## Minimum evidence set (binding)
 
-1. Abrir o documento-alvo e os vizinhos (`view_file`)
-2. Conferir cada comando/flag/número citado na fonte (`search_directory`/`run_command`)
+1. Abrir o documento-alvo e os vizinhos (`read_file`)
+2. Conferir cada comando/flag/número citado na fonte (`run_command` (ex.: `rg`)/`run_command`)
 3. Se a doc é fonte de skills geradas, rodar `make check-skills` (build verde)
 4. Registrar o que foi verificado vs. inferido no relatório
 
@@ -99,7 +99,7 @@ verify:
 
 ## Red lines
 
-- Não citar comando/flag sem abrir a fonte (`view_file`/`search_directory`)
+- Não citar comando/flag sem abrir a fonte (`read_file`/`run_command` (ex.: `rg`))
 - Não deixar drift de contagem/estado (derivar da implementação)
 - Não editar doc de código gerado (opencode/ claude-code/ SKILL.md) à mão —
   editar a fonte em phases/ e rodar `make build-skills`

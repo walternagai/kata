@@ -18,9 +18,9 @@ antes de editar — nunca faça o código concordar com o teste silenciosamente.
 
 ## Ferramentas
 
-- **`view_file`**: abra o código, o teste e a spec/README/docstring.
+- **`read_file`**: abra o código, o teste e a spec/README/docstring.
 - **mensagem no chat** (via `kata-question`): pergunte ao usuário em caso de conflito.
-- **`create_file` / `edit_file`**: registre o intent gate em `.kata/<task>.yaml`.
+- **`write_file` / `edit_file`**: registre o intent gate em `.kata/<task>.yaml`.
 
 ## Procedimento
 

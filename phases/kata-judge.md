@@ -272,8 +272,9 @@ agente herda o da sessão.
 <!--only:antigravity-->
 Use a ferramenta `invoke_subagent` com o subagente `kata-advisor` (em
 `~/.gemini/config/agents/kata-advisor.md`, instalado por
-`kata --install antigravity`). Ele só tem `view_file` e `grep_search` e herda
-o modelo da sessão (`model: inherit`). O Antigravity aceita só níveis de modelo
+`kata --install antigravity`). Ele só tem `read_file` — o host não tem busca
+dedicada, e liberar `run_command` abriria o shell —, então lê os arquivos que o
+diff aponta, e herda o modelo da sessão (`model: inherit`). O Antigravity aceita só níveis de modelo
 (`flash`, `pro`) no subagente: um `advisor.model` fora disso não se aplica —
 registre em `caveats` que ele foi ignorado.
 

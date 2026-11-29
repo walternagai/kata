@@ -29,8 +29,8 @@ Para esta skill, use:
 
 - **mensagem no chat**: faça uma pergunta por vez; aguarde a resposta antes de enviar outra.
 - **`run_command`**: `git diff`, `grep`, `pytest` etc., para coletar evidências antes de perguntar.
-- **`view_file` / `search_directory`**: investigue o código para embasar a pergunta.
-- **`create_file` / `edit_file`**: registre a resposta ou os achados em `.kata/<task>.yaml`.
+- **`read_file` / `run_command` (ex.: `rg`)**: investigue o código para embasar a pergunta.
+- **`write_file` / `edit_file`**: registre a resposta ou os achados em `.kata/<task>.yaml`.
 
 ## Rota `question` no FIT
 
@@ -46,10 +46,10 @@ A rota `question` é escolhida quando o usuário quer entender algo antes de dec
 ### Procedimento da rota `question`
 
 1. **Entenda a pergunta** — reformule para o usuário confirmar.
-2. **Colete evidências** — use `run_command`, `view_file` e `search_directory` para obter dados.
+2. **Colete evidências** — use `run_command`, `read_file` e `run_command` (ex.: `rg`) para obter dados.
 3. **Não altere código** — a menos que o usuário autorize explicitamente.
 4. **Entregue achados** — organize em: contexto, evidências, recomendação.
-5. **Registre** em `.kata/<task>.yaml` (via `create_file`/`edit_file`) e finalize o ciclo.
+5. **Registre** em `.kata/<task>.yaml` (via `write_file`/`edit_file`) e finalize o ciclo.
 
 > A rota `question` NÃO tem seção própria no schema: o audit, o relatório e o
 > judge não leem `question:` no YAML (K-19). Registre os achados nas chaves
@@ -77,7 +77,7 @@ think:
 - **Contexto primeiro** — mostre ao usuário o que você já sabe antes de perguntar.
 - **Proponha, não interrogue** — ofereça uma resposta padrão; pergunte se confirma.
 - **Seja específico** — perguntas vagas geram respostas vagas.
-- **Não use pergunta para substituir investigação** — primeiro pesquise com `run_command`/`view_file`/`search_directory`, depois pergunte.
+- **Não use pergunta para substituir investigação** — primeiro pesquise com `run_command`/`read_file`/`run_command` (ex.: `rg`), depois pergunte.
 
 ### Exemplos
 

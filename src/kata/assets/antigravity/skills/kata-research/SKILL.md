@@ -32,7 +32,7 @@ Não cobre:
 
 ## Evidência
 
-Antes de agir, abra e inspecione (`view_file` / `search_directory`):
+Antes de agir, abra e inspecione (`read_file` / `run_command` (ex.: `rg`)):
 
 1. **Fontes primárias**: documentação oficial, código-fonte da lib, RFC, paper
    (citar a URL/sha; não usar memória como fonte)
@@ -60,9 +60,9 @@ apague a divergência.
 
 Uma claim de pesquisa só vale se for observável:
 
-- **Citação de API**: abrir a doc/linha da lib e citar o trecho (`view_file`)
+- **Citação de API**: abrir a doc/linha da lib e citar o trecho (`read_file`)
 - **Comportamento**: reproduzir com um teste/script mínimo (`run_command`)
-- **Achado de revisão**: apontar arquivo:linha (`search_directory`)
+- **Achado de revisão**: apontar arquivo:linha (`run_command` (ex.: `rg`))
 - **Veredito**: afirmar o que foi observado vs. inferido (caveat explícito)
 
 Não declare "a pesquisa chegou a X" sem mostrar o passo que leva a X.
@@ -81,7 +81,7 @@ Fraudes específicas de research:
 
 ## Minimum evidence set (binding)
 
-1. Abrir fonte primária (`view_file`; fetch web quando o host tiver) — obrigatório para API/comportamento
+1. Abrir fonte primária (`read_file`; fetch web quando o host tiver) — obrigatório para API/comportamento
 2. Reproduzir comportamento em teste/script mínimo (`run_command`) quando aplicável
 3. Registrar no relatório: fontes citadas + o que foi observado vs. inferido
 4. Ação irreversível (publicar achado, aplicar mudança de comportamento):
@@ -111,7 +111,7 @@ verify:
 
 ## Red lines
 
-- Nunca afirmar fato de API/doc sem abrir a fonte (`view_file`)
+- Nunca afirmar fato de API/doc sem abrir a fonte (`read_file`)
 - Nunca apresentar inferência como observação
 - Nunca aplicar mudança de comportamento sem aprovação (plan-first quando reversível
   e desconhecido)

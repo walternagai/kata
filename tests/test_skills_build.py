@@ -570,9 +570,13 @@ class TestAdvisorDoCodexEDoAntigravity:
         texto = (REPO / "antigravity/agents/kata-advisor.md").read_text(encoding="utf-8")
         return yaml.safe_load(texto.split("---\n")[1])
 
-    def test_antigravity_so_ferramentas_documentadas_de_leitura(self) -> None:
-        """Nome de ferramenta errado pode travar o subagente; só os da documentação."""
-        assert set(self._antigravity()["tools"]) <= {"view_file", "grep_search"}
+    def test_antigravity_so_le_arquivos(self) -> None:
+        """Nome de ferramenta inexistente pode travar o subagente.
+
+        `read_file` é o nome que uma sessão real do App mostrou; a documentação
+        cita `view_file`/`grep_search`, que a sessão não tinha.
+        """
+        assert self._antigravity()["tools"] == ["read_file"]
 
     def test_antigravity_e_so_subagente_e_herda_o_modelo(self) -> None:
         fm = self._antigravity()
@@ -587,3 +591,28 @@ class TestAdvisorDoCodexEDoAntigravity:
         delimitador = "'" * 3
         with pytest.raises(ValueError, match="delimitador"):
             bs._advisor_toml('name = "x"\n', f"texto {delimitador} quebrado\n", "agents/x.md")
+
+
+def test_antigravity_usa_os_nomes_da_sessao_real() -> None:
+    """As skills do Antigravity nomeiam as ferramentas que o agente do App tem.
+
+    Uma sessão real (2026-11-29) mostrou `read_file`, `write_file`,
+    `edit_file`, `run_command` e `invoke_subagent`, sem ferramenta de busca,
+    glob ou listagem. Até a 0.16.0 as fases usavam nomes do SDK
+    (`search_directory`, `find_file`, `create_file`), e a documentação do App
+    cita outros (`view_file`, `grep_search`, `find_by_name`, `write_to_file`,
+    `replace_file_content`) — nenhum deles existia na sessão.
+    """
+    ausentes = re.compile(
+        r"`(search_directory|find_file|create_file|start_subagent|view_file|grep_search"
+        r"|find_by_name|write_to_file|replace_file_content|list_dir)`"
+    )
+    for skill in (REPO / "antigravity").rglob("*.md"):
+        achado = ausentes.search(skill.read_text(encoding="utf-8"))
+        assert achado is None, f"{skill.relative_to(REPO)} cita {achado.group(0)}"
+    papeis = FRONTENDS["antigravity"]["roles"]
+    assert papeis["READ"] == "`read_file`"
+    assert papeis["WRITE"] == "`write_file`"
+    assert papeis["EDIT"] == "`edit_file`"
+    assert papeis["SEARCH"].startswith("`run_command`")
+    assert papeis["LIST_FILES"].startswith("`run_command`")

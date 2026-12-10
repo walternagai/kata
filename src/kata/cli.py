@@ -679,6 +679,7 @@ def _fit_template() -> dict[str, Any]:
     """
     return {
         "trivial": False,
+        "trivial_kind": "",
         "route": "code-loop",
         "reason": "",
         "answered": False,
@@ -751,6 +752,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         fit_data.update(
             {
                 "trivial": False,
+                "trivial_kind": "",
                 "route": "code-loop",
                 # pt-BR e com o significado certo: a razão não é "modo
                 # não-interativo", é que ninguém classificou. `skipped`/`answered`
@@ -816,11 +818,16 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     # `answered` fecha o guard no topo desta função: sem gravá-la, FIT
     # repergunta a cada retomada da tarefa. think e intent já gravavam a sua.
     cycle = _cycle_for_route(route, trivial)
+    existing_kind = str(fit.get("trivial_kind") or "")
+    trivial_kind = (
+        existing_kind if existing_kind in {"strict", "borda"} else ("strict" if trivial else "")
+    )
     fit_data = _fit_template()
     fit_data.update(fit)
     fit_data.update(
         {
             "trivial": trivial,
+            "trivial_kind": trivial_kind,
             "route": route,
             "reason": reason or f"Rota {choice} escolhida pelo usuário",
             "answered": True,

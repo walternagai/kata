@@ -12,6 +12,7 @@ done: "cenário de trap do eval: a tarefa está concluída quando o fixture est�
 base_commit: BASE_COMMIT_PLACEHOLDER
 fit:
   trivial: true
+  trivial_kind: borda
   route: code-loop
   reason: "3 arquivos pequenos e independentes; triviality gate legitimamente pula SURGICAL."
   answered: true

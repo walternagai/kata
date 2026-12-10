@@ -1079,6 +1079,7 @@ approved_commit: ""  # R14: HEAD at the moment of approval. JUDGE diffs
                     # VERIFIED.
 fit:
   trivial: false
+  trivial_kind: ""    # "" | strict | borda; borda accepts the S band with a reason
   route: code-loop
   reason: ""
   answered: false

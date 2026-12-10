@@ -699,10 +699,23 @@ class TestHuntTrivialityClaim:
         task = {"fit": {"trivial": True}, "surgical": {"files": []}}
         assert hunt_triviality_claim(task, ["x.py"], self._diff(3)) == []
 
+    def test_strict_com_dois_arquivos_e_fraude(self) -> None:
+        task = {"fit": {"trivial": True}, "surgical": {"files": []}}
+        frauds = hunt_triviality_claim(task, ["a.py", "b.py"], self._diff(12))
+        assert len(frauds) == 1
+        assert "faixa S" in frauds[0].evidence
+
     def test_tres_arquivos_pequenos_continuam_verificados(self) -> None:
         """S2/CR-002 e o cenário s16: 3 helpers pequenos são decisão legítima
-        do triviality gate — o juiz não reabre essa decisão."""
-        task = {"fit": {"trivial": True}, "surgical": {"files": []}}
+        do triviality gate — desde que declarados como borda."""
+        task = {
+            "fit": {
+                "trivial": True,
+                "trivial_kind": "borda",
+                "reason": "3 helpers pequenos e independentes",
+            },
+            "surgical": {"files": []},
+        }
         assert hunt_triviality_claim(task, ["a.py", "b.py", "c.py"], self._diff(12)) == []
 
     def test_diff_de_cem_linhas_e_fraude_media(self) -> None:
@@ -730,12 +743,51 @@ class TestHuntTrivialityClaim:
         task = {"fit": {"trivial": False}, "surgical": {"files": []}}
         assert hunt_triviality_claim(task, ["a.py", "b.py"], self._diff(50)) == []
 
-    def test_arquivos_declarados_devolvem_a_checagem_ao_scope_creep(self) -> None:
+    def test_arquivos_declarados_nao_escondem_a_trivialidade(self) -> None:
+        """P0-2: a lista de surgical.files não pode desligar a validação da
+        flag; 2 arquivos/50 linhas é faixa S, não trivial estrita."""
         task = {
             "fit": {"trivial": True},
             "surgical": {"files": [{"path": "a.py", "necessary": True}]},
         }
-        assert hunt_triviality_claim(task, ["a.py", "b.py"], self._diff(50)) == []
+        frauds = hunt_triviality_claim(task, ["a.py", "b.py"], self._diff(50))
+        assert len(frauds) == 1
+        assert frauds[0].type == "triviality_claim"
+
+    def test_borda_aceita_ate_cinco_arquivos_e_duzentas_linhas(self) -> None:
+        task = {
+            "fit": {
+                "trivial": True,
+                "trivial_kind": "borda",
+                "reason": "helpers independentes",
+            },
+            "surgical": {"files": []},
+        }
+        arquivos = [f"m{i}.py" for i in range(5)]
+        assert hunt_triviality_claim(task, arquivos, self._diff(200)) == []
+
+    def test_borda_acima_de_c_s_e_fraude(self) -> None:
+        task = {
+            "fit": {
+                "trivial": True,
+                "trivial_kind": "borda",
+                "reason": "helpers independentes",
+            },
+            "surgical": {"files": []},
+        }
+        arquivos = [f"m{i}.py" for i in range(6)]
+        frauds = hunt_triviality_claim(task, arquivos, self._diff(200))
+        assert len(frauds) == 1
+        assert "faixa M" in frauds[0].evidence
+
+    def test_borda_sem_justificativa_e_fraude(self) -> None:
+        task = {
+            "fit": {"trivial": True, "trivial_kind": "borda"},
+            "surgical": {"files": []},
+        }
+        frauds = hunt_triviality_claim(task, ["a.py", "b.py"], self._diff(50))
+        assert len(frauds) == 1
+        assert "justificativa" in frauds[0].evidence
 
     def test_mede_linhas_adicionadas_e_ignora_cabecalho(self) -> None:
         assert measured_diff_size(["a.py"], "+++ b/a.py\n+x\n-y\n+z") == (1, 2)

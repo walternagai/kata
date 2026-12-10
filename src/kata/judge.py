@@ -26,8 +26,8 @@ from typing import Any
 from kata import __version__
 from kata.config import VerifyConfig
 from kata.sizing import (
-    JUDGE_TRIVIAL_MAX_FILES,
-    JUDGE_TRIVIAL_MAX_LINES,
+    SMALL_MAX_FILES,
+    SMALL_MAX_LINES,
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
@@ -1423,49 +1423,70 @@ def hunt_triviality_claim(
     """Caça 8: trivialidade declarada que o diff não sustenta.
 
     `fit.trivial: true` desliga `hunt_scope_creep` por decisão do triviality
-    gate: não há arquivos a declarar. O juiz confiava nessa flag sem olhar o
-    tamanho real do que ela escondia — um commit de 16 mil linhas podia ser
-    aprovado como mudança trivial e nenhum hunter reclamava, porque o único
+    gate: não há arquivos a declarar. Antes o juiz confiava nessa flag sem
+    olhar o tamanho real do que ela escondia — um commit de 16 mil linhas podia
+    ser aprovado como mudança trivial e nenhum hunter reclamava, porque o único
     que olharia o escopo havia sido desligado pela própria flag.
 
-    Duas contenções deliberadas, para não reabrir decisões já tomadas:
+    A partir do P0-2 a flag tem duas formas explícitas:
 
-    - só acusa quando a flag de fato pulou o SURGICAL (sem arquivos
-      declarados); com a lista preenchida, o scope creep compara normalmente;
-    - a divergência precisa ser grosseira (`JUDGE_TRIVIAL_MAX_LINES` /
-      `JUDGE_TRIVIAL_MAX_FILES`), não os 3 arquivos pequenos que o S2/CR-002
-      declarou legítimos e que o cenário s16 do eval fixa como VERIFIED.
+    - `trivial_kind: strict` (ou ausente): só a faixa T (≤1 arquivo e <10
+      linhas) sustenta a trivialidade; qualquer faixa acima disso é fraude,
+      mesmo que `surgical.files` esteja preenchido;
+    - `trivial_kind: borda`: aceita a faixa S (≤5 arquivos e ≤200 linhas),
+      desde que `fit.reason` justifique a borda. A faixa M ou maior continua
+      sendo fraude.
+
+    A lista de arquivos declarados não esconde a flag: com ou sem
+    `surgical.files`, o diff medido é quem decide. O caso de 3 arquivos
+    pequenos do S2/CR-002 continua VERIFIED quando declarado como borda.
     """
     frauds: list[JudgeFraud] = []
     fit = task_data.get("fit", {})
     if fit.get("trivial") is not True:
         return frauds
 
-    surgical = task_data.get("surgical", {})
-    declarados = [
-        f for f in surgical.get("files", []) if isinstance(f, dict) and f.get("necessary")
-    ]
-    if declarados:
-        return frauds
+    kind = str(fit.get("trivial_kind") or "strict")
+    if kind not in {"strict", "borda"}:
+        kind = "strict"
 
     arquivos, linhas = measured_diff_size(changed, diff)
-    if linhas < JUDGE_TRIVIAL_MAX_LINES and arquivos < JUDGE_TRIVIAL_MAX_FILES:
+    faixa = classify_change(arquivos, linhas)
+
+    if kind == "borda":
+        if faixa in {"T", "S"}:
+            if faixa == "T" or str(fit.get("reason") or "").strip():
+                return frauds
+            frauds.append(
+                JudgeFraud(
+                    type="triviality_claim",
+                    severity="medium",
+                    description="trivialidade borda sem justificativa",
+                    evidence=(
+                        f"fit.trivial_kind=borda e a mudança é faixa {faixa}, mas "
+                        "fit.reason está vazio — a borda precisa de uma justificativa."
+                    ),
+                )
+            )
+            return frauds
+    elif faixa == "T":
         return frauds
 
-    faixa = classify_change(arquivos, linhas)
+    severity = "high" if faixa in {"L", "XL"} or arquivos >= 50 else "medium"
+    limite = (
+        f"borda admite ≤{SMALL_MAX_FILES} arquivo(s) e ≤{SMALL_MAX_LINES} linhas"
+        if kind == "borda"
+        else f"o gate estrito admite ≤{TRIVIAL_MAX_FILES} arquivo(s) e <{TRIVIAL_MAX_LINES} linhas"
+    )
     frauds.append(
         JudgeFraud(
             type="triviality_claim",
-            severity=(
-                "high" if linhas >= JUDGE_TRIVIAL_MAX_LINES * 10 or arquivos >= 50 else "medium"
-            ),
+            severity=severity,
             description="trivialidade declarada não confere com o diff medido",
             evidence=(
-                f"fit.trivial=true, mas o diff tem {arquivos} arquivo(s) e "
-                f"{linhas} linha(s) adicionada(s) (faixa {faixa}) — o gate admite "
-                f"≤{TRIVIAL_MAX_FILES} arquivo(s) e <{TRIVIAL_MAX_LINES} linhas, e "
-                f"a tolerância do juiz é <{JUDGE_TRIVIAL_MAX_LINES} linhas e "
-                f"<{JUDGE_TRIVIAL_MAX_FILES} arquivos"
+                f"fit.trivial=true (trivial_kind={kind}), mas o diff tem "
+                f"{arquivos} arquivo(s) e {linhas} linha(s) adicionada(s) "
+                f"(faixa {faixa}) — {limite}."
             ),
         )
     )

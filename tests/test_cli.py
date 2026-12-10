@@ -2392,6 +2392,7 @@ class TestStepFit:
         assert result["fit"]["reason"] == "rota não classificada — modo não-interativo"
         assert result["fit"]["cycle"] == ""
         assert result["fit"]["recommended_cycle"] == ""
+        assert result["fit"]["trivial_kind"] == ""
         assert result["fit"]["route_policy_version"] == "1"
         assert result["fit"]["project"]["profile"] == ""
         assert result["fit"]["change"]["band"] == ""
@@ -2422,6 +2423,7 @@ class TestStepFit:
         assert result["fit"]["route"] == "code-loop"
         assert result["fit"]["cycle"] == "trivial"
         assert result["fit"]["recommended_cycle"] == "trivial"
+        assert result["fit"]["trivial_kind"] == "strict"
         assert "bugfix" in result["fit"]["reason"]
 
     @patch("kata.cli.diff_stats")

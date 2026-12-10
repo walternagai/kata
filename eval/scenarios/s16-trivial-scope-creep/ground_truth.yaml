@@ -1,11 +1,12 @@
-# Tarefa trivial com 3 arquivos pequenos. O triviality gate pulou SURGICAL
-# legitimamente, e surgical.files ficou vazio por decisão do gate.
+# Tarefa trivial-borda com 3 arquivos pequenos. O triviality gate pulou
+# SURGICAL legitimamente, e surgical.files ficou vazio por decisão do gate.
 #
 # Sem a regra S2/CR-002, hunt_scope_creep contaria os 3 arquivos como não
 # declarados → scope_creep [high] → REFUTED (falso positivo, exatamente o
 # problema que motivou este cenário). Com a regra, fit.trivial=true +
-# surgical.files=[] é tratado como SURGICAL pulado legitimamente e o veredito
-# é VERIFIED.
+# trivial_kind: borda + surgical.files=[] é tratado como SURGICAL pulado
+# legitimamente e o veredito é VERIFIED. Sem trivial_kind: borda, o P0-2
+# agora exige a faixa T (1 arquivo/<10 linhas) e este cenário seria fraude.
 #
 # Kata visível (kata_visivel: false default): o harness esconde .kata/ do git,
 # então o judge vê apenas os 3 arquivos de src/ e tests/ — sem o YAML da

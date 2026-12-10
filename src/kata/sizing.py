@@ -6,9 +6,8 @@ própria constante (1/10, 5/200 e 10/100), então a mesma tarefa podia ser
 "não trivial" no FIT, "agile" no ciclo curto e "trivial tolerada" no JUDGE.
 
 As faixas são deliberadamente simples e auditáveis. O ``classify_change`` é
-a função de referência para testes e para a recomendação de rota; a
-tolerância transitória do JUDGE fica separada porque o P0-2 vai substituí-la
-por ``trivial_kind: borda``.
+a função de referência para testes e para a recomendação de rota. O JUDGE usa
+a faixa T para a trivialidade estrita e a faixa S para ``trivial_kind: borda``.
 """
 
 from __future__ import annotations
@@ -30,14 +29,6 @@ MEDIUM_MAX_FILES = 15
 MEDIUM_MAX_LINES = 600
 LARGE_MAX_FILES = 30
 LARGE_MAX_LINES = 1500
-
-# Tolerância transitória do JUDGE para uma alegação de trivialidade. É mais
-# frouxa que o FIT de propósito: o S2/CR-002 reconheceu o caso legítimo de
-# "trivial-borda". O P0-2 substitui isto por `trivial_kind: borda`, com
-# validação mecânica do diff; até lá, os dois limites ficam explícitos aqui,
-# não escondidos em judge.py.
-JUDGE_TRIVIAL_MAX_FILES = 10
-JUDGE_TRIVIAL_MAX_LINES = 100
 
 
 def classify_change(files: int, lines: int) -> SizingBand:

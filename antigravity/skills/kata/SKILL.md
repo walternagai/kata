@@ -162,6 +162,7 @@ approved_commit: ""   # R14: HEAD no momento da aprovação. O JUDGE diffa
                         # commit): teto igual ao piso é janela de diff vazia.
 fit:
   trivial: false
+  trivial_kind: ""     # "" | strict | borda; borda aceita a faixa S com justificativa
   route: code-loop     # code-loop | plan-first | question | research | inference
   reason: ""
   answered: false      # grave true ao concluir o FIT, senão ele repergunta

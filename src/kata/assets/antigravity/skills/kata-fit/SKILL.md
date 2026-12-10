@@ -54,6 +54,13 @@ Esses limites são a faixa **C-T** de `kata.sizing`; a faixa **C-S** começa
 em 2 arquivos ou 10 linhas e é a fronteira do `kata-agile` (até 5
 arquivos/200 linhas).
 
+Se você tratar uma mudança de 2–5 arquivos/até 200 linhas como
+**trivial-borda** (por exemplo, recriar um ambiente ou ajustar vários
+placeholders sem mudar comportamento), registre explicitamente
+`fit.trivial: true`, `fit.trivial_kind: borda` e um `fit.reason` que
+justifique a decisão. Sem `trivial_kind: borda`, o JUDGE só aceita a faixa
+C-T (1 arquivo/<10 linhas), mesmo que `surgical.files` esteja preenchido.
+
 Se trivial:
 > Faça a mudança, confirme com a verificação óbvia
 > (re-leia o span alterado, ou rode o comando/lint que a mudança afeta),

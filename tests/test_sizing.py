@@ -11,8 +11,6 @@ import pytest
 
 from kata.fit import is_trivial
 from kata.sizing import (
-    JUDGE_TRIVIAL_MAX_FILES,
-    JUDGE_TRIVIAL_MAX_LINES,
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
@@ -48,8 +46,7 @@ def test_is_trivial_uses_the_shared_trivial_band() -> None:
     assert TRIVIAL_MAX_FILES == 1
 
 
-def test_judge_tolerance_is_explicit_and_separate_from_the_trivial_gate() -> None:
-    """A tolerância do JUDGE é transitória e maior que o FIT; o P0-2 a troca
-    por `trivial_kind: borda`. Até lá, ela fica declarada, não escondida."""
-    assert JUDGE_TRIVIAL_MAX_FILES >= TRIVIAL_MAX_FILES
-    assert JUDGE_TRIVIAL_MAX_LINES >= TRIVIAL_MAX_LINES
+def test_borda_stops_at_the_small_band_not_at_the_medium_band() -> None:
+    """A borda aceita C-S; C-M já é fraude, como o JUDGE verifica."""
+    assert classify_change(5, 200) == "S"
+    assert classify_change(6, 200) == "M"

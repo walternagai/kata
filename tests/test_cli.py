@@ -1258,6 +1258,36 @@ class TestAuditTask:
         assert any(a["status"] == "degraded" for a in fit)
         assert any("abaixo da recomendação" in a["risco"] for a in fit)
 
+    def test_audit_detects_overdimensioning(self) -> None:
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "mudança pequena",
+                "cycle": "full",
+                "recommended_cycle": "agile",
+                "change": {"band": "S"},
+            },
+            "verify": {"success_criteria_met": True},
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert any(a["status"] == "degraded" for a in fit)
+        assert any("sobredimensionamento" in a["risco"] for a in fit)
+        assert any("critério satisfeito" in a["risco"] for a in fit)
+
+    def test_audit_legacy_without_recommendation_is_not_flagged(self) -> None:
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "tarefa antiga",
+                "cycle": "full",
+                "change": {"band": "T"},
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert all(a["status"] != "degraded" for a in fit)
+
     def test_simplify_e_surgical_skipped_sao_graduados(self) -> None:
         """R9-2: SIMPLIFY e SURGICAL preenchidos com default headless têm de
         aparecer no audit como skipped — antes, o audit nem os graduava e o

@@ -910,7 +910,9 @@ The audit mode (`kata --audit [--task TASK]`) grades each phase of a task as:
   corresponding evidence, or TWINS declares a defect without a search;
 - **degraded**: `preflight.skills_missing` is not empty — one or more phases
   ran without their own skill loaded, so whatever the other grades read was
-  written without those instructions.
+  written without those instructions — or the recorded route is below/above
+  the measured band/recommendation (missed escalation, structural risk on a
+  short cycle, or over-dimensioning when the result already passed).
 
 An `approved` task whose `done` is empty or whose `success_criteria_met` is not
 true is graded as a faked VERIFY, even if lint/tests/coverage passed: the

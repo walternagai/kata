@@ -256,8 +256,21 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
             "exige ciclo completo e AUTH/JUDGE quando aplicável"
         )
     recomendado = str(fit.get("recommended_cycle") or "")
-    if recomendado in {"full", "plan-first"} and cycle in {"trivial", "agile"}:
-        riscos.append(f"rota {cycle} abaixo da recomendação {recomendado}")
+    if recomendado and cycle:
+        resultado = bloco("verify").get("success_criteria_met")
+        sufixo = " (critério satisfeito)" if resultado is True else ""
+        if (recomendado in {"full", "plan-first"} and cycle in {"trivial", "agile"}) or (
+            recomendado == "agile" and cycle == "trivial"
+        ):
+            riscos.append(
+                f"subdimensionamento: rota {cycle} abaixo da recomendação {recomendado}{sufixo}"
+            )
+        if (recomendado == "trivial" and cycle in {"agile", "full"}) or (
+            recomendado == "agile" and cycle == "full"
+        ):
+            riscos.append(
+                f"sobredimensionamento: rota {cycle} acima da recomendação {recomendado}{sufixo}"
+            )
     if riscos:
         risco = "; ".join(riscos)
         for achado in achados:

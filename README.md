@@ -103,7 +103,8 @@ FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → TWIN CHECK →
 ```
 
 Modos adicionais do CLI: `--audit` (gradua as fases da tarefa como
-followed / skipped / faked / degraded) e `--check-only` (só verificação, para CI).
+followed / skipped / faked / degraded e sinaliza sub/sobredimensionamento da
+rota) e `--check-only` (só verificação, para CI).
 
 Para tarefa pequena ou média há o **ciclo curto** `kata-agile` (skill opcional),
 com cinco fases e quatro interações:

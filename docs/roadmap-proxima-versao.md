@@ -799,6 +799,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   um com rota recomendada, sinal de aceitação e critério de pronto; revisão
   cruzada com a tabela 4.4; links para `kata-agile` e `--plan`.
 - **Depende de:** P0-1 e P1-2.
+- **Estado:** implementado no commit `18fdc58`; exemplos em README e
+  DOCUMENTATION, verificação `targeted` e `--audit` limpo.
 
 #### P2-5 — Publicar o experimento de calibração
 
@@ -854,10 +856,10 @@ as demais permanecem em `think-complete`.
 | P2-1 | `.kata/p2-1-profile-sizing.yaml` | `approved` | commit `5bef149`, gate verde, audit limpo |
 | P2-2 | `.kata/p2-2-audit-rota.yaml` | `approved` | commit `1bb5903`, gate verde; audit flagged over-dimensioning |
 | P2-3 | `.kata/p2-3-shadow-replay.yaml` | `approved` | commit `ed8f2a5`; relatório gerado; audit flagged over-dimensioning |
-| P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `think-complete` | aguardando implementação |
+| P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `approved` | commit `18fdc58`, verificação targeted, audit limpo |
 | P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `think-complete` | aguardando implementação |
 
-Próximo passo sugerido: P2-4 (documentação por faixa).
+Próximo passo sugerido: P2-5 (relatório de calibração).
 
 ---
 

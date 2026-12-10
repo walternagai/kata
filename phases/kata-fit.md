@@ -79,6 +79,12 @@ Se trivial:
 
 ### 2. Fit gate — Classificar a rota
 
+O FIT calcula `recommended_cycle` e `recommended_reason` a partir de
+contexto, faixa da mudança, risco e capacidade de verificação, mas **não
+troca a skill sozinho**: o usuário escolhe a rota, e `cycle` registra a
+escolha efetiva. Divergência entre recomendação e escolha fica no YAML para
+o `--audit` comparar.
+
 <!--ifnot:closed_choice_ask-->
 Pergunte ao usuário (ou classifique baseado no contexto):
 <!--/ifnot-->

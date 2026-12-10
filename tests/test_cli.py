@@ -1139,6 +1139,21 @@ class TestAuditTask:
         fit = [a for a in achados if a["fase"] == "fit"]
         assert all(a["status"] != "degraded" for a in fit)
 
+    def test_audit_detects_route_below_recommendation(self) -> None:
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "mudança média",
+                "cycle": "agile",
+                "recommended_cycle": "full",
+                "recommended_reason": "mudança M exige ciclo completo",
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert any(a["status"] == "degraded" for a in fit)
+        assert any("abaixo da recomendação" in a["risco"] for a in fit)
+
     def test_simplify_e_surgical_skipped_sao_graduados(self) -> None:
         """R9-2: SIMPLIFY e SURGICAL preenchidos com default headless têm de
         aparecer no audit como skipped — antes, o audit nem os graduava e o
@@ -2503,6 +2518,58 @@ class TestFitFieldsValidation:
         assert cli._validate_fit_fields(data) == []
 
 
+class TestRecommendCycle:
+    """P1-3: recomendação é dado, não auto-seleção."""
+
+    @pytest.mark.parametrize(
+        ("band", "profile", "verification", "expected"),
+        [
+            ("T", "M", "full", "trivial"),
+            ("S", "M", "full", "agile"),
+            ("M", "M", "full", "full"),
+            ("L", "M", "full", "full"),
+            ("L", "L", "full", "plan-first"),
+            ("XL", "M", "full", "plan-first"),
+            ("S", "XL", "full", "agile"),
+            ("T", "XL", "full", "agile"),
+            ("S", "M", "none", "plan-first"),
+        ],
+    )
+    def test_recommends_by_band_context_and_verification(
+        self, band: str, profile: str, verification: str, expected: str
+    ) -> None:
+        ciclo, motivo = cli._recommend_cycle(
+            {"profile": profile, "verification": verification},
+            {"band": band},
+            [],
+            True,
+            "coding",
+        )
+        assert ciclo == expected
+        assert motivo
+
+    def test_risk_forces_full_even_for_a_trivial_diff(self) -> None:
+        ciclo, motivo = cli._recommend_cycle(
+            {"profile": "S", "verification": "full"},
+            {"band": "T"},
+            ["auth"],
+            True,
+            "coding",
+        )
+        assert ciclo == "full"
+        assert "risco estrutural" in motivo
+
+    def test_refused_triviality_recommends_agile(self) -> None:
+        ciclo, _ = cli._recommend_cycle(
+            {"profile": "M", "verification": "full"},
+            {"band": "T"},
+            [],
+            False,
+            "coding",
+        )
+        assert ciclo == "agile"
+
+
 class TestStepFit:
     """Testa _step_fit em modos interativo e não-interativo."""
 
@@ -2581,6 +2648,8 @@ class TestStepFit:
         assert result["fit"]["change"]["band"] == "T"
         assert result["fit"]["task_profile"]["criticality"] == "high"
         assert result["fit"]["quality_bar"] == "gate+judge"
+        assert result["fit"]["recommended_cycle"] == "full"
+        assert "risco estrutural" in result["fit"]["recommended_reason"]
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")
@@ -2594,7 +2663,8 @@ class TestStepFit:
         assert result["fit"]["trivial"] is True
         assert result["fit"]["route"] == "plan-first"
         assert result["fit"]["cycle"] == "plan-first"
-        assert result["fit"]["recommended_cycle"] == "plan-first"
+        assert result["fit"]["recommended_cycle"] == "trivial"
+        assert result["fit"]["recommended_reason"]
         assert result["fit"]["acceptance_signal"] == "none"
         assert result["fit"]["verification_depth"] == "none"
         assert result["fit"]["phase_set"] == ["fit", "think"]

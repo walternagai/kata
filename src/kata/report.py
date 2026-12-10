@@ -255,6 +255,9 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
             f"risco estrutural ({', '.join(sorted(set(flags)))}) roteado como {cycle}; "
             "exige ciclo completo e AUTH/JUDGE quando aplicável"
         )
+    recomendado = str(fit.get("recommended_cycle") or "")
+    if recomendado in {"full", "plan-first"} and cycle in {"trivial", "agile"}:
+        riscos.append(f"rota {cycle} abaixo da recomendação {recomendado}")
     if riscos:
         risco = "; ".join(riscos)
         for achado in achados:

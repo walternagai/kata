@@ -861,6 +861,11 @@ the decision. Bugfix, feature and refactor use `gate`; docs use
 `observational`; infra/auth/schema use `gate+judge`; review uses `manual`.
 Values outside the enum are rejected with a named error.
 
+FIT **recommends** a cycle (`recommended_cycle` + `recommended_reason`) but
+never switches the skill on its own: the user chooses, and `cycle` records
+the actual choice. `--audit` reports when the chosen route is below the
+recommendation.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which
@@ -1131,6 +1136,7 @@ fit:
   phase_set: []        # phases/artifacts actually used
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # FIT recommendation; cycle records the chosen one
+  recommended_reason: ""  # why the recommendation was made
   route_policy_version: "1"  # version of the sizing policy behind the decision
 think:
   problem: ""

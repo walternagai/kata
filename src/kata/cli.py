@@ -807,6 +807,7 @@ def _fit_template() -> dict[str, Any]:
         "phase_set": [],
         "cycle": "",
         "recommended_cycle": "",
+        "recommended_reason": "",
         "route_policy_version": "1",
     }
 
@@ -818,6 +819,57 @@ def _merge_project_context(fit_data: dict[str, Any], project: dict[str, Any]) ->
         atual = {}
     atual.update(project)
     fit_data["project"] = atual
+
+
+def _recommend_cycle(
+    projeto: dict[str, Any],
+    change: dict[str, Any],
+    risk_flags: list[str],
+    trivial: bool,
+    domain: str,
+) -> tuple[str, str]:
+    """Recomenda um ciclo a partir de contexto, mudança e risco.
+
+    A recomendação é dado, não ação: o usuário escolhe `cycle`; a divergência
+    fica registrada em `recommended_cycle`/`cycle`. O audit denuncia a rota
+    abaixo da recomendação.
+    """
+    band = str(change.get("band") or "")
+    profile = str(projeto.get("profile") or "")
+    verification = str(projeto.get("verification") or "")
+
+    if set(risk_flags) & HIGH_RISK_FLAGS:
+        return (
+            "full",
+            f"risco estrutural ({', '.join(sorted(set(risk_flags) & HIGH_RISK_FLAGS))}) "
+            "força o ciclo completo",
+        )
+    if verification in {"none", "observational"} and band in {"S", "M", "L", "XL"}:
+        return (
+            "plan-first",
+            f"verificação {verification or 'ausente'} não dá sinal objetivo; planeje antes",
+        )
+    if band == "XL":
+        return "plan-first", "mudança XL; planeje e decomponha antes de executar"
+    if band == "L":
+        if profile in {"L", "XL"}:
+            return "plan-first", f"mudança L em projeto {profile}; planeje antes"
+        return "full", "mudança L; o ciclo completo é o piso"
+    if band == "M":
+        if profile == "XL":
+            return "plan-first", "mudança M em projeto XL; planeje antes"
+        return "full", "mudança M exige ciclo completo"
+    if band == "S":
+        return "agile", "mudança S cabe no kata-agile"
+    if band == "T":
+        if not trivial:
+            return "agile", "diff T, mas o gate trivial foi recusado"
+        if profile == "XL":
+            return "agile", "projeto XL; mesmo trivial pede contexto declarado"
+        if domain == "docs":
+            return "trivial", "mudança T em documentação"
+        return "trivial", "mudança T; o triviality gate cobre"
+    return "", "sem diff medido"
 
 
 def _merge_task_profile(
@@ -984,6 +1036,22 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     else:
         print("  ↳ tarefa não-trivial")
 
+    flags_detectados = detect_risk_flags(files)
+    change_preview = {
+        "files": len(files),
+        "lines": lines,
+        "band": classify_change(len(files), lines),
+    }
+    recomendado, motivo = _recommend_cycle(
+        projeto,
+        change_preview,
+        flags_detectados,
+        trivial,
+        str(data.get("domain") or "coding"),
+    )
+    if recomendado:
+        print(f"  ↳ recomendação: {recomendado} — {motivo}")
+
     print()
     print("  Rotas disponíveis:")
     print("    [1] code-loop   — ciclo completo (THINK → SIMPLIFY → SURGICAL → VERIFY)")
@@ -1029,7 +1097,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         change = {}
     existentes = change.get("risk_flags")
     risk_flags = set(existentes) if isinstance(existentes, list) else set()
-    risk_flags |= set(detect_risk_flags(files))
+    risk_flags |= set(flags_detectados)
     change.update(
         {
             "files": len(files),
@@ -1058,7 +1126,8 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
             "answered": True,
             "skipped": False,
             "cycle": cycle,
-            "recommended_cycle": cycle,
+            "recommended_cycle": recomendado,
+            "recommended_reason": motivo,
         }
     )
     data["fit"] = fit_data

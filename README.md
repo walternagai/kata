@@ -150,6 +150,11 @@ decisão. Bugfix, feature e refactor usam `gate`; docs usam `observational`;
 infra/auth/schema usam `gate+judge`; review usa `manual`. Valores fora do
 enum são recusados com mensagem nomeada.
 
+O FIT **recomenda** um ciclo (`recommended_cycle` + `recommended_reason`),
+mas não troca a skill sozinho: o usuário escolhe, e `cycle` registra a
+escolha efetiva. O `--audit` denuncia quando a rota escolhida ficou abaixo da
+recomendação.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

@@ -196,6 +196,7 @@ fit:
   phase_set: []        # fases/artefatos efetivamente usados
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # recomendação do FIT; cycle registra o escolhido
+  recommended_reason: ""  # por que a recomendação foi feita
   route_policy_version: "1"  # versão da régua que produziu a decisão
 think:
   problem: ""

@@ -623,6 +623,85 @@ class TestStepVerify:
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.run_all")
+    def test_verify_smoke_runs_only_lint(self, mock_run_all, mock_diff_stats) -> None:
+        mock_diff_stats.return_value = (["src/app.py"], 3)
+        mock_run_all.return_value = {"ruff": VerifyResult(ok=True, output="ok")}
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "done": "critério",
+            "fit": {
+                "answered": True,
+                "reason": "ajuste local",
+                "cycle": "full",
+                "verification_depth": "smoke",
+                "change": {"risk_flags": []},
+            },
+        }
+        result = cli._step_verify("t", data, criterion_met=True)
+        assert result["status"] == "approved"
+        assert result["verify"]["ruff_clean"] is True
+        assert "tests_pass" not in result["verify"]
+        assert mock_run_all.call_args.kwargs["roles"] == {"ruff"}
+
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.run_all")
+    def test_verify_targeted_skips_coverage(self, mock_run_all, mock_diff_stats) -> None:
+        mock_diff_stats.return_value = (["src/app.py"], 3)
+        mock_run_all.return_value = {
+            "ruff": VerifyResult(ok=True, output="ok"),
+            "pytest": VerifyResult(ok=True, output="ok"),
+        }
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "done": "critério",
+            "fit": {
+                "answered": True,
+                "reason": "ajuste local",
+                "cycle": "full",
+                "verification_depth": "targeted",
+                "change": {"risk_flags": []},
+            },
+        }
+        result = cli._step_verify("t", data, criterion_met=True)
+        assert result["status"] == "approved"
+        assert "coverage_pass" not in result["verify"]
+        assert mock_run_all.call_args.kwargs["roles"] == {"ruff", "typecheck", "pytest"}
+
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.run_all")
+    def test_verify_high_risk_forces_adversarial(self, mock_run_all, mock_diff_stats) -> None:
+        mock_diff_stats.return_value = (["src/auth/login.py"], 3)
+        mock_run_all.return_value = {
+            "ruff": VerifyResult(ok=True, output="ok"),
+            "pytest": VerifyResult(ok=True, output="ok"),
+            "coverage": VerifyResult(ok=True, output="TOTAL 95%", details={"coverage_pct": 95.0}),
+        }
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "done": "critério",
+            "fit": {
+                "answered": True,
+                "reason": "ajuste em auth",
+                "cycle": "full",
+                "verification_depth": "full",
+                "change": {"risk_flags": ["auth"]},
+            },
+        }
+        result = cli._step_verify("t", data, criterion_met=True)
+        assert result["fit"]["verification_depth"] == "adversarial"
+        assert result["fit"]["quality_bar"] == "gate+judge"
+        assert mock_run_all.call_args.kwargs["roles"] == {
+            "ruff",
+            "typecheck",
+            "pytest",
+            "coverage",
+        }
+
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.run_all")
     def test_verify_rejects_short_cycle_when_the_diff_grows(
         self, mock_run_all, mock_diff_stats, capsys
     ) -> None:

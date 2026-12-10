@@ -55,6 +55,21 @@ explícito (`bash -c "npm run check && npm run test:db"`).
 uma chave de um kata mais novo reprovam o carregamento em vez de sumir em
 silêncio.
 
+## Profundidade da verificação
+
+Leia `fit.verification_depth` antes de rodar:
+
+| Profundidade | O que roda |
+|---|---|
+| `smoke` | lint apenas |
+| `targeted` | lint + typecheck (se declarado) + teste |
+| `full` | lint + typecheck + teste + coverage |
+| `adversarial` | tudo acima + `kata --judge` depois da aprovação |
+
+Risco estrutural (auth/schema/deploy/API) promove a profundidade para
+`adversarial`. O `kata --verify-task` executa só os papéis da profundidade e
+grava o resultado; o JUDGE re-executa só as claims que a tarefa afirmou.
+
 Sem `.kata/config.yaml`, valem os defaults Python descritos abaixo. **Se o
 projeto não for Python e não houver config**, não invente um comando nem
 declare sucesso: proponha ao usuário criar o `.kata/config.yaml` e registre

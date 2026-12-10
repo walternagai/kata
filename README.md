@@ -159,6 +159,11 @@ O diff é **remedido no SURGICAL e no VERIFY**. Se ele crescer para M/L/XL,
 o `kata --verify-task` recusa a rota curta e pede o ciclo completo; a decisão
 não fica congelada no FIT inicial.
 
+A profundidade da verificação segue `fit.verification_depth`: `smoke` roda
+lint; `targeted` roda lint + typecheck + teste; `full` roda tudo; e
+`adversarial` exige `--judge` depois da aprovação. Risco estrutural força
+`adversarial`.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

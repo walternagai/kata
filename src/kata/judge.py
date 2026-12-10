@@ -1987,6 +1987,7 @@ def judge_task(
             gate=gate,
             cwd=cwd,
             config=config,
+            roles=claimed_checks,
         )
         for key in claimed_checks:
             role = COMMAND_LABELS[key]

@@ -366,6 +366,24 @@ class TestRunAll:
         assert "--cov=kata" not in cov_cmd
 
     @patch("kata.verify._run")
+    def test_run_all_smoke_runs_only_lint(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout="", stderr=""
+        )
+        results = run_all(roles={"ruff"})
+        assert set(results) == {"ruff"}
+        assert mock_run.call_count == 1
+
+    @patch("kata.verify._run")
+    def test_run_all_targeted_skips_coverage(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout="", stderr=""
+        )
+        results = run_all(roles={"ruff", "pytest"})
+        assert set(results) == {"ruff", "pytest"}
+        assert "coverage" not in results
+
+    @patch("kata.verify._run")
     def test_run_all_pytest_fails_coverage_skipped(self, mock_run: MagicMock) -> None:
         """Quando pytest falha, coverage é pulado e retorna ok=False."""
         mock_run.side_effect = [

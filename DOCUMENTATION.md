@@ -870,6 +870,11 @@ The diff is **re-measured in SURGICAL and VERIFY**. If it grows to M/L/XL,
 `kata --verify-task` rejects the short cycle and asks for the full one; the
 decision is not frozen at the initial FIT.
 
+Verification depth follows `fit.verification_depth`: `smoke` runs lint;
+`targeted` runs lint + typecheck + test; `full` runs all roles; and
+`adversarial` requires `--judge` after approval. Structural risk forces
+`adversarial`.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which

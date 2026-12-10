@@ -1515,6 +1515,32 @@ def _escalation_guard(data: dict[str, Any]) -> str | None:
     return None
 
 
+def _depth_and_roles(data: dict[str, Any]) -> tuple[str, set[str]]:
+    """Profundidade de verificação e papéis que ela executa.
+
+    smoke = lint; targeted = lint + typecheck + teste; full/adversarial =
+    todos. Risco estrutural promove a profundidade para adversarial: um
+    diff pequeno em auth/schema/deploy/API não pode ser validado só pelo
+    lint ou por um subconjunto de testes.
+    """
+    fit = _secao(data, "fit")
+    depth = str(fit.get("verification_depth") or "full")
+    change = _secao(fit, "change")
+    flags = change.get("risk_flags")
+    if isinstance(flags, list) and set(flags) & HIGH_RISK_FLAGS:
+        depth = "adversarial"
+        fit["verification_depth"] = depth
+        fit["quality_bar"] = "gate+judge"
+        data["fit"] = fit
+    if depth == "smoke":
+        return depth, {"ruff"}
+    if depth == "targeted":
+        return depth, {"ruff", "typecheck", "pytest"}
+    if depth == "adversarial":
+        return depth, {"ruff", "typecheck", "pytest", "coverage"}
+    return "full", {"ruff", "typecheck", "pytest", "coverage"}
+
+
 def _risk_guard(data: dict[str, Any]) -> str | None:
     """Bloqueia VERIFY de uma rota curta quando há risco estrutural.
 
@@ -1573,6 +1599,11 @@ def _step_verify(
             _save_task(path, data)
         return data
 
+    depth, roles = _depth_and_roles(data)
+    print(f"  (profundidade: {depth})")
+    if depth == "adversarial":
+        print("  (risco alto: rode `kata --judge` depois da aprovação)")
+
     # Parte do verify existente (ex.: attempts de uma execução anterior) para
     # que o contador de tentativas sobreviva entre retomadas da tarefa.
     # K-11: seção não-mapa (YAML à mão) vira {} — nunca AttributeError.
@@ -1594,6 +1625,7 @@ def _step_verify(
         gate=gate,
         config=config,
         ao_iniciar=anuncia,
+        roles=roles,
     )
 
     all_ok = bool(results) and all(result.ok for result in results.values())

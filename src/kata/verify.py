@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 from ast import literal_eval
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -823,6 +823,7 @@ def run_all(
     cwd: Path | None = None,
     config: VerifyConfig | None = None,
     ao_iniciar: Callable[[str], None] | None = None,
+    roles: Iterable[str] | None = None,
 ) -> dict[str, VerifyResult]:
     """Executa todas as verificações: lint → typecheck → test → coverage.
 
@@ -842,6 +843,11 @@ def run_all(
     `.kata/config.yaml`. Cada comando declarado é executado verbatim.
     Apenas no perfil `python` papéis omitidos usam os defaults disponíveis.
 
+    `roles` limita o conjunto executado (`ruff`, `typecheck`, `pytest`,
+    `coverage`). O VERIFY usa a profundidade escolhida (smoke = lint,
+    targeted = lint + teste, full/adversarial = todos); o JUDGE passa só as
+    claims que precisa reexecutar.
+
     `cov_source` default é "src" — este módulo é genérico e não deve supor
     o nome do pacote de nenhum projeto, inclusive o próprio kata. Quem
     conhece o projeto é o CLI, via cli._detect_cov_source(), que pode
@@ -855,25 +861,27 @@ def run_all(
         confronta.
     """
     cfg = config or VerifyConfig()
+    permitidos = set(roles) if roles is not None else {"ruff", "typecheck", "pytest", "coverage"}
     results: dict[str, VerifyResult] = {}
 
     def anuncia(papel: str) -> None:
         if ao_iniciar is not None:
             ao_iniciar(papel)
 
-    if cfg.lint is not None or cfg.profile == "python":
+    if "ruff" in permitidos and (cfg.lint is not None or cfg.profile == "python"):
         anuncia("ruff")
-    if cfg.lint is not None:
+    if "ruff" in permitidos and cfg.lint is not None:
         results["ruff"] = run_command(cfg.lint, cwd=cwd)
-    elif cfg.profile == "python":
+    elif "ruff" in permitidos and cfg.profile == "python":
         results["ruff"] = run_ruff(paths=ruff_paths, cwd=cwd)
 
-    if cfg.typecheck is not None:
+    if "typecheck" in permitidos and cfg.typecheck is not None:
         anuncia("typecheck")
         results["typecheck"] = run_command(cfg.typecheck, cwd=cwd)
 
     if (
-        cfg.profile == "python"
+        {"pytest", "coverage"} <= permitidos
+        and cfg.profile == "python"
         and cfg.test is None
         and cfg.coverage is None
         and _cobertura_numa_passada(cwd)
@@ -884,20 +892,26 @@ def run_all(
         )
         return results
 
-    if cfg.coverage_runs_tests and cfg.coverage is not None:
+    if (
+        {"pytest", "coverage"} <= permitidos
+        and cfg.coverage_runs_tests
+        and cfg.coverage is not None
+    ):
         anuncia("pytest")
         results["pytest"], results["coverage"] = _teste_pelo_coverage_declarado(
             cfg.coverage, cfg.coverage_pattern, gate, cwd
         )
         return results
 
-    if cfg.test is not None or cfg.profile == "python":
+    if "pytest" in permitidos and (cfg.test is not None or cfg.profile == "python"):
         anuncia("pytest")
-    if cfg.test is not None:
+    if "pytest" in permitidos and cfg.test is not None:
         results["pytest"] = run_command(cfg.test, cwd=cwd)
-    elif cfg.profile == "python":
+    elif "pytest" in permitidos and cfg.profile == "python":
         results["pytest"] = run_pytest(testpaths=test_paths, ignore=ignore, cwd=cwd)
 
+    if "coverage" not in permitidos:
+        return results
     if cfg.coverage is None and cfg.profile == "declared":
         return results
     if "pytest" not in results or results["pytest"].ok:

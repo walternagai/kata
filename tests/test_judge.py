@@ -1338,6 +1338,7 @@ diff --git a/tests/test_foo.py b/tests/test_foo.py
             gate=80.0,
             cwd=None,
             config=None,
+            roles=["ruff"],
         )
 
 

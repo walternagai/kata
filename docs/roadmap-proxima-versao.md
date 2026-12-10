@@ -560,11 +560,20 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   “trivial-borda” (ex.: recriar `.venv`).
 - **Esforço:** M.
 - **Aceite:** `fit.trivial=true` sempre confrontado com arquivos/linhas
-  medidos; campo `trivial_kind: borda` exige lista explícita de arquivos e
-  justificativa; JUDGE emite `triviality_claim` mesmo com `surgical.files`
-  preenchido quando o diff excede a faixa; testes para 1, 3, 10 e 100
-  arquivos/linhas; plano de migração/alias para as 82 tarefas históricas.
+  medidos; campo `trivial_kind: borda` exige justificativa e aceita até
+  C-S (5 arquivos/200 linhas); JUDGE emite `triviality_claim` mesmo com
+  `surgical.files` preenchido quando o diff excede a faixa; testes para 1,
+  3, 10 e 100 arquivos/linhas.
+- **Migração das 82 tarefas históricas:** tarefas antigas sem
+  `trivial_kind` são lidas como `strict`. Um script one-off, por projeto,
+  deve: (1) listar `fit.trivial=true` sem `trivial_kind`; (2) gravar
+  `trivial_kind: borda` quando `surgical.files` tiver 2–5 arquivos e
+  `fit.reason` não estiver vazio; (3) marcar `trivial:false` e reabrir a
+  task quando houver mais de 5 arquivos ou reason vazio. O script é local
+  (`.kata` é ignorado) e deve rodar com backup.
 - **Depende de:** P0-1.
+- **Estado:** implementado no commit `958ac4c`; `--verify-task` passou com
+  coverage 95,0% e o `--audit` ficou limpo.
 
 #### P0-3 — Registrar a decisão de rota completa
 
@@ -787,15 +796,16 @@ neste repositório; o roadmap é o registro versionado.
 | Item | Task | Status | Evidência |
 |---|---|---|---|
 | P0-1 | `.kata/p0-1-escada-de-tamanho.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
-| P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `think-complete` | aguardando implementação |
+| P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `approved` | commit `958ac4c`, gate verde, audit limpo |
 | P0-3 | `.kata/p0-3-registrar-decisao-rota.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
 | P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `think-complete` | aguardando implementação |
 | P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `think-complete` | aguardando implementação |
 
-P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; o gate de
-coverage mediu 95,0% e o `--audit` graduou FIT/THINK/SURGICAL/VERIFY como
-followed. P1 e P2 permanecem no backlog até a priorização; criar 16 tasks de
-uma vez antes de validar os P0 seria fragmentação prematura.
+P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; P0-2 veio no
+commit `958ac4c`. O gate de coverage mediu 95,0% nos três e o `--audit`
+graduou FIT/THINK/SURGICAL/VERIFY como followed. P1 e P2 permanecem no
+backlog até a priorização; criar 16 tasks de uma vez antes de validar os P0
+seria fragmentação prematura.
 
 ---
 

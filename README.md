@@ -171,6 +171,19 @@ O `fit.phase_set` registra os fragmentos efetivamente usados (por exemplo,
 inválidas — `declare` com SIMPLIFY/INTENT/SURGICAL, fase fora de ordem ou
 `judge` no meio — são recusadas; `--report` e `--audit` mostram as fases.
 
+### Exemplos por faixa
+
+| Faixa | Exemplo | Rota | Sinal de aceitação | Critério de pronto |
+|---|---|---|---|---|
+| **S** | ajustar dois componentes e o teste correspondente (3 arquivos, ~80 linhas) | [`kata-agile`](DOCUMENTATION.md#the-short-cycle-kata-agile) | `kata --verify-task <task>` | teste do componente e build passam; diff ≤5 arquivos/200 linhas |
+| **M** | novo endpoint + validação + testes (8 arquivos, ~250 linhas) | ciclo completo | `kata --verify-task <task>` + `--audit` | gate do projeto e critério `done` satisfeitos |
+| **L** | migrar um módulo de 18 arquivos (~900 linhas) | [`--plan`](DOCUMENTATION.md#cli) + ciclo completo | `kata --verify-task <task>` | plano aprovado e gate completo |
+| **XL** | trocar autenticação em 35 arquivos/2 serviços (~2.000 linhas) | `--plan` + decomposição | `kata --verify-task <task>` + `--judge` | subtarefas verificadas e veredito do JUDGE |
+
+Os exemplos seguem a matriz de decisão do roadmap: projeto grande, auth,
+schema, deploy ou API pública promovem a rota, e o diff real pode ser
+remedido no SURGICAL/VERIFY.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

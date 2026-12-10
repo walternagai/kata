@@ -883,6 +883,20 @@ combinations — `declare` with SIMPLIFY/INTENT/SURGICAL, out-of-order phases,
 or `judge` in the middle — are rejected; `--report` and `--audit` display the
 phases.
 
+### Worked examples by band
+
+| Band | Example | Recommended route | Acceptance signal | Done criterion |
+|---|---|---|---|---|
+| **S** | adjust two components and their test (3 files, ~80 lines) | [`kata-agile`](#the-short-cycle-kata-agile) | `kata --verify-task <task>` | component test and build pass; diff ≤5 files/200 lines |
+| **M** | new endpoint + validation + tests (8 files, ~250 lines) | full cycle | `kata --verify-task <task>` + `--audit` | project gate and declared `done` satisfied |
+| **L** | migrate an 18-file module (~900 lines) | [`--plan`](#cli) + full cycle | `kata --verify-task <task>` | plan approved and full gate passed |
+| **XL** | replace authentication across 35 files/2 services (~2,000 lines) | `--plan` + decomposition | `kata --verify-task <task>` + `--judge` | subtasks verified and JUDGE verdict recorded |
+
+The examples assume the project context in the table 4.4 matrix; a large
+project, auth/schema/deploy/API risk, or a growing diff promotes the route.
+They are deliberately orthogonal to the host: the same examples apply to
+OpenCode, Claude Code, Pi, Tau, Codex and Antigravity.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which

@@ -748,6 +748,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   recomendação; `--json` com objeto estável; testes de fixture; docs;
   reutiliza o cálculo de P1-1.
 - **Depende de:** P1-1 e P1-2.
+- **Estado:** implementado no commit `5bef149`; `--verify-task` passou com
+  coverage 94,5% e o `--audit` ficou limpo.
 
 #### P2-2 — `--audit` graduar a adequação da rota
 
@@ -836,8 +838,18 @@ implementado; as demais permanecem em `think-complete` até a execução.
 | P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `approved` | commit `db96469`, gate verde, audit limpo |
 | P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `approved` | commit `716b697`, gate verde, audit limpo |
 
-P1 está completo. P2 permanece no backlog, começando por P2-1
-(`kata --profile`/`--sizing`).
+P1 está completo. As cinco tasks P2 foram criadas; P2-1 foi implementado e
+as demais permanecem em `think-complete`.
+
+| Item | Task | Status | Evidência |
+|---|---|---|---|
+| P2-1 | `.kata/p2-1-profile-sizing.yaml` | `approved` | commit `5bef149`, gate verde, audit limpo |
+| P2-2 | `.kata/p2-2-audit-rota.yaml` | `think-complete` | aguardando implementação |
+| P2-3 | `.kata/p2-3-shadow-replay.yaml` | `think-complete` | aguardando implementação |
+| P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `think-complete` | aguardando implementação |
+| P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `think-complete` | aguardando implementação |
+
+Próximo passo sugerido: P2-2 (`--audit` graduando sub/sobredimensionamento).
 
 ---
 

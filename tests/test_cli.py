@@ -2470,7 +2470,8 @@ class TestStepFit:
         assert result["fit"]["recommended_cycle"] == ""
         assert result["fit"]["trivial_kind"] == ""
         assert result["fit"]["route_policy_version"] == "1"
-        assert result["fit"]["project"]["profile"] == ""
+        assert result["fit"]["project"]["profile"] in {"S", "M", "L", "XL"}
+        assert isinstance(result["fit"]["project"]["prod_files"], int)
         assert result["fit"]["change"]["band"] == ""
 
     def test_fit_contract_for_the_short_cycle(self) -> None:

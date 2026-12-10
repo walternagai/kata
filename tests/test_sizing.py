@@ -14,6 +14,7 @@ from kata.sizing import (
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
+    classify_project,
     detect_risk_flags,
     risk_requires_full,
 )
@@ -80,3 +81,20 @@ def test_short_cycle_cannot_cover_a_high_risk_flag() -> None:
     assert risk_requires_full(["schema"], "trivial")
     assert not risk_requires_full(["auth"], "full")
     assert not risk_requires_full([], "agile")
+
+
+@pytest.mark.parametrize(
+    ("prod_loc", "prod_files", "band"),
+    [
+        (0, 0, "S"),
+        (5_000, 30, "S"),
+        (5_001, 30, "M"),
+        (20_000, 100, "M"),
+        (20_001, 100, "L"),
+        (60_000, 250, "L"),
+        (60_001, 250, "XL"),
+        (60_000, 251, "XL"),
+    ],
+)
+def test_classify_project_boundaries(prod_loc: int, prod_files: int, band: str) -> None:
+    assert classify_project(prod_loc, prod_files) == band

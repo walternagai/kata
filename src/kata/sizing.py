@@ -17,6 +17,15 @@ from collections.abc import Iterable
 from typing import Literal
 
 SizingBand = Literal["T", "S", "M", "L", "XL"]
+ProjectBand = Literal["S", "M", "L", "XL"]
+
+# Contexto do projeto: mesmos cortes da análise de ~/dev/ninja-apps.
+PROJECT_SMALL_MAX_LOC = 5_000
+PROJECT_SMALL_MAX_FILES = 30
+PROJECT_MEDIUM_MAX_LOC = 20_000
+PROJECT_MEDIUM_MAX_FILES = 100
+PROJECT_LARGE_MAX_LOC = 60_000
+PROJECT_LARGE_MAX_FILES = 250
 
 # Limite do triviality gate: 1 arquivo e menos de 10 linhas.
 TRIVIAL_MAX_FILES = 1
@@ -47,6 +56,22 @@ def classify_change(files: int, lines: int) -> SizingBand:
     if files <= MEDIUM_MAX_FILES and lines <= MEDIUM_MAX_LINES:
         return "M"
     if files <= LARGE_MAX_FILES and lines <= LARGE_MAX_LINES:
+        return "L"
+    return "XL"
+
+
+def classify_project(prod_loc: int, prod_files: int) -> ProjectBand:
+    """Classifica o contexto do projeto em S, M, L ou XL.
+
+    Diferente de `classify_change`, aqui os limites são de superfície de
+    código de produção, não de diff. O perfil ajusta o custo de exploração e
+    os promotores de risco; não escolhe o ciclo sozinho.
+    """
+    if prod_loc <= PROJECT_SMALL_MAX_LOC and prod_files <= PROJECT_SMALL_MAX_FILES:
+        return "S"
+    if prod_loc <= PROJECT_MEDIUM_MAX_LOC and prod_files <= PROJECT_MEDIUM_MAX_FILES:
+        return "M"
+    if prod_loc <= PROJECT_LARGE_MAX_LOC and prod_files <= PROJECT_LARGE_MAX_FILES:
         return "L"
     return "XL"
 

@@ -52,6 +52,7 @@ from kata.judge import (
     judge_task,
     record_baseline_ref,
 )
+from kata.profile import project_profile
 
 # S7-refactor: I/O de relatório/auditoria vive em report.py. O cli re-exporta
 # os nomes para que testes que patcham `kata.cli._print_header` etc.
@@ -720,6 +721,15 @@ def _fit_template() -> dict[str, Any]:
     }
 
 
+def _merge_project_context(fit_data: dict[str, Any], project: dict[str, Any]) -> None:
+    """Incorpora o perfil medido sem apagar campos que o usuário já preencheu."""
+    atual = fit_data.get("project")
+    if not isinstance(atual, dict):
+        atual = {}
+    atual.update(project)
+    fit_data["project"] = atual
+
+
 def _cycle_for_route(route: str, trivial: bool) -> str:
     """Mapeia a rota do FIT para o valor gravado em `fit.cycle`.
 
@@ -797,6 +807,11 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         print("(fit gate já respondido)")
         return data
 
+    try:
+        projeto = project_profile()
+    except OSError:
+        projeto = {}
+
     if not sys.stdin.isatty():
         print("(modo não-interativo — assumindo code-loop)")
         # `skipped`, não `answered`: nenhum humano respondeu nada aqui. Marcar
@@ -804,6 +819,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         # num ciclo interativo posterior na mesma tarefa.
         fit_data = _fit_template()
         fit_data.update(fit)
+        _merge_project_context(fit_data, projeto)
         fit_data.update(
             {
                 "trivial": False,
@@ -879,6 +895,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     )
     fit_data = _fit_template()
     fit_data.update(fit)
+    _merge_project_context(fit_data, projeto)
     change = fit_data.get("change")
     if not isinstance(change, dict):
         change = {}

@@ -850,6 +850,11 @@ agent thought it was complex". FIT records `acceptance_signal` and
 `verification_depth`; `--audit` marks `degraded` when an M/L/XL change was
 routed as trivial/agile.
 
+FIT also measures the **project profile** — production lines/files, tests,
+stacks, verification capability and gate — into `fit.project`. The scan
+excludes vendor, generated files, docs and caches, and is cached in
+`.kata/profile.json` by Git commit.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which

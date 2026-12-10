@@ -522,11 +522,11 @@ dias. São estimativas preliminares, não compromissos de cronograma.
 item. **Aceite:** verificável por teste, comando ou revisão, não por
 impressão.
 
-Este backlog parte do estado da **0.18.0**. Itens já entregues — como
-`--init-config`, `--stamp`, `--audit`, `--judge` e o ciclo curto
-`kata-agile` — não aparecem como trabalho novo; quando são citados, é como
-dependência ou ponto de extensão. Decisões já registradas em tasks
-`approved` não são reabertas.
+Este backlog parte do estado da **0.18.0** e foi entregue na **0.19.0**.
+Itens já entregues — como `--init-config`, `--stamp`, `--audit`, `--judge` e
+o ciclo curto `kata-agile` — não aparecem como trabalho novo; quando são
+citados, é como dependência ou ponto de extensão. Decisões já registradas em
+tasks `approved` não são reabertas.
 
 ### 5.1 P0 — coerência, segurança e contrato de escalonamento
 
@@ -932,20 +932,27 @@ P2 está completo. Próximo passo: decidir a próxima versão a partir do roadma
 
 ## 8. Próximos passos
 
-1. Revisar esta análise e a fundamentação externa com o usuário, confirmando
-   os limiares iniciais e o que entra na v1.
-2. Transformar os itens P0/P1/P2 em tasks separadas, cada uma com evidência,
-   impacto e critério de aceite.
-3. Completar o roadmap com as demais correções e melhorias (não só
-   dimensionamento).
-4. Rodar o replay histórico em **shadow mode** antes de qualquer automação:
-   comparar a recomendação com a rota usada e com controles (“sempre
-   agile”, “sempre completo”, “sempre por tamanho”).
-5. Validar a régua em uma amostra de tarefas reais: escolher 5–10 tarefas
-   de tamanhos diferentes, comparar a rota recomendada com a usada e
-   registrar a divergência.
-6. Rodar `kata --audit` e `kata --task <nome> --judge` no roadmap quando
-   ele estiver completo.
+O backlog P0/P1/P2 foi implementado, verificado e publicado na **0.19.0**:
+
+1. ~~Revisar a análise e a fundamentação externa com o usuário.~~ Concluído;
+   limiares e escopo da v1 confirmados.
+2. ~~Transformar os itens P0/P1/P2 em tasks separadas.~~ Concluído; as 16
+   tasks estão em `.kata/` e o roadmap é o registro versionado.
+3. ~~Completar o roadmap com as demais correções e melhorias.~~ Concluído.
+4. ~~Rodar o replay histórico em shadow mode.~~ Concluído em
+   [`replay-routing-v1.md`](replay-routing-v1.md), com 2.524 tarefas e os
+   três controles.
+5. **Validar a régua em uma amostra controlada.** O replay cobre o
+   histórico, mas não há contrafactual nem amostra de rotas curtas. É o que
+   falta antes de automatizar.
+6. ~~Rodar `kata --audit` e `kata --task <nome> --judge` no roadmap.~~
+   Concluído; o audit do roadmap ficou limpo.
+
+A próxima iteração está descrita em
+[`calibracao-routing-v1.md`](calibracao-routing-v1.md#7-próxima-iteração):
+coletar linhas reais e custo por tarefa, refazer o replay com desfecho
+comparável, rodar `kata-agile` em tarefas S reais e só então decidir sobre
+automação.
 
 ---
 

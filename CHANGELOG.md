@@ -8,6 +8,83 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## 0.19.0 — 2026-12-10
+
+### Dimensionamento e roteamento
+
+- **Escada única de tamanho** (T/S/M/L/XL) compartilhada por FIT, JUDGE e
+  `kata-agile`: T = 1 arquivo e <10 linhas; S = até 5 arquivos e 200 linhas;
+  M = 6–15 arquivos ou 200–600 linhas; L = 16–30 arquivos ou 600–1.500
+  linhas; XL = acima disso ou fronteira de serviço. Uma diferença de 1
+  arquivo ou 1 linha muda a faixa.
+- `fit.trivial_kind`: `strict` só aceita a faixa T; `borda` aceita S com
+  `fit.reason` obrigatório. O JUDGE confronta a alegação com o diff medido e
+  emite `triviality_claim` quando ela excede a faixa.
+- O FIT grava `fit.project`, `fit.change`, `fit.task_profile`,
+  `fit.quality_bar`, `fit.confidence`, `fit.verification_depth`,
+  `fit.phase_set` e `route_policy_version: 1`. O contexto do projeto é
+  medido uma vez e cacheado por commit.
+- O FIT **recomenda** `recommended_cycle` e a justificativa, mas `cycle`
+  registra a escolha efetiva. Nenhuma skill troca de ciclo sozinha.
+- Risco estrutural (`auth`, `schema`, `deploy`, `api`) força ciclo completo e
+  AUTH; risco alto exige JUDGE. `--plan` entrega o plano e para.
+- O diff é remedido no SURGICAL/VERIFY; rota curta que estoura C-S é
+  recusada e escala.
+
+### Verificação
+
+- `fit.verification_depth`: `smoke` (lint), `targeted` (lint + typecheck +
+  teste), `full` (todos os papéis) e `adversarial` (todos + JUDGE).
+  `--verify-task` e `--judge` respeitam a profundidade.
+- `fit.acceptance_signal` e o contrato de escalonamento por **sinal
+  observado**: VERIFY falhou, diff acima do limite, risco ou confiança baixa.
+  Nada escala porque "o agente achou complexo".
+- O VERIFY grava `verify.commands`, `verify.command_argv`,
+  `coverage_pattern_used`, `gate_used`, `started_at`/`ran_at`, `attempts` e
+  `hand_back`. Após 3 tentativas falhas, a tarefa volta ao usuário com o
+  output real e a hipótese atual.
+
+### Observabilidade e CLI
+
+- `kata --profile`/`--sizing` (e `--json`) mostra perfil do projeto,
+  métricas, gate, verificação e recomendação antes de `kata --init`.
+- `--audit` compara recomendação, execução e tamanho medido e sinaliza
+  **subdimensionamento** (rota curta para mudança grande) e
+  **sobredimensionamento** (ciclo completo para mudança pequena), sem alterar
+  o veredito do JUDGE.
+- `--report` e `--audit` mostram `fit.phase_set`; combinações inválidas de
+  fragmentos são recusadas com mensagem nomeada.
+- `scripts/replay_routing.py` e `kata.replay` rodam o replay sombra das
+  tarefas concluídas: política v1 contra os controles `always-agile`,
+  `always-full` e `by-size`, com concordância, falso escalonamento,
+  escalonamento perdido e custo por tarefa. `--json-output` grava os dados
+  brutos. O replay não altera YAML nem automatiza decisão.
+
+### Documentação e calibração
+
+- `docs/roadmap-proxima-versao.md` consolida o backlog P0/P1/P2 com
+  evidência, impacto, esforço e critério de aceite.
+- `docs/replay-routing-v1.md` e `docs/replay-routing-v1.json` registram o
+  replay de 2.524 tarefas.
+- `docs/calibracao-routing-v1.md` publica amostra, controles, resultados,
+  limitações e próxima iteração. A conclusão é explícita: **não automatizar
+  ainda**.
+- README e DOCUMENTATION ganham exemplos S/M/L/XL com rota recomendada,
+  sinal de aceitação e critério de pronto.
+- A instalação global (`pipx install --global kata-dev`) fica documentada
+  como rota principal para usar o kata em qualquer projeto.
+
+### Compatibilidade
+
+- `schema_version` permanece **1**. Os campos novos são aditivos; tarefas
+  antigas são lidas com defaults (`trivial_kind` ausente = `strict`,
+  `phase_set` vazio, `verify.attempts` 0).
+- `scripts/migrate_trivial_tasks.py` migra tarefas antigas com
+  `fit.trivial: true`: grava `trivial_kind: borda` quando há 2–5 arquivos e
+  `reason`, marca `trivial: false` quando há mais de 5 ou falta `reason`, e
+  roda com `--dry-run`/`--apply` e backup. A migração é opcional e local;
+  `.kata/` não é versionado.
+
 ## 0.18.0 — 2026-11-29
 
 ### Adicionado

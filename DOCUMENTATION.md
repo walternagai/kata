@@ -234,8 +234,65 @@ code someone keeps under `.kata/` stays visible to the judge.
 
 ### Python package
 
-Kata requires Python 3.11 or newer. Install the package and development
-dependencies with:
+Kata requires Python 3.11 or newer.
+
+**Global installation is the principal, basic requirement.** Every frontend
+skill calls `kata` by name from the target project's working directory. A
+user-level install (`~/.local/bin`) is visible only to shells that load the
+user's PATH; GUI agents (Antigravity, OpenCode, Claude Code) and terminal
+sandboxes often do not inherit it, and SSH/remote workspaces need the package
+on the remote host. Install Kata system-wide so the same `kata` binary works
+in every repository and project:
+
+```bash
+# pipx >= 1.5
+sudo pipx install --global kata-dev
+
+# pipx < 1.5
+sudo env PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
+  pipx install kata-dev
+
+command -v kata             # check which binary the shell resolves
+/usr/local/bin/kata --version   # confirms the global binary outside any project
+/usr/local/bin/kata --install all   # copies the bundled skills
+/usr/local/bin/kata --doctor        # confirm the install
+```
+
+If another `kata` appears earlier in PATH (an activated `.venv`, for example),
+`command -v` shows that one; the global binary is still at
+`/usr/local/bin/kata`. The global binary is the one agents use.
+
+If `sudo pipx --version` reports a version older than 1.5, use the second form
+(or the full path to your pipx).
+
+For updates and removal, keep the same global directories:
+
+```bash
+# pipx >= 1.5
+sudo pipx upgrade --global kata-dev
+sudo pipx uninstall --global kata-dev
+
+# pipx < 1.5: use the PIPX_HOME/PIPX_BIN_DIR form above with upgrade/uninstall
+```
+
+On Windows, pipx does not support `--global`; use `pipx install kata-dev` +
+`pipx ensurepath` and confirm with `where kata`. For GUI agents, add
+`%USERPROFILE%\.local\bin` to the system PATH or use the absolute path to the
+binary.
+
+A user-level install is only an alternative for terminals that load the
+user's PATH:
+
+```bash
+pipx install kata-dev
+pipx ensurepath      # adds ~/.local/bin to PATH; reopen the shell
+command -v kata
+```
+
+It is not equivalent to the global install: GUI agents and sandboxes may
+still report `command not found`. For a checkout, use the global command
+above with `.` in place of `kata-dev`; for development, install the package
+and its dev dependencies locally:
 
 ```bash
 pip install -e '.[dev]'
@@ -257,7 +314,7 @@ no editable install needed):
 pipx run --spec . kata --version
 uv tool run --from . kata --version
 
-# Permanent install — creates a `kata` bin on the runner's PATH
+# Per-user permanent install — CI or terminal-only use
 pipx install .
 uv tool install . --force
 ```
@@ -266,14 +323,17 @@ The distribution is named `kata-dev` (the command stays `kata`), so the same
 tools install the released version with no checkout at all:
 
 ```bash
-pipx install kata-dev
+sudo pipx install --global kata-dev   # basic requirement; pipx < 1.5: use the
+                                      # PIPX_HOME/PIPX_BIN_DIR form above
 kata --install all     # copies the bundled skills: opencode, claude-code or all
 kata --doctor          # confirm the install
 ```
 
 All routes share the same `kata.cli:main` entry point from
 `pyproject.toml`; `pip`, `pipx` and `uv` only deliver the binary
-differently.
+differently. The frontend sections below assume the global binary above:
+`kata --install` writes the skills and agents into the frontend config dirs;
+it does not install the CLI itself.
 
 ### OpenCode agent
 
@@ -475,9 +535,11 @@ Mode combinations are validated by the CLI from one table
 
 A rejected combination exits `2`, as any other argparse error.
 
-`kata` is the command the skills run. Without it on `PATH`, `python -m kata`
-works in an interpreter where the package was installed with `pip`; under
-`pipx install kata-dev` only the binary exists.
+`kata` is the command the skills run. It must be on the **system PATH** (see
+the global installation requirement above); otherwise a GUI agent or sandbox
+will report `command not found` even when the skills are installed.
+`python -m kata` works only in an interpreter where the package was installed
+with `pip`; under `pipx` only the binary exists.
 
 `--criterion-met` exists only with `--verify-task`, and it is what keeps that
 mode honest: the flag asserts that the `done` criterion declared in THINK was
@@ -674,8 +736,9 @@ captured until each finishes.
 When a role fails because its tool is missing from the chosen interpreter
 (`No module named ruff|pytest|pytest_cov`, or pytest rejecting `--cov`), VERIFY
 prints how to fix the environment — install `ruff pytest pytest-cov` in the
-project's `.venv`, `pipx inject kata-dev …`, or declare the commands in
-`.kata/config.yaml` — instead of leaving only `❌ não executado`.
+project's `.venv`, `pipx inject --global kata-dev …` (prefixed with `sudo`;
+on pipx < 1.5 use the `PIPX_HOME`/`PIPX_BIN_DIR` form), or declare the
+commands in `.kata/config.yaml` — instead of leaving only `❌ não executado`.
 
 In the default path the interpreter is the project's (`.venv/bin/python`,
 `.venv/Scripts/python.exe`, or `venv/`) when it can import the modules of the
@@ -1392,13 +1455,14 @@ spelled the same in every frontend; only the *asking tool* becomes `{{ASK}}`.
 Confusing them makes a frontend instruct `route: AskUserQuestion`, which the CLI
 does not accept. `tests/test_skills_build.py` checks this specifically.
 
-**The skills call the `kata` binary.** With `pipx install kata-dev`, the
-recommended install, the system interpreter cannot import the package, so a
-`python -m kata --verify-task` written in a phase failed on the gate the phase
-itself prescribes. Every command with flags in `phases/` uses `kata`; each skill
-that runs the CLI names `python -m kata` (`py -m kata` on Windows) once, as the
-fallback when the binary is not on `PATH`. `tests/test_skills_build.py` rejects
-`python -m kata --` in the sources and a CLI-running skill without the fallback.
+**The skills call the `kata` binary.** With the global `pipx` install
+recommended in this guide, the system interpreter cannot import the package,
+so a `python -m kata --verify-task` written in a phase failed on the gate the
+phase itself prescribes. Every command with flags in `phases/` uses
+`kata`; each skill that runs the CLI names `python -m kata` (`py -m kata` on
+Windows) once, as the fallback when the binary is not on `PATH`.
+`tests/test_skills_build.py` rejects `python -m kata --` in the sources and a
+CLI-running skill without the fallback.
 
 Adding a frontend means adding one entry to `FRONTENDS`: its role vocabulary,
 its identity, its capabilities, and where its files go. No phase content has to

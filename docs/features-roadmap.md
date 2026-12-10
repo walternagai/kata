@@ -76,8 +76,9 @@ agente OpenCode + skills Claude Code.
 | Rota | Onde | Estado |
 |---|---|---|
 | `pip install -e '.[dev]'` | README/DOCUMENTATION | ✅ |
+| Instalação global (`sudo pipx install --global kata-dev`) — requisito básico | README/DOCUMENTATION | ✅ |
 | `pipx run --spec .` / `uv tool run --from .` (uso pontual) | README/DOCUMENTATION (R12 docs) | ✅ |
-| `pipx install kata-dev` / `uv tool install kata-dev` (PyPI) | README/DOCUMENTATION | ✅ |
+| `pipx install kata-dev` / `uv tool install kata-dev` (PyPI, por usuário) | README/DOCUMENTATION | ✅ |
 | `kata --install` empacota skills + agente + subagente `kata-advisor` | `install.py` / `src/kata/assets/` | ✅ |
 
 ## 3. Próximas melhorias propostas

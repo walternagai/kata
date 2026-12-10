@@ -22,15 +22,43 @@ Para a referência técnica completa, consulte [`DOCUMENTATION.md`](DOCUMENTATIO
 ## Comece em 5 minutos
 
 Nada para clonar. Você precisa de Python 3.11+ e do
-[`pipx`](https://pipx.pypa.io) (ou `uv tool`).
+[`pipx`](https://pipx.pypa.io) para a instalação global.
 
-**1. Instale o CLI e as skills**
+**Requisito principal e básico: o `kata` precisa estar no PATH global do
+sistema.** Não basta instalar em `~/.local/bin` ou no `.venv` de um projeto:
+as skills chamam `kata` por nome, e apps GUI (Antigravity, OpenCode, Claude
+Code) e sandboxes de terminal não herdam o PATH do seu shell. A instalação
+global é o que faz o CLI funcionar em todos os repositórios e projetos.
+
+**1. Instale o CLI globalmente e as skills**
 
 ```bash
-pipx install kata-dev
-kata --install all     # instala nos frontends que existem nesta máquina
-kata --doctor          # confere: deve terminar em "Instalação completa"
+# pipx ≥ 1.5
+sudo pipx install --global kata-dev
+
+# pipx < 1.5 (ex.: Ubuntu 24.04): use os diretórios globais explícitos
+sudo env PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
+  pipx install kata-dev
+
+command -v kata             # confira qual binário o shell resolve
+/usr/local/bin/kata --version   # confirma o binário global
+/usr/local/bin/kata --install all   # instala nos frontends desta máquina
+/usr/local/bin/kata --doctor        # confere: "Instalação completa"
 ```
+
+Se você tem outro `kata` antes no PATH (um `.venv` ativado, por exemplo), o
+`command -v` mostra esse; o binário global continua em `/usr/local/bin/kata`.
+Para os agentes, é o global que importa.
+
+Se `sudo pipx --version` mostrar uma versão anterior à 1.5, use a segunda
+forma do bloco (ou o caminho completo do seu pipx).
+
+Em projeto aberto por SSH/remote, repita a instalação global **no host
+remoto**: é lá que o agente executa os comandos. No Windows, o `--global` do
+pipx não é suportado; use `pipx install kata-dev`, `pipx ensurepath` e
+confirme com `where kata` — para apps GUI, adicione
+`%USERPROFILE%\.local\bin` ao PATH do sistema ou use o caminho absoluto do
+binário.
 
 **2. Rode o gate num projeto Python** (na raiz dele, com `tests/`):
 
@@ -39,8 +67,9 @@ kata --check-only      # ruff + pytest + coverage ≥ 70%, sem perguntas
 ```
 
 Se faltar `ruff`, `pytest` ou `pytest-cov`, o próprio kata diz como instalar
-— no `.venv` do projeto ou no kata (`pipx inject kata-dev ruff pytest
-pytest-cov`).
+— no `.venv` do projeto ou no kata (`sudo pipx inject --global kata-dev ruff
+pytest pytest-cov`; em pipx < 1.5, use a forma com `PIPX_HOME`/`PIPX_BIN_DIR`
+da seção de instalação).
 
 Projeto Node, Go ou Rust? Gere o config antes:
 
@@ -95,14 +124,18 @@ intenção, mudanças cirúrgicas e verificar com critérios objetivos.
 ## Instalação
 
 A rota recomendada para qualquer frontend é a do [Comece em 5 minutos](#comece-em-5-minutos):
-`pipx install kata-dev` e `kata --install <frontend>`. As seções abaixo trazem
-o que é próprio de cada host e a alternativa por checkout (symlinks para o
+**instalação global** do CLI (`sudo pipx install --global kata-dev`) e
+`kata --install <frontend>`. A instalação global é requisito principal e
+básico para o `kata` ser encontrado em todos os repositórios e projetos,
+inclusive por agentes GUI e sandboxes. `kata --install` instala as skills e os
+agentes no host; o CLI vem da instalação global. As seções abaixo trazem o que
+é próprio de cada host e a alternativa por checkout (symlinks para o
 repositório, útil para quem desenvolve o kata).
 
 ### Agente OpenCode
 
 ```bash
-pipx install kata-dev
+# Com o kata já instalado globalmente (Comece em 5 minutos):
 kata --install opencode
 # Reinicie o OpenCode
 ```
@@ -133,7 +166,7 @@ O instalador usa `OPENCODE_CONFIG_DIR` quando definido; caso contrário, usa
 ### Skills Claude Code
 
 ```bash
-pipx install kata-dev
+# Com o kata já instalado globalmente (Comece em 5 minutos):
 kata --install claude-code
 ```
 
@@ -164,6 +197,9 @@ JUDGE o chama para o Estágio 2 — sem o contexto de quem implementou, que é o
 que tira o viés de autoavaliação.
 
 ### Skills Pi e Tau
+
+As seções de Pi, Tau, Codex e Antigravity assumem o `kata` já instalado
+globalmente, como no [Comece em 5 minutos](#comece-em-5-minutos).
 
 Com uma versão do CLI Kata que liste `pi` e `tau` em `kata --help`, e com o
 harness desejado no `PATH`, instale as skills:
@@ -209,6 +245,10 @@ não). Use `/kata` para o ciclo completo (ex.: `/kata --plan minha-tarefa`) ou
 `/kata-agile` para o ciclo curto; o agente também ativa a skill sozinho quando
 o pedido casa com a descrição. O App não coloca o binário `agy` no `PATH`, e
 por isso `kata --install antigravity` também reconhece o config dir existente.
+O sandbox de terminal do App também não herda o PATH do seu shell: a
+[instalação global](#comece-em-5-minutos) é o que garante que o agente
+encontre `kata`; se o comando ainda for bloqueado, autorize o bypass do
+sandbox naquele projeto.
 O `--install` também põe o subagente `kata-advisor` em
 `~/.gemini/config/agents/` (só `read_file`, `mainAgent: false`,
 `model: inherit`), que a fase JUDGE chama por `invoke_subagent` no Estágio 2.
@@ -216,14 +256,64 @@ Para remover as skills gerenciadas, use `kata --uninstall antigravity`.
 
 ### CLI Python (via PyPI ou checkout)
 
-Via PyPI (distribuição `kata-dev`; o comando continua `kata` — sem clonar nada):
+#### Instalação global (requisito principal e básico)
+
+O `kata` é chamado pelas skills de todos os frontends e precisa estar no PATH
+global do sistema para funcionar em todos os repositórios e projetos. A
+instalação por usuário (`pipx install kata-dev` sem `--global`) coloca o
+binário em `~/.local/bin`, que só existe no PATH de terminais que carregam o
+seu shell; apps GUI (Antigravity, OpenCode, Claude Code) e sandboxes de
+terminal normalmente não o enxergam. O sintoma é o agente relatando
+`command not found` ao tentar rodar `kata`.
+
+```bash
+# pipx ≥ 1.5
+sudo pipx install --global kata-dev
+
+# pipx < 1.5: mesmo efeito, com os diretórios globais explícitos
+sudo env PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
+  pipx install kata-dev
+
+command -v kata             # confira qual binário o shell resolve
+/usr/local/bin/kata --version   # confirma o binário global fora do checkout
+/usr/local/bin/kata --install all   # skills para os frontends detectados
+/usr/local/bin/kata --doctor        # confere a instalação
+```
+
+Se outro `kata` aparecer antes no PATH (um `.venv` ativado, por exemplo), o
+`command -v` mostra esse; o binário global continua em `/usr/local/bin/kata`.
+Para os agentes, é o global que importa.
+
+Para atualizar ou remover a instalação global, use os mesmos diretórios:
+
+```bash
+# pipx ≥ 1.5
+sudo pipx upgrade --global kata-dev
+sudo pipx uninstall --global kata-dev
+
+# pipx < 1.5
+sudo env PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx upgrade kata-dev
+sudo env PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx uninstall kata-dev
+```
+
+Em projeto aberto por SSH/remote, repita a instalação global **no host
+remoto**: é lá que o agente executa `kata`; a instalação na máquina local não
+basta.
+
+#### Instalação por usuário (alternativa)
+
+Se você não tem `sudo` e usa o kata apenas em terminais que carregam o seu
+PATH, a instalação por usuário ainda funciona:
 
 ```bash
 pipx install kata-dev
-kata --install all       # OpenCode + Claude Code; inclui Pi, Tau e Codex no PATH e Antigravity detectado
-kata --doctor            # confere a instalação
-kata --uninstall all     # remove só o que o Kata criou
+pipx ensurepath      # adiciona ~/.local/bin ao PATH; reabra o shell
+command -v kata
 ```
+
+Ela não é equivalente à global: agentes GUI e sandboxes podem não encontrar o
+binário. Nesses ambientes, use o caminho absoluto ou autorize o bypass do
+sandbox no host.
 
 A partir do checkout (desenvolvimento):
 
@@ -242,10 +332,15 @@ primeira execução):
 pipx run --spec . kata --version
 uv tool run --from . kata --version
 
-# Instalação permanente (cria um binário `kata` no PATH do runner)
+# Instalação permanente por usuário (CI ou uso só em terminal)
 pipx install .
 uv tool install . --force
 ```
+
+Para a instalação global a partir do checkout, troque `kata-dev` por `.` nos
+comandos globais da seção anterior (tanto `--global` quanto a forma com
+`PIPX_HOME`/`PIPX_BIN_DIR`); assim o binário vai para `/usr/local/bin` e
+continua refletindo o código do checkout.
 
 Todas as rotas usam o mesmo entry point `kata.cli:main` do
 `pyproject.toml` — `pip`, `pipx` e `uv` apenas entregam o binário de jeitos
@@ -291,11 +386,12 @@ e as skills dos seis frontends). Por isso `kata --install` funciona sem
 checkout, e o PyPI é a rota de quem só quer o CLI e as skills:
 
 ```bash
-pipx install kata-dev            # ou: uv tool install kata-dev
-kata --version                   # versão instalada
-pipx upgrade kata-dev            # atualizar
-pipx uninstall kata-dev          # remover o pacote (as skills ficam: use
-                                 # `kata --uninstall all` antes, se quiser)
+sudo pipx install --global kata-dev   # requisito básico; pipx < 1.5: use a
+                                      # forma com PIPX_HOME/PIPX_BIN_DIR acima
+kata --version                        # versão instalada
+sudo pipx upgrade --global kata-dev   # atualizar
+sudo pipx uninstall --global kata-dev # remover o pacote (as skills ficam: use
+                                      # `kata --uninstall all` antes, se quiser)
 ```
 
 **Só o CLI não instala skill nenhuma.** As skills entram com
@@ -373,9 +469,11 @@ kata --task minha-tarefa --judge --json  # Mesmo veredito como objeto JSON no
                                    # stdout (texto humano no stderr)
 ```
 
-Se `kata` não estiver no `PATH`, `python -m kata` funciona no interpretador
-onde o pacote foi instalado com `pip`; com `pipx install kata-dev`, só o
-binário `kata` existe — é a forma que as skills usam.
+Se `kata` não estiver no `PATH`, a instalação não está completa para uso pelos
+harnesses: refaça a instalação global (seção [CLI Python](#cli-python-via-pypi-ou-checkout))
+e confirme com `command -v kata`. `python -m kata` só funciona no
+interpretador onde o pacote foi instalado com `pip` — com `pipx`, só o binário
+`kata` existe, que é a forma que as skills usam.
 
 ### Argumentos do CLI
 

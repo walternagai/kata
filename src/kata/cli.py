@@ -2077,6 +2077,10 @@ def _init_task(task: str) -> bool:
             "twins_present": False,
         },
     }
+    try:
+        _merge_project_context(template["fit"], project_profile())
+    except OSError:
+        pass
     template = _capture_base_commit(template, task=task)
     _save_task(path, template)
     print(f"✅  {path} criado.")

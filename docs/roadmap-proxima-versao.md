@@ -731,6 +731,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   testes e documentação; `--report` e `--audit` mostram as fases efetivas;
   combinações inválidas são rejeitadas com mensagem; migração compatível.
 - **Depende de:** P0-3 e P0-1.
+- **Estado:** implementado no commit `716b697`; `--verify-task` passou com
+  coverage 94,5% e o `--audit` ficou limpo.
 
 ### 5.3 P2 — observabilidade, calibração e avaliação
 
@@ -832,9 +834,10 @@ implementado; as demais permanecem em `think-complete` até a execução.
 | P1-3 | `.kata/p1-3-recomendar-rota.yaml` | `approved` | commit `ea3ff05`, gate verde, audit limpo |
 | P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `approved` | commit `2bb004c`, gate verde, audit limpo |
 | P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `approved` | commit `db96469`, gate verde, audit limpo |
-| P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `think-complete` | aguardando implementação |
+| P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `approved` | commit `716b697`, gate verde, audit limpo |
 
-P2 permanece no backlog. A ordem sugerida agora é P1-6 (fragmentos).
+P1 está completo. P2 permanece no backlog, começando por P2-1
+(`kata --profile`/`--sizing`).
 
 ---
 

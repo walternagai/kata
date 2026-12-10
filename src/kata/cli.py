@@ -1333,6 +1333,15 @@ def _step_surgical(task: str, data: dict[str, Any]) -> dict[str, Any]:
     identificação no YAML, mas não é usado na lógica desta fase.
     """
     _print_header("3. SURGICAL — Cada linha toca só o necessário")
+    change = _refresh_fit_change(data)
+    if change:
+        print(
+            f"  ↳ diff atual: {change.get('files')} arquivo(s), "
+            f"{change.get('lines')} linha(s) — faixa {change.get('band')}"
+        )
+    escalacao = _escalation_guard(data)
+    if escalacao:
+        print(f"  ⚠ {escalacao}")
 
     # K-12: guard de retomada (mesmo contrato de FIT/THINK/INTENT/TWIN).
     if _secao(data, "surgical").get("answered"):
@@ -1446,6 +1455,66 @@ def _init_config() -> int:
     return 0
 
 
+def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
+    """Recalcula `fit.change` com o diff real e atualiza a recomendação.
+
+    Chamado no SURGICAL e antes do VERIFY. O diff do FIT inicial não existe
+    ou é menor que o final; sem esta segunda medição, a rota curta podia
+    terminar muito acima do limite que a autorizou. Devolve o bloco `change`
+    atualizado; tarefa sem `fit` (ou sem diff) fica como está.
+    """
+    fit = _secao(data, "fit")
+    if not fit:
+        return {}
+    try:
+        files, lines = diff_stats()
+    except OSError:
+        return _secao(fit, "change")
+    risk = set(detect_risk_flags(files))
+    change = _secao(fit, "change")
+    existentes = change.get("risk_flags")
+    if isinstance(existentes, list):
+        risk |= set(existentes)
+    faixa = classify_change(len(files), lines)
+    change.update(
+        {
+            "files": len(files),
+            "lines": lines,
+            "band": faixa,
+            "risk_flags": sorted(risk),
+        }
+    )
+    fit["change"] = change
+    recomendado, motivo = _recommend_cycle(
+        _secao(fit, "project"),
+        change,
+        sorted(risk),
+        fit.get("trivial") is True,
+        str(_secao(fit, "task_profile").get("domain") or data.get("domain") or "coding"),
+    )
+    fit["recommended_cycle"] = recomendado
+    fit["recommended_reason"] = motivo
+    data["fit"] = fit
+    return change
+
+
+def _escalation_guard(data: dict[str, Any]) -> str | None:
+    """Impede que uma rota curta valide um diff que já passou do limite.
+
+    A faixa é a mesma de P0-1 (5 arquivos/200 linhas para C-S). O SURGICAL e
+    o VERIFY recalculam o diff; se ele cresceu, a tarefa precisa do ciclo
+    completo, não de uma verificação curta.
+    """
+    fit = _secao(data, "fit")
+    cycle = str(fit.get("cycle") or ("trivial" if fit.get("trivial") is True else ""))
+    band = str(_secao(fit, "change").get("band") or "")
+    if cycle == "trivial" and band in {"S", "M", "L", "XL"}:
+        return f"diff faixa {band} passou do trivial; use o kata-agile ou o ciclo completo"
+    if cycle == "agile" and band in {"M", "L", "XL"}:
+        return f"diff faixa {band} passou do limite C-S; use o ciclo completo"
+    return None
+
+
 def _risk_guard(data: dict[str, Any]) -> str | None:
     """Bloqueia VERIFY de uma rota curta quando há risco estrutural.
 
@@ -1488,9 +1557,11 @@ def _step_verify(
     `started_at` sem `ran_at` posterior é a marca da interrupção.
     """
     _print_header("4. GOAL-DRIVEN — Verificação de qualidade")
-    risco = _risk_guard(data)
-    if risco:
-        print(f"  ❌ {risco}")
+    _refresh_fit_change(data)
+    motivos = [motivo for motivo in (_escalation_guard(data), _risk_guard(data)) if motivo]
+    if motivos:
+        for motivo in motivos:
+            print(f"  ❌ {motivo}")
         agora = datetime.now(UTC).isoformat(timespec="seconds")
         verify = dict(_secao(data, "verify"))
         verify["started_at"] = agora

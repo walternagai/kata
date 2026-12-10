@@ -100,6 +100,10 @@ confirma que ela bastou:
 a profundidade (`smoke`, `targeted`, `full`, `adversarial`). O audit marca
 `degraded` quando uma mudança M/L/XL foi roteada como trivial/agile.
 
+O gate `kata --verify-task` recalcula o diff antes de rodar e recusa a rota
+curta se a faixa subiu para M/L/XL; a mensagem manda para o ciclo completo.
+A reavaliação não depende só do DECLARE: o VERIFY também é uma barreira.
+
 ## Fase 1: FIT
 
 Carregue `kata-fit` com `exec_command` (leia o `SKILL.md` indicado no índice de skills) e siga-o. Diferença em relação ao ciclo

@@ -621,6 +621,31 @@ class TestStepVerify:
         captured = capsys.readouterr()
         assert "APROVADO" in captured.out
 
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.run_all")
+    def test_verify_rejects_short_cycle_when_the_diff_grows(
+        self, mock_run_all, mock_diff_stats, capsys
+    ) -> None:
+        """P1-4: o diff real de 6 arquivos/201 linhas estoura C-S."""
+        mock_diff_stats.return_value = ([f"m{i}.py" for i in range(6)], 201)
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "fit": {
+                "answered": True,
+                "reason": "mudança pequena",
+                "cycle": "agile",
+                "trivial": False,
+                "change": {"risk_flags": []},
+            },
+        }
+        result = cli._step_verify("t", data)
+        assert result["status"] == "rejected"
+        assert result["fit"]["change"]["band"] == "M"
+        assert result["fit"]["recommended_cycle"] == "full"
+        assert "passou do limite C-S" in capsys.readouterr().out
+        mock_run_all.assert_not_called()
+
     @patch("kata.cli.run_all")
     def test_verify_rejects_short_cycle_for_auth(self, mock_run_all, capsys) -> None:
         """P0-5: auth não pode ser validado por ciclo trivial/agile."""

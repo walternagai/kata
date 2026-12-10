@@ -1,0 +1,834 @@
+{
+  "generated_at": "2026-12-10T19:58:06+00:00",
+  "root": "/home/walternagai/dev/ninja-apps",
+  "projects": {
+    "total": 51,
+    "bands": {
+      "XL": 5,
+      "M": 24,
+      "L": 9,
+      "S": 13
+    },
+    "prod_loc_total": 917051,
+    "prod_files_total": 3949,
+    "test_files_total": 2235,
+    "with_config": 27,
+    "gates": {
+      "70": 18,
+      "60": 1,
+      "ausente": 25,
+      "0": 1,
+      "90": 4,
+      "85": 1,
+      "80": 1
+    },
+    "typecheck_declared": 4,
+    "verification": {
+      "full": 24,
+      "partial": 20,
+      "none": 5,
+      "observational": 2
+    },
+    "stacks": {
+      "python": 35,
+      "typescript": 20,
+      "rust": 7,
+      "javascript": 9,
+      "go": 1
+    },
+    "with_tasks": 40
+  },
+  "project_items": [
+    {
+      "name": "ami",
+      "profile": "XL",
+      "prod_loc": 44992,
+      "prod_files": 271,
+      "test_files": 270,
+      "stacks": [
+        "python",
+        "typescript",
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "ayumi",
+      "profile": "M",
+      "prod_loc": 8255,
+      "prod_files": 99,
+      "test_files": 14,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 60.0,
+      "commands_declared": true
+    },
+    {
+      "name": "baren",
+      "profile": "M",
+      "prod_loc": 6394,
+      "prod_files": 31,
+      "test_files": 17,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "dogu-sh",
+      "profile": "L",
+      "prod_loc": 43014,
+      "prod_files": 120,
+      "test_files": 0,
+      "stacks": [
+        "javascript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "eizo",
+      "profile": "M",
+      "prod_loc": 9008,
+      "prod_files": 32,
+      "test_files": 47,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "genkibot",
+      "profile": "S",
+      "prod_loc": 4686,
+      "prod_files": 24,
+      "test_files": 12,
+      "stacks": [
+        "javascript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "hanamaru",
+      "profile": "S",
+      "prod_loc": 0,
+      "prod_files": 0,
+      "test_files": 0,
+      "stacks": [],
+      "verification": "none",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kachi",
+      "profile": "M",
+      "prod_loc": 5112,
+      "prod_files": 94,
+      "test_files": 21,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kai",
+      "profile": "L",
+      "prod_loc": 14980,
+      "prod_files": 143,
+      "test_files": 56,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kakebo",
+      "profile": "M",
+      "prod_loc": 13811,
+      "prod_files": 82,
+      "test_files": 12,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kakehashi",
+      "profile": "S",
+      "prod_loc": 0,
+      "prod_files": 0,
+      "test_files": 0,
+      "stacks": [],
+      "verification": "none",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kakushi",
+      "profile": "M",
+      "prod_loc": 6885,
+      "prod_files": 32,
+      "test_files": 24,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kaname",
+      "profile": "L",
+      "prod_loc": 18363,
+      "prod_files": 114,
+      "test_files": 59,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kanso",
+      "profile": "M",
+      "prod_loc": 4240,
+      "prod_files": 94,
+      "test_files": 29,
+      "stacks": [
+        "typescript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kata",
+      "profile": "M",
+      "prod_loc": 13923,
+      "prod_files": 73,
+      "test_files": 58,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kata-gauntlet",
+      "profile": "M",
+      "prod_loc": 10115,
+      "prod_files": 61,
+      "test_files": 49,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kata-system-one",
+      "profile": "M",
+      "prod_loc": 8697,
+      "prod_files": 57,
+      "test_files": 47,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kaze",
+      "profile": "M",
+      "prod_loc": 9306,
+      "prod_files": 25,
+      "test_files": 34,
+      "stacks": [],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "keiko",
+      "profile": "L",
+      "prod_loc": 21527,
+      "prod_files": 125,
+      "test_files": 59,
+      "stacks": [
+        "python",
+        "typescript",
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kenshin",
+      "profile": "S",
+      "prod_loc": 1259,
+      "prod_files": 8,
+      "test_files": 0,
+      "stacks": [],
+      "verification": "partial",
+      "gate": 0.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kiban",
+      "profile": "S",
+      "prod_loc": 3785,
+      "prod_files": 6,
+      "test_files": 0,
+      "stacks": [],
+      "verification": "none",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kintsugi",
+      "profile": "M",
+      "prod_loc": 12929,
+      "prod_files": 32,
+      "test_files": 11,
+      "stacks": [
+        "python"
+      ],
+      "verification": "full",
+      "gate": 90.0,
+      "commands_declared": true
+    },
+    {
+      "name": "koen",
+      "profile": "XL",
+      "prod_loc": 79006,
+      "prod_files": 284,
+      "test_files": 250,
+      "stacks": [
+        "typescript",
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kokoro",
+      "profile": "M",
+      "prod_loc": 6519,
+      "prod_files": 15,
+      "test_files": 13,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "kotae",
+      "profile": "M",
+      "prod_loc": 11132,
+      "prod_files": 52,
+      "test_files": 40,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "kunai",
+      "profile": "S",
+      "prod_loc": 3073,
+      "prod_files": 25,
+      "test_files": 12,
+      "stacks": [
+        "go"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "manabi",
+      "profile": "M",
+      "prod_loc": 9602,
+      "prod_files": 93,
+      "test_files": 29,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "matsuri",
+      "profile": "XL",
+      "prod_loc": 46367,
+      "prod_files": 260,
+      "test_files": 205,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "mawari",
+      "profile": "L",
+      "prod_loc": 27003,
+      "prod_files": 127,
+      "test_files": 78,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "mekiki",
+      "profile": "L",
+      "prod_loc": 22794,
+      "prod_files": 87,
+      "test_files": 61,
+      "stacks": [
+        "typescript",
+        "rust"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "michi",
+      "profile": "S",
+      "prod_loc": 984,
+      "prod_files": 17,
+      "test_files": 6,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "migaki",
+      "profile": "S",
+      "prod_loc": 88,
+      "prod_files": 11,
+      "test_files": 0,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "observational",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "miru",
+      "profile": "M",
+      "prod_loc": 18158,
+      "prod_files": 76,
+      "test_files": 84,
+      "stacks": [
+        "python"
+      ],
+      "verification": "full",
+      "gate": 85.0,
+      "commands_declared": true
+    },
+    {
+      "name": "mitasu",
+      "profile": "S",
+      "prod_loc": 900,
+      "prod_files": 11,
+      "test_files": 11,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "mu-tsugu",
+      "profile": "XL",
+      "prod_loc": 86632,
+      "prod_files": 121,
+      "test_files": 90,
+      "stacks": [
+        "python"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "mushin",
+      "profile": "L",
+      "prod_loc": 20009,
+      "prod_files": 145,
+      "test_files": 91,
+      "stacks": [
+        "python"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "nagare",
+      "profile": "M",
+      "prod_loc": 9364,
+      "prod_files": 85,
+      "test_files": 7,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "ninja-apps.work",
+      "profile": "L",
+      "prod_loc": 52089,
+      "prod_files": 107,
+      "test_files": 0,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "observational",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "seiryu",
+      "profile": "XL",
+      "prod_loc": 186168,
+      "prod_files": 395,
+      "test_files": 238,
+      "stacks": [
+        "python",
+        "javascript"
+      ],
+      "verification": "full",
+      "gate": 90.0,
+      "commands_declared": true
+    },
+    {
+      "name": "shiho",
+      "profile": "S",
+      "prod_loc": 4730,
+      "prod_files": 12,
+      "test_files": 37,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "shime",
+      "profile": "M",
+      "prod_loc": 13077,
+      "prod_files": 80,
+      "test_files": 12,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "shiori",
+      "profile": "L",
+      "prod_loc": 14741,
+      "prod_files": 117,
+      "test_files": 19,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": true
+    },
+    {
+      "name": "sumi",
+      "profile": "M",
+      "prod_loc": 7817,
+      "prod_files": 43,
+      "test_files": 34,
+      "stacks": [
+        "typescript",
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 90.0,
+      "commands_declared": true
+    },
+    {
+      "name": "takumi",
+      "profile": "S",
+      "prod_loc": 1419,
+      "prod_files": 13,
+      "test_files": 12,
+      "stacks": [
+        "python"
+      ],
+      "verification": "partial",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "tegaki",
+      "profile": "M",
+      "prod_loc": 10647,
+      "prod_files": 88,
+      "test_files": 23,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 90.0,
+      "commands_declared": true
+    },
+    {
+      "name": "toji",
+      "profile": "S",
+      "prod_loc": 35,
+      "prod_files": 1,
+      "test_files": 0,
+      "stacks": [],
+      "verification": "none",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "tsumugu",
+      "profile": "M",
+      "prod_loc": 5774,
+      "prod_files": 34,
+      "test_files": 7,
+      "stacks": [
+        "python"
+      ],
+      "verification": "full",
+      "gate": 80.0,
+      "commands_declared": true
+    },
+    {
+      "name": "tsuzuri",
+      "profile": "M",
+      "prod_loc": 7379,
+      "prod_files": 32,
+      "test_files": 21,
+      "stacks": [
+        "typescript",
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "waza",
+      "profile": "S",
+      "prod_loc": 856,
+      "prod_files": 9,
+      "test_files": 1,
+      "stacks": [],
+      "verification": "none",
+      "gate": null,
+      "commands_declared": false
+    },
+    {
+      "name": "yomuOS",
+      "profile": "M",
+      "prod_loc": 5187,
+      "prod_files": 50,
+      "test_files": 2,
+      "stacks": [
+        "rust"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    },
+    {
+      "name": "yomuPDF",
+      "profile": "M",
+      "prod_loc": 4220,
+      "prod_files": 36,
+      "test_files": 33,
+      "stacks": [
+        "python",
+        "typescript"
+      ],
+      "verification": "full",
+      "gate": 70.0,
+      "commands_declared": true
+    }
+  ],
+  "tasks": {
+    "total": 2526,
+    "files": {
+      "0": 393,
+      "1": 223,
+      "2-3": 581,
+      "4-10": 938,
+      "11+": 391
+    },
+    "files_stats": {
+      "median": 4,
+      "p75": 7,
+      "p90": 13,
+      "p99": 31,
+      "max": 115
+    },
+    "trivial": {
+      "true": 81,
+      "multi_file": 46,
+      "files_4_10": 9,
+      "kind": {
+        "(vazio)": 2480,
+        "borda": 46
+      }
+    },
+    "routes": {
+      "code-loop": 2102,
+      "question": 127,
+      "plan-first": 214,
+      "research": 63,
+      "(vazio)": 18,
+      "inference": 2
+    },
+    "cycles": {
+      "(vazio)": 2507,
+      "research": 2,
+      "full": 16,
+      "agile": 1
+    },
+    "recommended": {
+      "(vazio)": 2507,
+      "plan-first": 1,
+      "full": 9,
+      "agile": 9
+    },
+    "fit_skipped": 145,
+    "think_skipped": 187,
+    "status": {
+      "approved": 2298,
+      "think-complete": 110,
+      "wontfix": 1,
+      "draft": 83,
+      "rejected": 29,
+      "split-into-subtasks": 1,
+      "archived": 1,
+      "plan-in-progress": 1,
+      "committed": 1,
+      "closed-with-caveats": 1
+    },
+    "hand_back": 2,
+    "attempts_total": 2053,
+    "attempts_avg": 0.8127474267616785,
+    "change_band": {
+      "(vazio)": 2515,
+      "XL": 1,
+      "T": 8,
+      "S": 1,
+      "M": 1
+    },
+    "verification_depth": {
+      "(vazio)": 2521,
+      "targeted": 2,
+      "full": 3
+    },
+    "task_kind": {
+      "(vazio)": 2524,
+      "review": 2
+    },
+    "quality_bar": {
+      "(vazio)": 2521,
+      "manual": 2,
+      "gate": 3
+    },
+    "phase_set_lengths": {
+      "(vazio)": 2507,
+      "2": 2,
+      "0": 14,
+      "5": 1,
+      "9": 2
+    },
+    "with_phase_set": 5,
+    "route_policy_version": {
+      "(vazio)": 2508,
+      "1": 18
+    },
+    "kata_version": {
+      "0.10.0": 323,
+      "(vazio)": 2052,
+      "0.19.0": 2,
+      "0.8.1": 1,
+      "0.9.1": 5,
+      "0.7.5": 13,
+      "0.8.0": 21,
+      "0.13.0": 17,
+      "0.9.0": 1,
+      "0.18.0": 82,
+      "0.12.0": 1,
+      "1.0": 3,
+      "skill-manual": 5
+    },
+    "with_change_files": 11,
+    "with_change_lines": 11,
+    "unreadable": 37
+  }
+}

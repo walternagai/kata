@@ -650,7 +650,7 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   cache invalidado por commit; testes com fixtures S/M/L/XL; `--profile`
   reutiliza o mesmo cálculo.
 - **Depende de:** P0-3.
-- **Estado:** implementado no commit `34a95d1`; `--verify-task` passou com
+- **Estado:** implementado nos commits `34a95d1` + `2679502`; `--verify-task` passou com
   coverage 95,0% e o `--audit` ficou limpo.
 
 #### P1-2 — Adicionar perfil da tarefa e barra de qualidade
@@ -819,7 +819,7 @@ implementado; as demais permanecem em `think-complete` até a execução.
 
 | Item | Task | Status | Evidência |
 |---|---|---|---|
-| P1-1 | `.kata/p1-1-contexto-do-projeto.yaml` | `approved` | commit `34a95d1`, gate verde, audit limpo |
+| P1-1 | `.kata/p1-1-contexto-do-projeto.yaml` | `approved` | commits `34a95d1` + `2679502`, gate verde, audit limpo |
 | P1-2 | `.kata/p1-2-perfil-e-barra.yaml` | `think-complete` | aguardando implementação |
 | P1-3 | `.kata/p1-3-recomendar-rota.yaml` | `think-complete` | aguardando implementação |
 | P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `think-complete` | aguardando implementação |

@@ -611,6 +611,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   explícita; testes de escalada e de não escalada; `--audit` detecta
   escalonamento perdido.
 - **Depende de:** P0-3.
+- **Estado:** implementado no commit `d2f5e4f`; `--verify-task` passou com
+  coverage 95,0% e o `--audit` ficou limpo.
 
 #### P0-5 — Tornar risco e AUTH obrigatórios
 
@@ -798,14 +800,13 @@ neste repositório; o roadmap é o registro versionado.
 | P0-1 | `.kata/p0-1-escada-de-tamanho.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
 | P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `approved` | commit `958ac4c`, gate verde, audit limpo |
 | P0-3 | `.kata/p0-3-registrar-decisao-rota.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
-| P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `think-complete` | aguardando implementação |
+| P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `approved` | commit `d2f5e4f`, gate verde, audit limpo |
 | P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `think-complete` | aguardando implementação |
 
 P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; P0-2 veio no
-commit `958ac4c`. O gate de coverage mediu 95,0% nos três e o `--audit`
-graduou FIT/THINK/SURGICAL/VERIFY como followed. P1 e P2 permanecem no
-backlog até a priorização; criar 16 tasks de uma vez antes de validar os P0
-seria fragmentação prematura.
+commit `958ac4c`; P0-4 no commit `d2f5e4f`. O gate de coverage mediu 95,0%
+nos quatro e o `--audit` graduou FIT/THINK/SURGICAL/VERIFY como followed.
+P0-5 e o backlog P1/P2 permanecem até a priorização.
 
 ---
 

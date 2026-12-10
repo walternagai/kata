@@ -571,6 +571,11 @@ tasks `approved` não são reabertas.
   `fit.reason` não estiver vazio; (3) marcar `trivial:false` e reabrir a
   task quando houver mais de 5 arquivos ou reason vazio. O script é local
   (`.kata` é ignorado) e deve rodar com backup.
+- **Migração executada em 2026-12-10:** `scripts/migrate_trivial_tasks.py`
+  (com `--dry-run`/`--apply` e backup) encontrou 82 tarefas: 46 receberam
+  `trivial_kind: borda`, 1 (`ami/venv-rebuild`, 8 arquivos) foi marcada
+  `trivial: false` para revisão e 35 continuam `strict`. Backups em
+  `.kata/.backup-trivial-<timestamp>/` de cada projeto.
 - **Depende de:** P0-1.
 - **Estado:** implementado no commit `958ac4c`; `--verify-task` passou com
   coverage 95,0% e o `--audit` ficou limpo.

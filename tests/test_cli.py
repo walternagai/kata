@@ -1335,6 +1335,48 @@ class TestPrintAudit:
         assert "Fases: fit → think → declare → verify → report" in out
 
 
+class TestProfileMode:
+    """P2-1: perfil do projeto e recomendação sem criar tarefa."""
+
+    @patch("kata.cli.diff_stats", return_value=([], 0))
+    @patch("kata.cli.project_profile")
+    def test_profile_without_diff(self, mock_profile, mock_diff, capsys) -> None:
+        mock_profile.return_value = {
+            "profile": "M",
+            "prod_loc": 1200,
+            "prod_files": 12,
+            "test_files": 3,
+            "stacks": ["python"],
+            "verification": "full",
+            "gate": 70.0,
+            "commands_declared": True,
+        }
+        assert cli._profile() == 0
+        out = capsys.readouterr().out
+        assert "Faixa: M" in out
+        assert "Stacks: python" in out
+        assert "Diff atual: nenhum" in out
+        assert "depende da mudança" in out
+
+    @patch("kata.cli.diff_stats", return_value=(["a.py", "b.py", "c.py"], 42))
+    @patch("kata.cli.project_profile")
+    def test_profile_with_diff_recommends(self, mock_profile, mock_diff, capsys) -> None:
+        mock_profile.return_value = {
+            "profile": "M",
+            "prod_loc": 1200,
+            "prod_files": 12,
+            "test_files": 3,
+            "stacks": ["python"],
+            "verification": "full",
+            "gate": 70.0,
+            "commands_declared": True,
+        }
+        assert cli._profile() == 0
+        out = capsys.readouterr().out
+        assert "Diff atual: 3 arquivo(s), 42 linha(s) — faixa S" in out
+        assert "Recomendação: agile" in out
+
+
 class TestMainInit:
     """Testa o modo --init via main()."""
 

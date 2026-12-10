@@ -307,6 +307,6 @@ def project_profile(cwd: Path | None = None, *, use_cache: bool = True) -> dict[
         "stacks": stacks,
         **verification,
     }
-    if commit:
+    if commit and use_cache:
         _write_cache(base, commit, profile)
     return profile

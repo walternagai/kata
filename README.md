@@ -91,6 +91,7 @@ Não precisa adotar tudo de uma vez — cada peça funciona sozinha:
 |---|---|
 | um gate de qualidade no CI | `kata --check-only` (com `--json` para ler o resultado num script) |
 | conferir se o agente fez o que disse numa tarefa concluída | `kata --task <nome> --judge --require-verified` |
+| ver o perfil do projeto e a rota sugerida antes de começar | `kata --profile` |
 | o ciclo completo, guiado pelo agente | `/kata`, `@kata`, `$kata` ou `/skill:kata` |
 | um ciclo curto para tarefa pequena | `/kata-agile` (e equivalentes) |
 
@@ -540,6 +541,7 @@ interpretador onde o pacote foi instalado com `pip` — com `pipx`, só o binár
 | `--report` | `False` | Gera relatório outcome-first de tarefa concluída |
 | `--audit` | `False` | Gradua as fases da tarefa: followed / skipped / faked / degraded |
 | `--doctor [FRONTEND]` | todos | Confere as skills de fase de todos os frontends ou só do selecionado. Não combina com outros modos nem com `--task` |
+| `--profile` / `--sizing` | `False` | Mostra o perfil do projeto e, se houver diff, a faixa e a rota sugerida. Não cria tarefa nem altera arquivos |
 | `--install FRONTEND` | (nenhum) | Copia as skills empacotadas para `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` ou `all`. Pi, Tau e Codex só são instalados se o executável estiver no `PATH`; o Antigravity também é detectado pelo config dir existente |
 | `--uninstall` | (nenhum) | Remove as skills do `--install` (só o que o Kata criou) |
 | `--force` | `False` | Só com `--install`: guarda personalização existente em `.bak` e substitui |
@@ -549,7 +551,7 @@ interpretador onde o pacote foi instalado com `pip` — com `pipx`, só o binár
 | `--cov-source` | auto-detectado | Pacote fonte para coverage: lê `[tool.coverage.run] source` do `pyproject.toml`, com fallback `src` |
 | `--gate` | `verify.gate`, senão `70` | Gate mínimo de coverage (%) |
 | `--trusted-base` | (nenhum) | Só com `--judge`: ref que o agente não controla (ex.: `origin/main` no CI); o piso do diff vira `merge-base(ref, HEAD)` e o teto do YAML é ignorado; sem merge-base (ex.: clone raso) sai 1 sem julgar |
-| `--json` | `False` | Com `--judge`, `--audit`, `--doctor`, `--verify-task` ou `--check-only`: imprime um objeto JSON no stdout (`mode`, `exit_code`, o resultado do modo e `error` se ele parar antes) e manda o texto humano para o stderr |
+| `--json` | `False` | Com `--judge`, `--audit`, `--doctor`, `--verify-task`, `--check-only` ou `--profile`: imprime um objeto JSON no stdout (`mode`, `exit_code`, o resultado do modo e `error` se ele parar antes) e manda o texto humano para o stderr |
 
 Essas flags configuram os **defaults Python**. Um papel declarado em
 `.kata/config.yaml` roda verbatim, e as flags de caminho daquele papel

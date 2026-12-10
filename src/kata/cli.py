@@ -1635,6 +1635,65 @@ def _risk_guard(data: dict[str, Any]) -> str | None:
     return None
 
 
+def _profile() -> int:
+    """Mostra o perfil do projeto e, se houver diff, a recomendação de rota."""
+    projeto = project_profile(use_cache=False)
+    try:
+        files, lines = diff_stats()
+    except OSError:
+        files, lines = [], 0
+    tem_diff = bool(files) or lines > 0
+    if tem_diff:
+        change = {
+            "files": len(files),
+            "lines": lines,
+            "band": classify_change(len(files), lines),
+            "risk_flags": detect_risk_flags(files),
+        }
+        recomendado, motivo = _recommend_cycle(
+            projeto,
+            change,
+            change["risk_flags"] if isinstance(change["risk_flags"], list) else [],
+            is_trivial(files, lines),
+            "coding",
+        )
+    else:
+        change = {"files": 0, "lines": 0, "band": "", "risk_flags": []}
+        recomendado, motivo = "", "sem diff medido — a recomendação depende da mudança"
+
+    stacks = projeto.get("stacks") or []
+    gate = projeto.get("gate")
+    comandos = (
+        "com comandos declarados" if projeto.get("commands_declared") else "defaults/observação"
+    )
+    print(f"  Caminho: {Path.cwd()}")
+    print(
+        f"  Faixa: {projeto.get('profile') or '?'} "
+        f"({projeto.get('prod_loc', '?')} linhas, "
+        f"{projeto.get('prod_files', '?')} arquivos de produção)"
+    )
+    print(f"  Testes: {projeto.get('test_files', '?')} arquivo(s)")
+    print(f"  Stacks: {', '.join(stacks) if stacks else '—'}")
+    gate_txt = f"{gate:g}%" if isinstance(gate, (int, float)) else "não declarado"
+    print(f"  Verificação: {projeto.get('verification') or '?'} ({comandos}; gate {gate_txt})")
+    if tem_diff:
+        print(
+            f"  Diff atual: {change['files']} arquivo(s), {change['lines']} linha(s) "
+            f"— faixa {change['band']}"
+        )
+        print(f"  Recomendação: {recomendado or '?'} — {motivo}")
+    else:
+        print("  Diff atual: nenhum")
+        print(f"  Recomendação: {motivo}")
+    _registra_json(
+        project=projeto,
+        change=change,
+        recommended_cycle=recomendado,
+        recommended_reason=motivo,
+    )
+    return 0
+
+
 def _step_verify(
     task: str,
     data: dict[str, Any],
@@ -2521,6 +2580,7 @@ _MODOS_DE_ACAO: tuple[str, ...] = (
     "plan",
     "check_only",
     "init_config",
+    "profile",
 )
 
 # `--verify-task`, `--artifact-task` e `--stamp` já nomeiam a tarefa: `--task`
@@ -2538,7 +2598,14 @@ _SO_COM: dict[str, str] = {
 
 
 # R13-6: os modos cujo resultado um agente lê para decidir o próximo passo.
-_MODOS_COM_JSON: tuple[str, ...] = ("judge", "audit", "doctor", "verify_task", "check_only")
+_MODOS_COM_JSON: tuple[str, ...] = (
+    "judge",
+    "audit",
+    "doctor",
+    "verify_task",
+    "check_only",
+    "profile",
+)
 
 # Preenchido pelo modo em execução quando há `--json`; `None` fora dele.
 _saida_json: dict[str, Any] | None = None
@@ -2683,6 +2750,16 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(
             "Propõe .kata/config.yaml a partir do manifesto (package.json, go.mod, "
             "Cargo.toml) para projetos que não são Python. Não sobrescreve um config existente"
+        ),
+    )
+    parser.add_argument(
+        "--profile",
+        "--sizing",
+        dest="profile",
+        action="store_true",
+        help=(
+            "Mostra o perfil do projeto e, se houver diff, a recomendação de rota. "
+            "Não cria tarefa nem altera arquivos"
         ),
     )
     parser.add_argument(
@@ -2848,6 +2925,10 @@ def _executa(args: argparse.Namespace) -> None:
         estados = doctor(None if args.doctor == "all" else args.doctor)
         _registra_json(frontends=[asdict(estado) for estado in estados])
         sys.exit(_print_doctor(estados))
+
+    if args.profile:
+        _print_header("PROFILE — Perfil do projeto e rota sugerida")
+        sys.exit(_profile())
 
     # --init-config cria o config; vem antes de load_verify_config(), porque um
     # config quebrado não pode impedir justamente o comando que o substituiria.

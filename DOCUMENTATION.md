@@ -513,6 +513,7 @@ the sdist by its required root files.
 | `kata --audit [--task TASK]` | Grade the task phases as followed / skipped / faked / degraded, with the concrete risk of each (fable-method audit) |
 | `kata --init-config` | Propose `.kata/config.yaml` from the project's manifest for non-Python projects. Node (`package.json`): one role per existing script (`lint`, `typecheck`, `test` — npm's `no test specified` placeholder is skipped —, and `coverage`/`test:coverage`/`test:cov` with the istanbul text-summary pattern), run through the package manager its lockfile names (pnpm, yarn, bun, else npm). Go (`go.mod`): `go vet ./...` and `go test -count=1 ./...`. Rust (`Cargo.toml`): `cargo test` (clippy only as a comment, since it is an optional component). Go and Rust get no coverage: a total needs two commands or a shell. Python projects get nothing written (the defaults apply); a polyglot or unknown project, an existing config, or an unreadable `package.json` exits `1`. The written file is loaded back through the config validator before success is reported |
 | `kata --doctor [FRONTEND]` | Check phase skills for all frontends or just one, and report whether they are installed as links, copies, or both; missing optional skills and advisors only warn |
+| `kata --profile` / `--sizing` | Show the project profile and, when there is a diff, the measured band and the suggested route; read-only, no task is created |
 | `kata --install FRONTEND` | Copy bundled resources without a checkout: `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` or `all`. Pi, Tau, and Codex are installed only when their executable is on `PATH`; Antigravity is also installed when its config dir exists |
 | `kata --uninstall FRONTEND` | Remove what `--install` created (only what Kata itself wrote) |
 | `kata --force` | With `--install`: back up existing customization to `.bak` and replace it |
@@ -523,7 +524,8 @@ Mode combinations are validated by the CLI from one table
 
 - the action modes — `--doctor`, `--install`, `--uninstall`, `--verify-task`,
   `--artifact-task`, `--stamp`, `--init`, `--audit`, `--report`, `--judge`,
-  `--plan`, `--check-only` and `--init-config` — exclude each other two by two;
+  `--plan`, `--check-only`, `--init-config` and `--profile` — exclude each
+  other two by two;
 - `--task` only modifies `--init`, `--plan`, `--judge`, `--report` and
   `--audit` (or the interactive cycle). `--verify-task`, `--artifact-task` and
   `--stamp` name their own task, and `--doctor`/`--install`/`--uninstall` are
@@ -531,7 +533,7 @@ Mode combinations are validated by the CLI from one table
 - `--trusted-base` and `--require-verified` need `--judge`, `--criterion-met`
   needs `--verify-task`, `--commit` needs `--stamp`, `--force` needs
   `--install`, and `--json` needs one of `--judge`, `--audit`, `--doctor`,
-  `--verify-task` or `--check-only`.
+  `--verify-task`, `--check-only` or `--profile`.
 
 A rejected combination exits `2`, as any other argparse error.
 

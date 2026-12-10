@@ -782,6 +782,10 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   falso escalonamento, escalonamento perdido e custo por tarefa concluída;
   `route_policy_version` gravado; nenhuma automação por padrão.
 - **Depende de:** P0-3, P1-4 e P2-2.
+- **Estado:** implementado no commit `ed8f2a5`; o relatório
+  `docs/replay-routing-v1.md` foi gerado com 2.524 tarefas. A task também
+  foi marcada como `sobredimensionamento` pelo próprio audit (5 arquivos,
+  recomendação `agile`, execução `full`) — novo exemplo ao vivo do P2-2.
 
 #### P2-4 — Documentar a régua por faixa
 
@@ -849,11 +853,11 @@ as demais permanecem em `think-complete`.
 |---|---|---|---|
 | P2-1 | `.kata/p2-1-profile-sizing.yaml` | `approved` | commit `5bef149`, gate verde, audit limpo |
 | P2-2 | `.kata/p2-2-audit-rota.yaml` | `approved` | commit `1bb5903`, gate verde; audit flagged over-dimensioning |
-| P2-3 | `.kata/p2-3-shadow-replay.yaml` | `think-complete` | aguardando implementação |
+| P2-3 | `.kata/p2-3-shadow-replay.yaml` | `approved` | commit `ed8f2a5`; relatório gerado; audit flagged over-dimensioning |
 | P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `think-complete` | aguardando implementação |
 | P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `think-complete` | aguardando implementação |
 
-Próximo passo sugerido: P2-3 (shadow mode, replay e controles).
+Próximo passo sugerido: P2-4 (documentação por faixa).
 
 ---
 

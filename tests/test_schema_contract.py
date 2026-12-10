@@ -34,7 +34,7 @@ ORQUESTRADORES = [
 # lê `status`, `done` e o bloco `verify` do YAML da tarefa, e nunca esteve na
 # varredura. `install.py` fica de fora de propósito — o `data.get("files")`
 # dele é o marcador `.kata-managed`, não a tarefa.
-FONTES_DE_LEITURA = ("cli.py", "judge.py", "report.py", "verify.py")
+FONTES_DE_LEITURA = ("cli.py", "judge.py", "report.py", "verify.py", "replay.py")
 
 
 def _schema_documentado(arquivo: str) -> dict:

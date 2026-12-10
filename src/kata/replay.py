@@ -338,11 +338,23 @@ def main(argv: list[str] | None = None) -> int:
         help="Arquivo Markdown de saída; use '-' para stdout",
     )
     parser.add_argument("--json", action="store_true", help="Imprime o relatório JSON no stdout")
+    parser.add_argument(
+        "--json-output",
+        type=Path,
+        default=None,
+        help="Grava o relatório JSON neste caminho (dados brutos reproduzíveis)",
+    )
     args = parser.parse_args(argv)
 
     records, warnings = load_records(args.root)
     report = build_report(records, warnings, args.root)
     markdown = render_markdown(report)
+    if args.json_output is not None:
+        args.json_output.parent.mkdir(parents=True, exist_ok=True)
+        args.json_output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
     if args.output is not None and str(args.output) != "-":
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(markdown, encoding="utf-8")

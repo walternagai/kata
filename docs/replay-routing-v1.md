@@ -1,6 +1,6 @@
 # Replay da política de roteamento — v1
 
-Gerado em `2026-12-10T18:51:07+00:00` a partir de `/home/walternagai/dev/ninja-apps`.
+Gerado em `2026-12-10T19:02:54+00:00` a partir de `/home/walternagai/dev/ninja-apps`.
 
 > **Sombra, não automação.** O replay lê tarefas concluídas e compara
 > a recomendação com a rota observada. Não altera YAML nem executa
@@ -13,10 +13,10 @@ Avisos de leitura: 37 (ver JSON).
 
 | Política | Tarefas | Concordância | Política mais longa | Política mais curta | Escalonamento perdido | Falso escalonamento | Aprovadas | Tentativas/tarefa | Fases/tarefa |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| policy-v1 | 1744 | 540 | 63 | 1141 | 2 | 1038 | 1639 | 0.83 | 0.00 |
-| always-agile | 2121 | 0 | 82 | 2039 | 4 | 1920 | 2015 | 0.85 | 0.00 |
-| always-full | 2121 | 2039 | 82 | 0 | 4 | 0 | 2015 | 0.85 | 0.00 |
-| by-size | 2121 | 910 | 47 | 1164 | 1 | 1061 | 2015 | 0.85 | 0.00 |
+| policy-v1 | 1744 | 541 | 63 | 1140 | 2 | 1039 | 1641 | 0.83 | 0.00 |
+| always-agile | 2121 | 1 | 82 | 2038 | 4 | 1921 | 2017 | 0.85 | 0.00 |
+| always-full | 2121 | 2038 | 83 | 0 | 4 | 0 | 2017 | 0.85 | 0.00 |
+| by-size | 2121 | 911 | 47 | 1163 | 1 | 1062 | 2017 | 0.85 | 0.00 |
 
 ## Leitura
 

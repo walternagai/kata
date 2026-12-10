@@ -104,6 +104,21 @@ def test_render_markdown_has_policy_table(tmp_path: Path) -> None:
 def test_main_writes_the_report(tmp_path: Path) -> None:
     root = _fixture(tmp_path)
     output = tmp_path / "out" / "report.md"
-    assert replay.main(["--root", str(root), "--output", str(output)]) == 0
+    json_output = tmp_path / "out" / "report.json"
+    assert (
+        replay.main(
+            [
+                "--root",
+                str(root),
+                "--output",
+                str(output),
+                "--json-output",
+                str(json_output),
+            ]
+        )
+        == 0
+    )
     assert output.is_file()
+    assert json_output.is_file()
     assert "policy-v1" in output.read_text(encoding="utf-8")
+    assert '"policies"' in json_output.read_text(encoding="utf-8")

@@ -814,6 +814,10 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   limitações e recomendação de próxima iteração; link a partir do roadmap;
   dados brutos ou script de reprodução versionados.
 - **Depende de:** P2-3.
+- **Relatório:** [`calibracao-routing-v1.md`](calibracao-routing-v1.md);
+  dados brutos em [`replay-routing-v1.json`](replay-routing-v1.json).
+- **Estado:** implementado no commit `8e0f6ab`; verificação targeted e
+  `--audit` limpo.
 
 ### 5.4 Tasks P0 criadas
 

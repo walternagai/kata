@@ -629,6 +629,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   testes provam que `fit.trivial=true` ou diff de 1 arquivo não rebaixam;
   documentação da matriz de risco atualizada.
 - **Depende de:** P0-1.
+- **Estado:** implementado no commit `ee6c53f`; `--verify-task` passou com
+  coverage 95,0% e o `--audit` ficou limpo.
 
 ### 5.2 P1 — roteamento por contexto, perfil e verificação
 
@@ -801,12 +803,13 @@ neste repositório; o roadmap é o registro versionado.
 | P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `approved` | commit `958ac4c`, gate verde, audit limpo |
 | P0-3 | `.kata/p0-3-registrar-decisao-rota.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
 | P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `approved` | commit `d2f5e4f`, gate verde, audit limpo |
-| P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `think-complete` | aguardando implementação |
+| P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `approved` | commit `ee6c53f`, gate verde, audit limpo |
 
 P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; P0-2 veio no
-commit `958ac4c`; P0-4 no commit `d2f5e4f`. O gate de coverage mediu 95,0%
-nos quatro e o `--audit` graduou FIT/THINK/SURGICAL/VERIFY como followed.
-P0-5 e o backlog P1/P2 permanecem até a priorização.
+commit `958ac4c`; P0-4 no commit `d2f5e4f`; P0-5 no commit `ee6c53f`. O gate
+de coverage mediu 95,0% nos cinco e o `--audit` graduou
+FIT/THINK/SURGICAL/VERIFY como followed. O backlog P1/P2 permanece até a
+priorização.
 
 ---
 

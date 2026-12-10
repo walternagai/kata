@@ -69,7 +69,12 @@ from kata.report import (  # noqa: E402
     _print_header,
     _print_judge_verdict,
 )
-from kata.sizing import classify_change, detect_risk_flags, risk_requires_full
+from kata.sizing import (
+    HIGH_RISK_FLAGS,
+    classify_change,
+    detect_risk_flags,
+    risk_requires_full,
+)
 from kata.skills import DOMAIN_SKILLS, doctor
 from kata.verify import (
     COMMAND_LABELS,
@@ -265,10 +270,95 @@ def _validate_task_view(data: dict[str, Any], view: _TaskView) -> None:
             raise ValueError("preflight.skills_missing: esperava uma lista de nomes ou nulo")
 
 
+_PROFILE_DOMAINS = {"", "coding", "code", "devops", "data-analysis", "research", "docs"}
+_PROFILE_KINDS = {"", "bugfix", "feature", "refactor", "docs", "infra", "review"}
+_PROFILE_NOVELTY = {"", "low", "medium", "high"}
+_PROFILE_COUPLING = {"", "local", "module", "service", "cross-service"}
+_PROFILE_CRITICALITY = {"", "low", "normal", "high", "critical"}
+_PROFILE_VERIFICATION = {"", "full", "partial", "observational", "none"}
+_PROFILE_BANDS = {"", "T", "S", "M", "L", "XL"}
+_PROFILE_PROJECT_BANDS = {"", "S", "M", "L", "XL"}
+_PROFILE_CYCLES = {
+    "",
+    "trivial",
+    "agile",
+    "full",
+    "plan-first",
+    "question",
+    "research",
+    "inference",
+}
+
+
+def _validate_fit_fields(data: dict[str, Any]) -> list[str]:
+    """Valida os campos de dimensionamento do `fit` sem exigir que existam.
+
+    O schema é escrito por agentes e por YAML à mão. Um `quality_bar: "foo"`
+    ou `cycle: "fast"` não pode ser lido como default silencioso: o campo
+    deixaria de rotear e o audit não teria como notar. Campos vazios são
+    permitidos para tarefas antigas e para o template recém-criado.
+    """
+    fit = data.get("fit")
+    if not isinstance(fit, dict):
+        return []
+
+    errors: list[str] = []
+    blocos = {
+        "project": {
+            "profile": _PROFILE_PROJECT_BANDS,
+            "verification": _PROFILE_VERIFICATION,
+        },
+        "change": {"band": _PROFILE_BANDS},
+        "task_profile": {
+            "domain": _PROFILE_DOMAINS,
+            "kind": _PROFILE_KINDS,
+            "novelty": _PROFILE_NOVELTY,
+            "coupling": _PROFILE_COUPLING,
+            "criticality": _PROFILE_CRITICALITY,
+        },
+    }
+    for secao, campos in blocos.items():
+        bloco = fit.get(secao)
+        if bloco is None:
+            continue
+        if not isinstance(bloco, dict):
+            errors.append(f"fit.{secao}: esperava um mapa")
+            continue
+        for campo, permitidos in campos.items():
+            if campo not in bloco:
+                continue
+            valor = bloco.get(campo)
+            if valor not in permitidos:
+                errors.append(
+                    f"fit.{secao}.{campo}: {valor!r} (esperava: {', '.join(sorted(permitidos))})"
+                )
+
+    campos_soltos = {
+        "route": {"", "code-loop", "plan-first", "question", "research", "inference"},
+        "trivial_kind": {"", "strict", "borda"},
+        "quality_bar": {"", "gate", "gate+judge", "observational", "manual"},
+        "acceptance_signal": {"", "verify-task", "smoke", "observation", "manual", "none"},
+        "confidence": {"", "high", "medium", "low"},
+        "verification_depth": {"", "smoke", "targeted", "full", "adversarial", "none"},
+        "cycle": _PROFILE_CYCLES,
+        "recommended_cycle": _PROFILE_CYCLES,
+    }
+    for campo, permitidos in campos_soltos.items():
+        if campo not in fit:
+            continue
+        valor = fit.get(campo)
+        if valor not in permitidos:
+            errors.append(f"fit.{campo}: {valor!r} (esperava: {', '.join(sorted(permitidos))})")
+    return errors
+
+
 def _load_task_or_exit(path: Path, *, view: _TaskView | None = None) -> dict[str, Any]:
     """Lê a tarefa e, se solicitado pelo modo, valida seus campos estruturais."""
     try:
         data = _deserialize(path.read_text(encoding="utf-8"))
+        erros = _validate_fit_fields(data)
+        if erros:
+            raise ValueError("; ".join(erros))
         if view is not None:
             _validate_task_view(data, view)
         return data
@@ -730,6 +820,43 @@ def _merge_project_context(fit_data: dict[str, Any], project: dict[str, Any]) ->
     fit_data["project"] = atual
 
 
+def _merge_task_profile(
+    fit_data: dict[str, Any],
+    data: dict[str, Any],
+    files: list[str],
+    risk_flags: list[str],
+    project: dict[str, Any],
+) -> None:
+    """Preenche o perfil da tarefa com defaults conservadores.
+
+    O usuário/agente pode sobrescrever qualquer campo; o default existe para
+    o FIT não produzir um bloco vazio. `kind: docs` é inferido quando todos
+    os arquivos alterados são documentação; sem diff, o default é `feature`.
+    """
+    perfil = fit_data.get("task_profile")
+    if not isinstance(perfil, dict):
+        perfil = {}
+    docs = {".md", ".rst", ".txt"}
+    if not perfil.get("kind"):
+        if files and all(Path(path).suffix.lower() in docs for path in files):
+            perfil["kind"] = "docs"
+        else:
+            perfil["kind"] = "feature"
+    if not perfil.get("domain"):
+        perfil["domain"] = str(data.get("domain") or "coding")
+    if not perfil.get("novelty"):
+        perfil["novelty"] = "medium"
+    if not perfil.get("coupling"):
+        perfil["coupling"] = "module" if project.get("profile") in {"L", "XL"} else "local"
+    if not perfil.get("criticality"):
+        perfil["criticality"] = "high" if set(risk_flags) & HIGH_RISK_FLAGS else "normal"
+    if not fit_data.get("confidence"):
+        fit_data["confidence"] = "medium"
+    if set(risk_flags) & HIGH_RISK_FLAGS:
+        fit_data["quality_bar"] = "gate+judge"
+    fit_data["task_profile"] = perfil
+
+
 def _cycle_for_route(route: str, trivial: bool) -> str:
     """Mapeia a rota do FIT para o valor gravado em `fit.cycle`.
 
@@ -820,6 +947,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         fit_data = _fit_template()
         fit_data.update(fit)
         _merge_project_context(fit_data, projeto)
+        _merge_task_profile(fit_data, data, [], [], projeto)
         fit_data.update(
             {
                 "trivial": False,
@@ -914,6 +1042,13 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     for chave, valor in _fit_contract(cycle).items():
         if not fit_data.get(chave):
             fit_data[chave] = valor
+    _merge_task_profile(
+        fit_data,
+        data,
+        files,
+        change.get("risk_flags") if isinstance(change.get("risk_flags"), list) else [],
+        projeto,
+    )
     fit_data.update(
         {
             "trivial": trivial,
@@ -2078,7 +2213,9 @@ def _init_task(task: str) -> bool:
         },
     }
     try:
-        _merge_project_context(template["fit"], project_profile())
+        projeto = project_profile()
+        _merge_project_context(template["fit"], projeto)
+        _merge_task_profile(template["fit"], template, [], [], projeto)
     except OSError:
         pass
     template = _capture_base_commit(template, task=task)

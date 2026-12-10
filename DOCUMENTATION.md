@@ -855,6 +855,12 @@ stacks, verification capability and gate — into `fit.project`. The scan
 excludes vendor, generated files, docs and caches, and is cached in
 `.kata/profile.json` by Git commit.
 
+The **task profile** (`fit.task_profile`) records `kind`, `novelty`,
+`coupling` and `criticality`; `fit.quality_bar` and `fit.confidence` complete
+the decision. Bugfix, feature and refactor use `gate`; docs use
+`observational`; infra/auth/schema use `gate+judge`; review uses `manual`.
+Values outside the enum are rejected with a named error.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which

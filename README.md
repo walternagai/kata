@@ -144,6 +144,12 @@ testes, stacks, capacidade de verificação e gate — e grava em `fit.project`.
 O cálculo exclui vendor, gerados, docs e caches e é cacheado em
 `.kata/profile.json` pelo commit do Git.
 
+O **perfil da tarefa** (`fit.task_profile`) registra `kind`, `novelty`,
+`coupling` e `criticality`; `fit.quality_bar` e `fit.confidence` completam a
+decisão. Bugfix, feature e refactor usam `gate`; docs usam `observational`;
+infra/auth/schema usam `gate+judge`; review usa `manual`. Valores fora do
+enum são recusados com mensagem nomeada.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

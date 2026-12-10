@@ -140,6 +140,10 @@ class TestInitTask:
         assert data["status"] == "draft"
         assert data["fit"]["trivial"] is False
         assert data["fit"]["route"] == "code-loop"
+        assert data["fit"]["task_profile"]["kind"] == "feature"
+        assert data["fit"]["task_profile"]["domain"] == "coding"
+        assert data["fit"]["task_profile"]["novelty"] == "medium"
+        assert data["fit"]["confidence"] == "medium"
         assert data["think"]["answered"] is False
 
     def test_init_grava_schema_version(self, tmp_path, monkeypatch) -> None:
@@ -2455,6 +2459,50 @@ class TestMainInteractive:
                 assert e.code == 1
 
 
+class TestFitFieldsValidation:
+    """P1-2: valores fora do enum não podem virar default silencioso."""
+
+    def test_empty_and_legacy_fit_are_valid(self) -> None:
+        assert cli._validate_fit_fields({}) == []
+        assert cli._validate_fit_fields({"fit": {"trivial": True}}) == []
+
+    @pytest.mark.parametrize(
+        ("fit", "trecho"),
+        [
+            ({"quality_bar": "qualquer"}, "fit.quality_bar"),
+            ({"task_profile": {"kind": "chore"}}, "fit.task_profile.kind"),
+            ({"task_profile": {"coupling": "repo"}}, "fit.task_profile.coupling"),
+            ({"cycle": "fast"}, "fit.cycle"),
+            ({"change": {"band": "Z"}}, "fit.change.band"),
+            ({"project": {"profile": "XXL"}}, "fit.project.profile"),
+        ],
+    )
+    def test_invalid_value_is_named(self, fit: dict, trecho: str) -> None:
+        errors = cli._validate_fit_fields({"fit": fit})
+        assert any(trecho in error for error in errors)
+
+    def test_full_valid_profile_is_accepted(self) -> None:
+        data = {
+            "fit": {
+                "task_profile": {
+                    "kind": "bugfix",
+                    "domain": "coding",
+                    "novelty": "high",
+                    "coupling": "service",
+                    "criticality": "critical",
+                },
+                "quality_bar": "gate+judge",
+                "confidence": "low",
+                "verification_depth": "adversarial",
+                "cycle": "full",
+                "recommended_cycle": "full",
+                "change": {"band": "M", "risk_flags": ["auth"]},
+                "project": {"profile": "L", "verification": "full"},
+            }
+        }
+        assert cli._validate_fit_fields(data) == []
+
+
 class TestStepFit:
     """Testa _step_fit em modos interativo e não-interativo."""
 
@@ -2513,6 +2561,12 @@ class TestStepFit:
         assert result["fit"]["phase_set"] == ["fit", "verify", "report"]
         assert result["fit"]["change"]["band"] == "T"
         assert result["fit"]["change"]["files"] == 1
+        assert result["fit"]["task_profile"]["kind"] == "feature"
+        assert result["fit"]["task_profile"]["domain"] == "coding"
+        assert result["fit"]["task_profile"]["novelty"] == "medium"
+        assert result["fit"]["task_profile"]["coupling"] == "local"
+        assert result["fit"]["task_profile"]["criticality"] == "normal"
+        assert result["fit"]["confidence"] == "medium"
         assert "bugfix" in result["fit"]["reason"]
 
     @patch("kata.cli.diff_stats")
@@ -2525,6 +2579,8 @@ class TestStepFit:
         result = cli._step_fit("task", {})
         assert result["fit"]["change"]["risk_flags"] == ["auth"]
         assert result["fit"]["change"]["band"] == "T"
+        assert result["fit"]["task_profile"]["criticality"] == "high"
+        assert result["fit"]["quality_bar"] == "gate+judge"
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")

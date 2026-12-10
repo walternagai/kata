@@ -66,6 +66,12 @@ Caminhos de auth, migração/schema, deploy/infra ou contrato de API entram em
 tamanho. Ação irreversível exige AUTH; risco alto exige `--judge`. O VERIFY
 recusa uma tarefa curta que carregue essas flags.
 
+`fit.task_profile` registra `kind`, `novelty`, `coupling` e `criticality`;
+`fit.quality_bar` e `fit.confidence` completam a decisão. O FIT preenche
+defaults conservadores (`feature`, `medium`, `local`, `normal`, `medium`),
+mas o usuário/agente deve ajustar `kind` e `criticality` quando souber mais.
+Valores fora do enum são recusados.
+
 Se trivial:
 > Faça a mudança, confirme com a verificação óbvia
 > (re-leia o span alterado, ou rode o comando/lint que a mudança afeta),

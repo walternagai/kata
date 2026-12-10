@@ -781,20 +781,21 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
 ### 5.4 Tasks P0 criadas
 
 As cinco tasks P0 foram criadas em `.kata/` com FIT e THINK preenchidos
-(`route: code-loop`, `status: think-complete`, audit limpo). Elas são locais
-porque `.kata/*` é ignorado pelo Git neste repositório; o roadmap é o
-registro versionado.
+(`route: code-loop`). Elas são locais porque `.kata/*` é ignorado pelo Git
+neste repositório; o roadmap é o registro versionado.
 
-| Item | Task | Status |
-|---|---|---|
-| P0-1 | `.kata/p0-1-escada-de-tamanho.yaml` | `think-complete` |
-| P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `think-complete` |
-| P0-3 | `.kata/p0-3-registrar-decisao-rota.yaml` | `think-complete` |
-| P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `think-complete` |
-| P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `think-complete` |
+| Item | Task | Status | Evidência |
+|---|---|---|---|
+| P0-1 | `.kata/p0-1-escada-de-tamanho.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
+| P0-2 | `.kata/p0-2-validar-trivialidade.yaml` | `think-complete` | aguardando implementação |
+| P0-3 | `.kata/p0-3-registrar-decisao-rota.yaml` | `approved` | commit `4575f4b`, gate verde, audit limpo |
+| P0-4 | `.kata/p0-4-contrato-escalonamento.yaml` | `think-complete` | aguardando implementação |
+| P0-5 | `.kata/p0-5-risco-e-auth.yaml` | `think-complete` | aguardando implementação |
 
-P1 e P2 permanecem no backlog até a priorização; criar 16 tasks de uma vez
-antes de validar os P0 seria fragmentação prematura.
+P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; o gate de
+coverage mediu 95,0% e o `--audit` graduou FIT/THINK/SURGICAL/VERIFY como
+followed. P1 e P2 permanecem no backlog até a priorização; criar 16 tasks de
+uma vez antes de validar os P0 seria fragmentação prematura.
 
 ---
 

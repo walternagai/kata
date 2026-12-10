@@ -698,6 +698,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   recalculam `fit.change`; escalada automática para o ciclo completo quando
   o limite estoura; testes de diff que cresce; mensagem objetiva ao usuário.
 - **Depende de:** P0-1 e P0-3.
+- **Estado:** implementado no commit `2bb004c`; `--verify-task` passou com
+  coverage 94,5% e o `--audit` ficou limpo.
 
 #### P1-5 — Definir profundidade de verificação por risco
 
@@ -826,12 +828,12 @@ implementado; as demais permanecem em `think-complete` até a execução.
 | P1-1 | `.kata/p1-1-contexto-do-projeto.yaml` | `approved` | commits `34a95d1` + `2679502`, gate verde, audit limpo |
 | P1-2 | `.kata/p1-2-perfil-e-barra.yaml` | `approved` | commit `30dd0bd`, gate verde, audit limpo |
 | P1-3 | `.kata/p1-3-recomendar-rota.yaml` | `approved` | commit `ea3ff05`, gate verde, audit limpo |
-| P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `think-complete` | aguardando implementação |
+| P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `approved` | commit `2bb004c`, gate verde, audit limpo |
 | P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `think-complete` | aguardando implementação |
 | P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `think-complete` | aguardando implementação |
 
-P2 permanece no backlog. A ordem sugerida agora é P1-4 (reavaliação),
-P1-5 (profundidade) e P1-6 (fragmentos).
+P2 permanece no backlog. A ordem sugerida agora é P1-5 (profundidade) e
+P1-6 (fragmentos).
 
 ---
 

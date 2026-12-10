@@ -164,6 +164,11 @@ lint; `targeted` roda lint + typecheck + teste; `full` roda tudo; e
 `adversarial` exige `--judge` depois da aprovação. Risco estrutural força
 `adversarial`.
 
+O `fit.phase_set` registra os fragmentos efetivamente usados (por exemplo,
+`fit → think → declare → verify → report` no `kata-agile`). Combinações
+inválidas — `declare` com SIMPLIFY/INTENT/SURGICAL, fase fora de ordem ou
+`judge` no meio — são recusadas; `--report` e `--audit` mostram as fases.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

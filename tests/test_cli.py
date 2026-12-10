@@ -1326,6 +1326,14 @@ class TestPrintAudit:
         out = capsys.readouterr().out
         assert "nenhuma fase iniciada" in out
 
+    def test_audit_shows_the_effective_phases(self, capsys) -> None:
+        cli._print_audit(
+            [{"fase": "fit", "status": "followed", "risco": ""}],
+            ["fit", "think", "declare", "verify", "report"],
+        )
+        out = capsys.readouterr().out
+        assert "Fases: fit → think → declare → verify → report" in out
+
 
 class TestMainInit:
     """Testa o modo --init via main()."""
@@ -2615,11 +2623,39 @@ class TestFitFieldsValidation:
                 "verification_depth": "adversarial",
                 "cycle": "full",
                 "recommended_cycle": "full",
+                "phase_set": [
+                    "fit",
+                    "think",
+                    "simplify",
+                    "intent",
+                    "surgical",
+                    "verify",
+                    "twins",
+                    "artifact",
+                    "report",
+                ],
                 "change": {"band": "M", "risk_flags": ["auth"]},
                 "project": {"profile": "L", "verification": "full"},
             }
         }
         assert cli._validate_fit_fields(data) == []
+
+    @pytest.mark.parametrize(
+        "phase_set",
+        [
+            ["fit", "verify"],
+            ["fit", "think", "declare", "verify", "report"],
+            ["fit", "think", "simplify", "intent", "surgical", "declare", "verify", "report"],
+            ["fit", "think", "verify", "report", "judge", "artifact"],
+        ],
+    )
+    def test_invalid_phase_set_is_named(self, phase_set: list[str]) -> None:
+        errors = cli._validate_fit_fields({"fit": {"cycle": "full", "phase_set": phase_set}})
+        assert errors
+        assert any("phase_set" in error for error in errors)
+
+    def test_phase_set_empty_is_legacy_compatible(self) -> None:
+        assert cli._validate_fit_fields({"fit": {"cycle": "full", "phase_set": []}}) == []
 
 
 class TestRecommendCycle:
@@ -3863,6 +3899,11 @@ class TestStepReport:
     def test_approved_report(self, mock_scratch, capsys) -> None:
         data = {
             "status": "approved",
+            "fit": {
+                "cycle": "full",
+                "recommended_cycle": "full",
+                "phase_set": ["fit", "think", "verify", "report"],
+            },
             "think": {"problem": "validacao de data falha"},
             "done": "done = teste de fuso passa",
             "intent": {
@@ -3887,6 +3928,8 @@ class TestStepReport:
         assert "src/parser.py" in out
         assert "INTENT:" in out
         assert "92.0%" in out
+        assert "Ciclo: full" in out
+        assert "Fases: fit → think → verify → report" in out
         # Fable Step 1: o critério declarado no THINK aparece no relatório
         assert "Critério declarado" in out
         assert "teste de fuso passa" in out

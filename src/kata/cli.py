@@ -289,6 +289,76 @@ _PROFILE_CYCLES = {
     "inference",
 }
 
+_PHASE_ORDER = (
+    "fit",
+    "think",
+    "simplify",
+    "intent",
+    "surgical",
+    "declare",
+    "verify",
+    "twins",
+    "artifact",
+    "report",
+    "judge",
+)
+_PHASE_REQUIRED = {
+    "trivial": {"fit", "verify", "report"},
+    "agile": {"fit", "think", "declare", "verify", "report"},
+    "full": {"fit", "think", "verify", "report"},
+    "plan-first": {"fit", "think"},
+    "question": {"fit", "think"},
+    "research": {"fit", "think"},
+    "inference": {"fit"},
+}
+_PHASE_EXACT = {
+    "trivial": {"fit", "verify", "report"},
+    "agile": {"fit", "think", "declare", "verify", "report"},
+    "plan-first": {"fit", "think"},
+    "question": {"fit", "think"},
+    "research": {"fit", "think"},
+    "inference": {"fit"},
+}
+
+
+def _validate_phase_set(phase_set: Any, cycle: str) -> list[str]:
+    """Valida os fragmentos de fase contra o ciclo escolhido.
+
+    `phase_set` vazio é permitido em tarefas antigas e no template recém-
+    criado. Quando preenchido, precisa ser uma sequência conhecida, sem
+    duplicatas e compatível com o ciclo: `declare` não coexiste com
+    SIMPLIFY/INTENT/SURGICAL; os ciclos curtos têm conjuntos exatos; o ciclo
+    completo pode omitir fases de documentação, mas exige FIT/THINK/VERIFY/
+    REPORT. `judge` só pode ser o último fragmento.
+    """
+    if phase_set is None:
+        return []
+    if not isinstance(phase_set, list):
+        return ["fit.phase_set: esperava uma lista de fases"]
+    if not phase_set:
+        return []
+    if any(not isinstance(fase, str) or fase not in _PHASE_ORDER for fase in phase_set):
+        return [f"fit.phase_set: fase desconhecida ({', '.join(str(fase) for fase in phase_set)})"]
+    if len(set(phase_set)) != len(phase_set):
+        return ["fit.phase_set: fase repetida"]
+    posicoes = [_PHASE_ORDER.index(fase) for fase in phase_set]
+    if posicoes != sorted(posicoes):
+        return ["fit.phase_set: fases fora de ordem"]
+    if "judge" in phase_set[:-1]:
+        return ["fit.phase_set: judge só pode ser o último fragmento"]
+    if "declare" in phase_set and ({"simplify", "intent", "surgical"} & set(phase_set)):
+        return ["fit.phase_set: declare não coexiste com simplify/intent/surgical"]
+    if cycle in _PHASE_EXACT and set(phase_set) != _PHASE_EXACT[cycle]:
+        esperado = " → ".join(fase for fase in _PHASE_ORDER if fase in _PHASE_EXACT[cycle])
+        return [f"fit.phase_set: ciclo {cycle} exige {esperado}"]
+    if cycle == "full":
+        faltando = sorted(_PHASE_REQUIRED["full"] - set(phase_set))
+        if faltando:
+            return ["fit.phase_set: ciclo full exige " + ", ".join(faltando)]
+        if "declare" in phase_set:
+            return ["fit.phase_set: declare pertence ao kata-agile, não ao ciclo full"]
+    return []
+
 
 def _validate_fit_fields(data: dict[str, Any]) -> list[str]:
     """Valida os campos de dimensionamento do `fit` sem exigir que existam.
@@ -349,6 +419,8 @@ def _validate_fit_fields(data: dict[str, Any]) -> list[str]:
         valor = fit.get(campo)
         if valor not in permitidos:
             errors.append(f"fit.{campo}: {valor!r} (esperava: {', '.join(sorted(permitidos))})")
+    if "phase_set" in fit:
+        errors.extend(_validate_phase_set(fit.get("phase_set"), str(fit.get("cycle") or "")))
     return errors
 
 
@@ -2125,6 +2197,16 @@ def _step_report(task: str, data: dict[str, Any]) -> None:
     if domain != "coding":
         print(f"  Domínio: {domain}")
 
+    fit = _secao(data, "fit")
+    ciclo = str(fit.get("cycle") or "")
+    fases = fit.get("phase_set")
+    if ciclo:
+        recomendado = str(fit.get("recommended_cycle") or "")
+        sufixo = f" (recomendado: {recomendado})" if recomendado and recomendado != ciclo else ""
+        print(f"  Ciclo: {ciclo}{sufixo}")
+    if isinstance(fases, list) and fases:
+        print(f"  Fases: {' → '.join(str(fase) for fase in fases)}")
+
     if think.get("problem"):
         print(f"  Problema: {think['problem']}")
 
@@ -2788,7 +2870,7 @@ def _executa(args: argparse.Namespace) -> None:
         _print_header(f"AUDIT — Graduação das fases de '{task}'")
         achados = _audit_task(data)
         _registra_json(task=task, phases=achados)
-        _print_audit(achados)
+        _print_audit(achados, _secao(data, "fit").get("phase_set"))
         sys.exit(1 if any(a["status"] != "followed" for a in achados) else 0)
 
     if args.artifact_task:

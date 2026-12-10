@@ -192,7 +192,7 @@ fit:
   acceptance_signal: ""  # verify-task | smoke | observation | manual | none
   confidence: ""       # high | medium | low
   verification_depth: ""  # smoke | targeted | full | adversarial | none
-  phase_set: []        # fases/artefatos efetivamente usados
+  phase_set: []        # fit, think, simplify, intent, surgical, declare, verify, twins, artifact, report, judge
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # recomendação do FIT; cycle registra o escolhido
   recommended_reason: ""  # por que a recomendação foi feita

@@ -875,6 +875,12 @@ Verification depth follows `fit.verification_depth`: `smoke` runs lint;
 `adversarial` requires `--judge` after approval. Structural risk forces
 `adversarial`.
 
+`fit.phase_set` records the fragments actually used (for example,
+`fit → think → declare → verify → report` in `kata-agile`). Invalid
+combinations — `declare` with SIMPLIFY/INTENT/SURGICAL, out-of-order phases,
+or `judge` in the middle — are rejected; `--report` and `--audit` display the
+phases.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which
@@ -1142,7 +1148,7 @@ fit:
   acceptance_signal: ""  # verify-task | smoke | observation | manual | none
   confidence: ""       # high | medium | low
   verification_depth: ""  # smoke | targeted | full | adversarial | none
-  phase_set: []        # phases/artifacts actually used
+  phase_set: []        # fit, think, simplify, intent, surgical, declare, verify, twins, artifact, report, judge
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # FIT recommendation; cycle records the chosen one
   recommended_reason: ""  # why the recommendation was made

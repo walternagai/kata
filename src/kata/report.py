@@ -308,9 +308,12 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
     return achados
 
 
-def _print_audit(achados: list[dict[str, str]]) -> None:
+def _print_audit(achados: list[dict[str, str]], phase_set: list[str] | None = None) -> None:
     """Imprime a graduação followed/skipped/faked/degraded com os riscos concretos."""
     icones = {"followed": "✅", "skipped": "⏭️", "faked": "❌", "degraded": "⚠️"}
+    if isinstance(phase_set, list) and phase_set:
+        print(f"  Fases: {' → '.join(str(fase) for fase in phase_set)}")
+        print()
     if not achados:
         print("  (nenhuma fase iniciada — tarefa em andamento)")
         print()

@@ -650,6 +650,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   cache invalidado por commit; testes com fixtures S/M/L/XL; `--profile`
   reutiliza o mesmo cálculo.
 - **Depende de:** P0-3.
+- **Estado:** implementado no commit `34a95d1`; `--verify-task` passou com
+  coverage 95,0% e o `--audit` ficou limpo.
 
 #### P1-2 — Adicionar perfil da tarefa e barra de qualidade
 
@@ -808,8 +810,24 @@ neste repositório; o roadmap é o registro versionado.
 P0-1 e P0-3 foram implementados juntos no commit `4575f4b`; P0-2 veio no
 commit `958ac4c`; P0-4 no commit `d2f5e4f`; P0-5 no commit `ee6c53f`. O gate
 de coverage mediu 95,0% nos cinco e o `--audit` graduou
-FIT/THINK/SURGICAL/VERIFY como followed. O backlog P1/P2 permanece até a
-priorização.
+FIT/THINK/SURGICAL/VERIFY como followed.
+
+### 5.5 Tasks P1 criadas
+
+As seis tasks P1 existem em `.kata/` com FIT/THINK preenchidos. P1-1 foi
+implementado; as demais permanecem em `think-complete` até a execução.
+
+| Item | Task | Status | Evidência |
+|---|---|---|---|
+| P1-1 | `.kata/p1-1-contexto-do-projeto.yaml` | `approved` | commit `34a95d1`, gate verde, audit limpo |
+| P1-2 | `.kata/p1-2-perfil-e-barra.yaml` | `think-complete` | aguardando implementação |
+| P1-3 | `.kata/p1-3-recomendar-rota.yaml` | `think-complete` | aguardando implementação |
+| P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `think-complete` | aguardando implementação |
+| P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `think-complete` | aguardando implementação |
+| P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `think-complete` | aguardando implementação |
+
+P2 permanece no backlog. A ordem sugerida é P1-2 (perfil/barra), P1-3
+(recomendação), P1-4 (reavaliação), P1-5 (profundidade) e P1-6 (fragmentos).
 
 ---
 

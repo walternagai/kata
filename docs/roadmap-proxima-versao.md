@@ -861,9 +861,9 @@ as demais permanecem em `think-complete`.
 | P2-2 | `.kata/p2-2-audit-rota.yaml` | `approved` | commit `1bb5903`, gate verde; audit flagged over-dimensioning |
 | P2-3 | `.kata/p2-3-shadow-replay.yaml` | `approved` | commit `ed8f2a5`; relatório gerado; audit flagged over-dimensioning |
 | P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `approved` | commit `18fdc58`, verificação targeted, audit limpo |
-| P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `think-complete` | aguardando implementação |
+| P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `approved` | commit `073a7a2`, dados brutos versionados, audit limpo |
 
-Próximo passo sugerido: P2-5 (relatório de calibração).
+P2 está completo. Próximo passo: decidir a próxima versão a partir do roadmap.
 
 ---
 

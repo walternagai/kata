@@ -117,6 +117,20 @@ e as chaves gravadas são as mesmas — `--audit`, `--judge` e `--report` seguem
 valendo. Tarefa que estoura o gatilho (diff grande, domínio não-`coding`, ação
 irreversível) escala para o `@kata` completo.
 
+A régua de tamanho é a mesma no FIT, no `kata-agile` e no JUDGE:
+
+| Faixa | Limite | Rota base |
+|---|---|---|
+| **T — trivial** | 1 arquivo e <10 linhas, sem comportamento novo nem busca | gate trivial + verificação pontual |
+| **S — pequena** | até 5 arquivos e 200 linhas | `kata-agile` |
+| **M — média** | 6–15 arquivos ou 200–600 linhas | ciclo completo |
+| **L — grande** | 16–30 arquivos ou 600–1.500 linhas | ciclo completo + `--plan` |
+| **XL — extra** | mais de 30 arquivos ou 1.500 linhas, ou fronteira de serviço | `--plan` + decomposição |
+
+Diferença de 1 arquivo ou de 1 linha já muda a faixa: os limites são
+inclusivos na faixa que começa. Projeto grande, auth, schema, deploy ou API
+pública promovem a rota um nível.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

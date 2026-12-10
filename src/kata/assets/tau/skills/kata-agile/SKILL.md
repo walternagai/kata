@@ -68,7 +68,8 @@ usuário antes de continuar; não presuma confirmação no modo não interativo.
 Avalie no FIT e **reavalie no DECLARE** (o diff só existe depois do código).
 Qualquer item abaixo manda a tarefa para o ciclo completo `kata`:
 
-1. diff acima de **5 arquivos** ou **200 linhas** adicionadas;
+1. diff acima de **5 arquivos** ou **200 linhas** adicionadas — o limite
+   C-S/C-M da régua de dimensionamento (`kata.sizing`);
 2. `domain != coding` (devops, research, data-analysis, docs);
 3. **ação irreversível** — push, deploy, publish, migração de dados: AUTH
    vive no ciclo completo;

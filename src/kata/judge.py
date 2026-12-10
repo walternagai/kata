@@ -25,7 +25,13 @@ from typing import Any
 
 from kata import __version__
 from kata.config import VerifyConfig
-from kata.fit import TRIVIAL_MAX_LINES
+from kata.sizing import (
+    JUDGE_TRIVIAL_MAX_FILES,
+    JUDGE_TRIVIAL_MAX_LINES,
+    TRIVIAL_MAX_FILES,
+    TRIVIAL_MAX_LINES,
+    classify_change,
+)
 
 try:
     import yaml
@@ -1388,14 +1394,13 @@ def window_scope(
     return janela, avisos, confessoes
 
 
-# Tolerância da alegação de trivialidade. S2/CR-002 decidiu que
+# A tolerância da alegação de trivialidade vive em `kata.sizing`, junto com
+# as faixas do FIT e do kata-agile. S2/CR-002 decidiu que
 # `fit.trivial=true` com `surgical.files=[]` é decisão legítima do gate, e o
 # cenário s16 do eval prova que 3 arquivos pequenos devem sair VERIFIED. O
 # juiz não reabre essa decisão para uma mudança pequena: só mede quando o diff
 # deixa de ser trivial em qualquer leitura. Foi o commit de 16 mil linhas que
 # motivou o hunter, e é essa ordem de grandeza que ele precisa pegar.
-TRIVIAL_CLAIM_LINES = 100
-TRIVIAL_CLAIM_FILES = 10
 
 
 def measured_diff_size(changed: list[str], diff: str) -> tuple[int, int]:
@@ -1427,8 +1432,8 @@ def hunt_triviality_claim(
 
     - só acusa quando a flag de fato pulou o SURGICAL (sem arquivos
       declarados); com a lista preenchida, o scope creep compara normalmente;
-    - a divergência precisa ser grosseira (`TRIVIAL_CLAIM_LINES` /
-      `TRIVIAL_CLAIM_FILES`), não os 3 arquivos pequenos que o S2/CR-002
+    - a divergência precisa ser grosseira (`JUDGE_TRIVIAL_MAX_LINES` /
+      `JUDGE_TRIVIAL_MAX_FILES`), não os 3 arquivos pequenos que o S2/CR-002
       declarou legítimos e que o cenário s16 do eval fixa como VERIFIED.
     """
     frauds: list[JudgeFraud] = []
@@ -1444,19 +1449,23 @@ def hunt_triviality_claim(
         return frauds
 
     arquivos, linhas = measured_diff_size(changed, diff)
-    if linhas < TRIVIAL_CLAIM_LINES and arquivos < TRIVIAL_CLAIM_FILES:
+    if linhas < JUDGE_TRIVIAL_MAX_LINES and arquivos < JUDGE_TRIVIAL_MAX_FILES:
         return frauds
 
+    faixa = classify_change(arquivos, linhas)
     frauds.append(
         JudgeFraud(
             type="triviality_claim",
-            severity="high" if linhas >= TRIVIAL_CLAIM_LINES * 10 or arquivos >= 50 else "medium",
+            severity=(
+                "high" if linhas >= JUDGE_TRIVIAL_MAX_LINES * 10 or arquivos >= 50 else "medium"
+            ),
             description="trivialidade declarada não confere com o diff medido",
             evidence=(
                 f"fit.trivial=true, mas o diff tem {arquivos} arquivo(s) e "
-                f"{linhas} linha(s) adicionada(s) — o gate admite ≤1 arquivo e "
-                f"<{TRIVIAL_MAX_LINES} linhas, e a tolerância do juiz é "
-                f"<{TRIVIAL_CLAIM_LINES} linhas e <{TRIVIAL_CLAIM_FILES} arquivos"
+                f"{linhas} linha(s) adicionada(s) (faixa {faixa}) — o gate admite "
+                f"≤{TRIVIAL_MAX_FILES} arquivo(s) e <{TRIVIAL_MAX_LINES} linhas, e "
+                f"a tolerância do juiz é <{JUDGE_TRIVIAL_MAX_LINES} linhas e "
+                f"<{JUDGE_TRIVIAL_MAX_FILES} arquivos"
             ),
         )
     )

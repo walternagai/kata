@@ -49,6 +49,10 @@ git diff --cached --name-only
 - **Nenhum novo comportamento** (só correção de typo, rename local, ajuste de comentário)
 - Você já sabe exatamente o que mudar **sem precisar pesquisar**
 
+Esses limites são a faixa **C-T** de `kata.sizing`; a faixa **C-S** começa
+em 2 arquivos ou 10 linhas e é a fronteira do `kata-agile` (até 5
+arquivos/200 linhas).
+
 Se trivial:
 > Faça a mudança, confirme com a verificação óbvia
 > (re-leia o span alterado, ou rode o comando/lint que a mudança afeta),

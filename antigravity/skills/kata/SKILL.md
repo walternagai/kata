@@ -168,6 +168,35 @@ fit:
                        # a cada retomada da tarefa
   skipped: false       # true só se a fase foi preenchida com default sem
                        # ninguém responder (modo não-interativo)
+  project:
+    profile: ""        # S | M | L | XL (contexto do projeto)
+    prod_loc: null     # linhas de código de produção
+    prod_files: null   # arquivos de código de produção
+    test_files: null   # arquivos de teste detectados
+    stacks: []         # ex.: [python, typescript]
+    verification: ""   # full | partial | observational | none
+    gate: null         # gate de coverage declarado pelo projeto
+    commands_declared: null  # .kata/config.yaml tem comandos?
+  change:
+    files: null        # arquivos do diff medido
+    lines: null        # linhas adicionadas do diff
+    modules: null      # módulos/pacotes tocados
+    risk_flags: []     # auth, schema, deploy, api, ...
+    band: ""           # T | S | M | L | XL
+  task_profile:
+    kind: ""           # bugfix | feature | refactor | docs | infra | review
+    domain: ""         # coding | devops | data-analysis | research | docs
+    novelty: ""        # low | medium | high
+    coupling: ""       # local | module | service | cross-service
+    criticality: ""    # low | normal | high | critical
+  quality_bar: ""      # gate | gate+judge | observational | manual
+  acceptance_signal: ""  # verify-task | smoke | observation | manual
+  confidence: ""       # high | medium | low
+  verification_depth: ""  # smoke | targeted | full | adversarial
+  phase_set: []        # fases/artefatos efetivamente usados
+  cycle: ""            # trivial | agile | full | plan-first | research | question | inference
+  recommended_cycle: ""  # recomendação do FIT; cycle registra o escolhido
+  route_policy_version: "1"  # versão da régua que produziu a decisão
 think:
   problem: ""
   assumptions: []

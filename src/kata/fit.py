@@ -13,11 +13,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from kata.sizing import TRIVIAL_MAX_FILES, TRIVIAL_MAX_LINES
 from kata.verify import _run, is_inspectable, untracked_files
 
-# Limite de linhas do triviality gate. Nomeado porque untracked_stats
-# precisa dele para tratar arquivo ilegível como não-trivial.
-TRIVIAL_MAX_LINES = 10
+# Reexportado de `kata.sizing` para os testes e para quem já importava daqui.
+# A fonte única é sizing.py; não recrie a constante neste módulo.
 
 
 def untracked_stats(cwd: Path | None = None) -> tuple[list[str], int]:
@@ -100,6 +100,7 @@ def diff_stats(cwd: Path | None = None) -> tuple[list[str], int]:
 def is_trivial(files: list[str], lines: int) -> bool:
     """Retorna True se a tarefa é trivial: <=1 arquivo e menos de 10 linhas.
 
-    Corresponde ao triviality gate do fable-method.
+    Corresponde ao triviality gate do fable-method. Os limites vêm de
+    `kata.sizing`, a mesma fonte usada pelo JUDGE e pelo kata-agile.
     """
-    return len(files) <= 1 and lines < TRIVIAL_MAX_LINES
+    return len(files) <= TRIVIAL_MAX_FILES and lines < TRIVIAL_MAX_LINES

@@ -711,6 +711,7 @@ class TestHuntTrivialityClaim:
         assert len(frauds) == 1
         assert frauds[0].type == "triviality_claim"
         assert frauds[0].severity == "medium"
+        assert "faixa S" in frauds[0].evidence
 
     def test_dez_arquivos_e_fraude(self) -> None:
         task = {"fit": {"trivial": True}, "surgical": {"files": []}}

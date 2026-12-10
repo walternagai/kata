@@ -2390,6 +2390,11 @@ class TestStepFit:
         assert result["fit"]["trivial"] is False
         assert result["fit"]["route"] == "code-loop"
         assert result["fit"]["reason"] == "rota não classificada — modo não-interativo"
+        assert result["fit"]["cycle"] == ""
+        assert result["fit"]["recommended_cycle"] == ""
+        assert result["fit"]["route_policy_version"] == "1"
+        assert result["fit"]["project"]["profile"] == ""
+        assert result["fit"]["change"]["band"] == ""
 
     def test_step_fit_already_answered(self, capsys) -> None:
         data: dict = {"fit": {"answered": True, "trivial": True}}
@@ -2415,6 +2420,8 @@ class TestStepFit:
         result = cli._step_fit("task", data)
         assert result["fit"]["trivial"] is True
         assert result["fit"]["route"] == "code-loop"
+        assert result["fit"]["cycle"] == "trivial"
+        assert result["fit"]["recommended_cycle"] == "trivial"
         assert "bugfix" in result["fit"]["reason"]
 
     @patch("kata.cli.diff_stats")
@@ -2428,6 +2435,8 @@ class TestStepFit:
         result = cli._step_fit("task", data)
         assert result["fit"]["trivial"] is True
         assert result["fit"]["route"] == "plan-first"
+        assert result["fit"]["cycle"] == "plan-first"
+        assert result["fit"]["recommended_cycle"] == "plan-first"
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")
@@ -2442,6 +2451,7 @@ class TestStepFit:
         mock_input.side_effect = ["n", "1", "não é tão trivial"]
         result = cli._step_fit("task", {})
         assert result["fit"]["trivial"] is False
+        assert result["fit"]["cycle"] == "full"
         assert "gates completos" in capsys.readouterr().out
 
     @patch("kata.cli.diff_stats")

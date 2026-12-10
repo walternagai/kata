@@ -669,6 +669,67 @@ def _secao(data: dict[str, Any], nome: str) -> dict[str, Any]:
     return {}
 
 
+def _fit_template() -> dict[str, Any]:
+    """Bloco `fit` canônico, compartilhado pelo --init e pelo _step_fit.
+
+    Os campos de contexto/perfil são preenchidos pelo P1; o P0-3 garante
+    que o schema já os conheça, para que a rota não seja uma decisão
+    invisível. Tarefas antigas continuam válidas: o código lê só as chaves
+    que conhece e o template novo é aditivo.
+    """
+    return {
+        "trivial": False,
+        "route": "code-loop",
+        "reason": "",
+        "answered": False,
+        "skipped": False,
+        "project": {
+            "profile": "",
+            "prod_loc": None,
+            "prod_files": None,
+            "test_files": None,
+            "stacks": [],
+            "verification": "",
+            "gate": None,
+            "commands_declared": None,
+        },
+        "change": {
+            "files": None,
+            "lines": None,
+            "modules": None,
+            "risk_flags": [],
+            "band": "",
+        },
+        "task_profile": {
+            "kind": "",
+            "domain": "",
+            "novelty": "",
+            "coupling": "",
+            "criticality": "",
+        },
+        "quality_bar": "",
+        "acceptance_signal": "",
+        "confidence": "",
+        "verification_depth": "",
+        "phase_set": [],
+        "cycle": "",
+        "recommended_cycle": "",
+        "route_policy_version": "1",
+    }
+
+
+def _cycle_for_route(route: str, trivial: bool) -> str:
+    """Mapeia a rota do FIT para o valor gravado em `fit.cycle`.
+
+    Só o code-loop tem a variante trivial; uma rota de planejamento,
+    diagnóstico ou pesquisa continua sendo ela mesma mesmo quando o diff é
+    pequeno.
+    """
+    if route != "code-loop":
+        return route
+    return "trivial" if trivial else "full"
+
+
 def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     """Fase 0: FIT — triviality gate + classificação da tarefa antes do THINK.
 
@@ -685,16 +746,24 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         # `skipped`, não `answered`: nenhum humano respondeu nada aqui. Marcar
         # como respondido fazia esta fase ser saltada para sempre, inclusive
         # num ciclo interativo posterior na mesma tarefa.
-        data["fit"] = {
-            "trivial": False,
-            "route": "code-loop",
-            # pt-BR e com o significado certo: a razão não é "modo
-            # não-interativo", é que ninguém classificou. `skipped`/`answered`
-            # dizem o resto (revisão completa 2026-10, M5).
-            "reason": "rota não classificada — modo não-interativo",
-            "answered": False,
-            "skipped": True,
-        }
+        fit_data = _fit_template()
+        fit_data.update(fit)
+        fit_data.update(
+            {
+                "trivial": False,
+                "route": "code-loop",
+                # pt-BR e com o significado certo: a razão não é "modo
+                # não-interativo", é que ninguém classificou. `skipped`/`answered`
+                # dizem o resto (revisão completa 2026-10, M5).
+                "reason": "rota não classificada — modo não-interativo",
+                "answered": False,
+                "skipped": True,
+                # Nenhuma rota foi escolhida; não fingir um ciclo.
+                "cycle": "",
+                "recommended_cycle": "",
+            }
+        )
+        data["fit"] = fit_data
         return data
 
     _print_header("0. FIT — Classificação da tarefa")
@@ -746,12 +815,21 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
 
     # `answered` fecha o guard no topo desta função: sem gravá-la, FIT
     # repergunta a cada retomada da tarefa. think e intent já gravavam a sua.
-    data["fit"] = {
-        "trivial": trivial,
-        "route": route,
-        "reason": reason or f"Rota {choice} escolhida pelo usuário",
-        "answered": True,
-    }
+    cycle = _cycle_for_route(route, trivial)
+    fit_data = _fit_template()
+    fit_data.update(fit)
+    fit_data.update(
+        {
+            "trivial": trivial,
+            "route": route,
+            "reason": reason or f"Rota {choice} escolhida pelo usuário",
+            "answered": True,
+            "skipped": False,
+            "cycle": cycle,
+            "recommended_cycle": cycle,
+        }
+    )
+    data["fit"] = fit_data
     return data
 
 
@@ -1789,13 +1867,7 @@ def _init_task(task: str) -> bool:
         "done": "",
         # Versão do kata que produziu a evidência (S5).
         "kata_version": "",
-        "fit": {
-            "trivial": False,
-            "route": "code-loop",
-            "reason": "",
-            "answered": False,
-            "skipped": False,
-        },
+        "fit": _fit_template(),
         "think": {
             "problem": "",
             "assumptions": [],

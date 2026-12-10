@@ -827,6 +827,21 @@ not `coding`; an irreversible action is part of the task; VERIFY failed once
 (the second attempt belongs to the full cycle); or `fit.trivial: true`
 contradicts the measured diff.
 
+The sizing ladder is shared by FIT, `kata-agile` and JUDGE
+(`src/kata/sizing.py`):
+
+| Band | Limit | Base route |
+|---|---|---|
+| **T — trivial** | 1 file and <10 lines, no new behavior or search | trivial gate + focused check |
+| **S — small** | up to 5 files and 200 lines | `kata-agile` |
+| **M — medium** | 6–15 files or 200–600 lines | full cycle |
+| **L — large** | 16–30 files or 600–1,500 lines | full cycle + `--plan` |
+| **XL — extra** | more than 30 files or 1,500 lines, or a service boundary | `--plan` + decomposition |
+
+A one-file or one-line difference can change bands: limits are inclusive in
+the starting band. A large project, auth, schema, deploy or public API
+promotes the route one level.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which
@@ -1068,6 +1083,35 @@ fit:
   reason: ""
   answered: false
   skipped: false
+  project:
+    profile: ""        # S | M | L | XL project context
+    prod_loc: null     # production code lines
+    prod_files: null   # production code files
+    test_files: null   # detected test files
+    stacks: []         # e.g. [python, typescript]
+    verification: ""   # full | partial | observational | none
+    gate: null         # project-declared coverage gate
+    commands_declared: null  # does .kata/config.yaml declare commands?
+  change:
+    files: null        # measured diff files
+    lines: null        # measured added lines
+    modules: null      # modules/packages touched
+    risk_flags: []     # auth, schema, deploy, api, ...
+    band: ""           # T | S | M | L | XL
+  task_profile:
+    kind: ""           # bugfix | feature | refactor | docs | infra | review
+    domain: ""         # coding | devops | data-analysis | research | docs
+    novelty: ""        # low | medium | high
+    coupling: ""       # local | module | service | cross-service
+    criticality: ""    # low | normal | high | critical
+  quality_bar: ""      # gate | gate+judge | observational | manual
+  acceptance_signal: ""  # verify-task | smoke | observation | manual
+  confidence: ""       # high | medium | low
+  verification_depth: ""  # smoke | targeted | full | adversarial
+  phase_set: []        # phases/artifacts actually used
+  cycle: ""            # trivial | agile | full | plan-first | research | question | inference
+  recommended_cycle: ""  # FIT recommendation; cycle records the chosen one
+  route_policy_version: "1"  # version of the sizing policy behind the decision
 think:
   problem: ""
   assumptions: []

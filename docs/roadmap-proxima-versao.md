@@ -939,6 +939,10 @@ P2 está completo. Próximo passo: decidir a próxima versão a partir do roadma
 
 O backlog P0/P1/P2 foi implementado, verificado e publicado na **0.19.0**:
 
+Publicado no PyPI em 2026-12-10: `kata-dev 0.19.0`
+(wheel `aa80167...`, sdist `eabd39e...`), tag `v0.19.0` no commit
+`cca9d0d`, instalação global e skills atualizadas para 0.19.0.
+
 1. ~~Revisar a análise e a fundamentação externa com o usuário.~~ Concluído;
    limiares e escopo da v1 confirmados.
 2. ~~Transformar os itens P0/P1/P2 em tasks separadas.~~ Concluído; as 16

@@ -180,7 +180,7 @@ fit:
     files: null        # arquivos do diff medido
     lines: null        # linhas adicionadas do diff
     modules: null      # módulos/pacotes tocados
-    risk_flags: []     # auth, schema, deploy, api, ...
+    risk_flags: []     # auth, schema, deploy, api, infra — força ciclo completo
     band: ""           # T | S | M | L | XL
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review

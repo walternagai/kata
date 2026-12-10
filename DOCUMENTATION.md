@@ -839,8 +839,9 @@ The sizing ladder is shared by FIT, `kata-agile` and JUDGE
 | **XL — extra** | more than 30 files or 1,500 lines, or a service boundary | `--plan` + decomposition |
 
 A one-file or one-line difference can change bands: limits are inclusive in
-the starting band. A large project, auth, schema, deploy or public API
-promotes the route one level.
+the starting band. Auth, schema/migration, deploy/infra and public API
+**force** the full cycle regardless of diff size; an irreversible action
+requires AUTH, and high risk requires `--judge`.
 
 The cheap route runs first and escalates only on an **observed signal**:
 `kata --verify-task` failed, the diff crossed the C-S limit, a risk flag
@@ -1104,7 +1105,7 @@ fit:
     files: null        # measured diff files
     lines: null        # measured added lines
     modules: null      # modules/packages touched
-    risk_flags: []     # auth, schema, deploy, api, ...
+    risk_flags: []     # auth, schema, deploy, api, infra — forces the full cycle
     band: ""           # T | S | M | L | XL
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review

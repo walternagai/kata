@@ -88,8 +88,9 @@ confirma que ela bastou:
 - **stop rule:** pare quando o sinal passa, o diff ficou em C-S e nenhum
   promotor de risco apareceu;
 - **escalada:** se o sinal falhar, o diff passar de 5 arquivos/200 linhas, o
-  domínio não for `coding`, houver ação irreversível ou risco de auth/schema/
-  deploy, pare e entregue ao ciclo completo com o que já está gravado;
+  domínio não for `coding`, houver ação irreversível ou
+  `fit.change.risk_flags` trouxer auth/schema/deploy/API/infra, pare e
+  entregue ao ciclo completo com o que já está gravado;
 - **não escale** por tamanho previsto, autoavaliação ou "parece complexo".
 
 `fit.acceptance_signal` registra o sinal; `fit.verification_depth` registra

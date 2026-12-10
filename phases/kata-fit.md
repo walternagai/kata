@@ -60,6 +60,11 @@ placeholders sem mudar comportamento), registre explicitamente
 justifique a decisão. Sem `trivial_kind: borda`, o JUDGE só aceita a faixa
 C-T (1 arquivo/<10 linhas), mesmo que `surgical.files` esteja preenchido.
 
+Caminhos de auth, migração/schema, deploy/infra ou contrato de API entram em
+`fit.change.risk_flags` e **forçam** o ciclo completo, independentemente do
+tamanho. Ação irreversível exige AUTH; risco alto exige `--judge`. O VERIFY
+recusa uma tarefa curta que carregue essas flags.
+
 Se trivial:
 > Faça a mudança, confirme com a verificação óbvia
 > (re-leia o span alterado, ou rode o comando/lint que a mudança afeta),

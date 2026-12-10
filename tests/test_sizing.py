@@ -14,6 +14,8 @@ from kata.sizing import (
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
+    detect_risk_flags,
+    risk_requires_full,
 )
 
 
@@ -50,3 +52,31 @@ def test_borda_stops_at_the_small_band_not_at_the_medium_band() -> None:
     """A borda aceita C-S; C-M já é fraude, como o JUDGE verifica."""
     assert classify_change(5, 200) == "S"
     assert classify_change(6, 200) == "M"
+
+
+@pytest.mark.parametrize(
+    ("path", "flag"),
+    [
+        ("src/auth/login.py", "auth"),
+        ("backend/app/security/token.py", "auth"),
+        ("migrations/0002_user.sql", "schema"),
+        ("alembic/versions/x.py", "schema"),
+        ("deploy/nginx.conf", "deploy"),
+        ("Dockerfile", "deploy"),
+        ("docs/openapi.yaml", "api"),
+        ("api/contract/v1.json", "api"),
+    ],
+)
+def test_detect_risk_flags_by_path(path: str, flag: str) -> None:
+    assert flag in detect_risk_flags([path])
+
+
+def test_risk_flags_do_not_match_tokenizer_or_ordinary_file() -> None:
+    assert detect_risk_flags(["src/tokenizer.py", "src/helpers.py"]) == []
+
+
+def test_short_cycle_cannot_cover_a_high_risk_flag() -> None:
+    assert risk_requires_full(["auth"], "agile")
+    assert risk_requires_full(["schema"], "trivial")
+    assert not risk_requires_full(["auth"], "full")
+    assert not risk_requires_full([], "agile")

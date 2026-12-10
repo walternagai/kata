@@ -68,7 +68,7 @@ from kata.report import (  # noqa: E402
     _print_header,
     _print_judge_verdict,
 )
-from kata.sizing import classify_change
+from kata.sizing import classify_change, detect_risk_flags, risk_requires_full
 from kata.skills import DOMAIN_SKILLS, doctor
 from kata.verify import (
     COMMAND_LABELS,
@@ -882,11 +882,15 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     change = fit_data.get("change")
     if not isinstance(change, dict):
         change = {}
+    existentes = change.get("risk_flags")
+    risk_flags = set(existentes) if isinstance(existentes, list) else set()
+    risk_flags |= set(detect_risk_flags(files))
     change.update(
         {
             "files": len(files),
             "lines": lines,
             "band": classify_change(len(files), lines),
+            "risk_flags": sorted(risk_flags),
         }
     )
     fit_data["change"] = change
@@ -1221,6 +1225,28 @@ def _init_config() -> int:
     return 0
 
 
+def _risk_guard(data: dict[str, Any]) -> str | None:
+    """Bloqueia VERIFY de uma rota curta quando há risco estrutural.
+
+    AUTH e risco não são médias com o tamanho: um arquivo em auth, migração,
+    deploy ou contrato de API não pode ser validado por um ciclo trivial ou
+    agile. A mensagem diz qual flag disparou e qual ciclo foi usado.
+    """
+    fit = _secao(data, "fit")
+    change = fit.get("change")
+    flags = change.get("risk_flags") if isinstance(change, dict) else []
+    if not isinstance(flags, list):
+        flags = []
+    cycle = str(fit.get("cycle") or ("trivial" if fit.get("trivial") is True else ""))
+    if risk_requires_full(flags, cycle):
+        disparadas = ", ".join(sorted(set(flags)))
+        return (
+            f"risco estrutural ({disparadas}) exige ciclo completo; "
+            f"a tarefa está roteada como {cycle}"
+        )
+    return None
+
+
 def _step_verify(
     task: str,
     data: dict[str, Any],
@@ -1241,6 +1267,20 @@ def _step_verify(
     `started_at` sem `ran_at` posterior é a marca da interrupção.
     """
     _print_header("4. GOAL-DRIVEN — Verificação de qualidade")
+    risco = _risk_guard(data)
+    if risco:
+        print(f"  ❌ {risco}")
+        agora = datetime.now(UTC).isoformat(timespec="seconds")
+        verify = dict(_secao(data, "verify"))
+        verify["started_at"] = agora
+        verify["ran_at"] = agora
+        verify["success_criteria_met"] = False
+        data["verify"] = verify
+        data["status"] = "rejected"
+        if path is not None:
+            _save_task(path, data)
+        return data
+
     # Parte do verify existente (ex.: attempts de uma execução anterior) para
     # que o contador de tentativas sobreviva entre retomadas da tarefa.
     # K-11: seção não-mapa (YAML à mão) vira {} — nunca AttributeError.

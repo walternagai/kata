@@ -12,6 +12,8 @@ a faixa T para a trivialidade estrita e a faixa S para ``trivial_kind: borda``.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from typing import Literal
 
 SizingBand = Literal["T", "S", "M", "L", "XL"]
@@ -47,3 +49,54 @@ def classify_change(files: int, lines: int) -> SizingBand:
     if files <= LARGE_MAX_FILES and lines <= LARGE_MAX_LINES:
         return "L"
     return "XL"
+
+
+# Flags que exigem ciclo completo mesmo quando o diff é pequeno. A lista é
+# intencionalmente curta: auth, schema/migração, deploy/infra e contrato de
+# API são as mudanças em que um erro pequeno tem alcance grande.
+HIGH_RISK_FLAGS = frozenset({"auth", "schema", "deploy", "api"})
+
+_RISK_PATTERNS = {
+    "auth": re.compile(
+        r"(^|/)(auth|login|logout|session|security|permission|rbac|oauth|jwt|password|token)"
+        r"(/|\.|_|$)",
+        re.IGNORECASE,
+    ),
+    "schema": re.compile(
+        r"(^|/)(migration|migrations|alembic|schema)(/|\.|_|$)",
+        re.IGNORECASE,
+    ),
+    "deploy": re.compile(
+        r"(^|/)(dockerfile|docker-compose|compose|nginx|deploy|terraform|k8s|helm|infra)"
+        r"(/|\.|_|$)",
+        re.IGNORECASE,
+    ),
+    "api": re.compile(
+        r"(^|/)(openapi|swagger|api/contract|contract)(/|\.|_|$)",
+        re.IGNORECASE,
+    ),
+}
+
+
+def detect_risk_flags(paths: Iterable[str]) -> list[str]:
+    """Marca caminhos que exigem ciclo completo por risco estrutural.
+
+    A detecção é heurística por nome de arquivo/diretório, não uma análise
+    semântica. Ela existe para impedir que uma mudança de 1 arquivo em auth
+    ou migração seja tratada como trivial; o usuário ainda pode declarar
+    `fit.change.risk_flags` manualmente.
+    """
+    flags: set[str] = set()
+    for path in paths:
+        normalizado = str(path).replace("\\", "/")
+        for flag, pattern in _RISK_PATTERNS.items():
+            if pattern.search(normalizado):
+                flags.add(flag)
+    return sorted(flags)
+
+
+def risk_requires_full(flags: Iterable[str] | None, cycle: str) -> bool:
+    """True quando uma rota curta não pode cobrir as flags de risco."""
+    if cycle not in {"trivial", "agile"}:
+        return False
+    return bool(set(flags or ()) & HIGH_RISK_FLAGS)

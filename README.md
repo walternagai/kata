@@ -128,8 +128,9 @@ A régua de tamanho é a mesma no FIT, no `kata-agile` e no JUDGE:
 | **XL — extra** | mais de 30 arquivos ou 1.500 linhas, ou fronteira de serviço | `--plan` + decomposição |
 
 Diferença de 1 arquivo ou de 1 linha já muda a faixa: os limites são
-inclusivos na faixa que começa. Projeto grande, auth, schema, deploy ou API
-pública promovem a rota um nível.
+inclusivos na faixa que começa. Auth, schema/migração, deploy/infra e API
+pública **forçam** o ciclo completo, independentemente do diff; com ação
+irreversível, AUTH é obrigatório, e risco alto exige `--judge`.
 
 A rota barata roda primeiro e só escala por **sinal observado**: o
 `kata --verify-task` falhou, o diff passou do limite, apareceu um promotor

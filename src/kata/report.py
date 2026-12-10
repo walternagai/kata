@@ -19,6 +19,7 @@ from typing import Any
 
 from kata import __version__
 from kata.judge import JudgeResult
+from kata.sizing import risk_requires_full
 from kata.skills import InstallStatus, doctor_domain, doctor_optional_phases
 from kata.verify import ROLE_LABELS, consistency_failures
 
@@ -239,14 +240,23 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
     # gravou a faixa medida; tarefas antigas sem `fit.change.band` ficam de
     # fora, em vez de virarem falso positivo.
     fit = bloco("fit")
-    change = fit.get("change")
-    band = str(change.get("band") or "") if isinstance(change, dict) else ""
+    change = fit.get("change") if isinstance(fit.get("change"), dict) else {}
+    band = str(change.get("band") or "")
     cycle = str(fit.get("cycle") or "")
+    flags = change.get("risk_flags") if isinstance(change.get("risk_flags"), list) else []
+    riscos: list[str] = []
     if band in {"M", "L", "XL"} and cycle in {"trivial", "agile"}:
-        risco = (
-            f"escalonamento perdido: mudança faixa {band} roteada como "
-            f"{cycle}; a rota curta não cobre o tamanho medido"
+        riscos.append(
+            f"escalonamento perdido: mudança faixa {band} roteada como {cycle}; "
+            "a rota curta não cobre o tamanho medido"
         )
+    if risk_requires_full(flags, cycle):
+        riscos.append(
+            f"risco estrutural ({', '.join(sorted(set(flags)))}) roteado como {cycle}; "
+            "exige ciclo completo e AUTH/JUDGE quando aplicável"
+        )
+    if riscos:
+        risco = "; ".join(riscos)
         for achado in achados:
             if achado["fase"] == "fit" and achado["status"] == "followed":
                 achado["status"] = "degraded"

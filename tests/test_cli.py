@@ -617,6 +617,26 @@ class TestStepVerify:
         captured = capsys.readouterr()
         assert "APROVADO" in captured.out
 
+    @patch("kata.cli.run_all")
+    def test_verify_rejects_short_cycle_for_auth(self, mock_run_all, capsys) -> None:
+        """P0-5: auth não pode ser validado por ciclo trivial/agile."""
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "fit": {
+                "answered": True,
+                "reason": "ajuste em auth",
+                "cycle": "agile",
+                "trivial": True,
+                "change": {"risk_flags": ["auth"]},
+            },
+        }
+        result = cli._step_verify("t", data)
+        assert result["status"] == "rejected"
+        assert result["verify"]["success_criteria_met"] is False
+        assert "risco estrutural" in capsys.readouterr().out
+        mock_run_all.assert_not_called()
+
     @patch("kata.cli._confirm")
     @patch("kata.cli.run_all")
     def test_step_verify_registra_evidencia_da_execucao(
@@ -1082,6 +1102,33 @@ class TestAuditTask:
                 "reason": "feature",
                 "cycle": "agile",
                 "change": {},
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert all(a["status"] != "degraded" for a in fit)
+
+    def test_audit_detects_risk_on_a_short_cycle(self) -> None:
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "ajuste em auth",
+                "cycle": "agile",
+                "change": {"risk_flags": ["auth"]},
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert any(a["status"] == "degraded" for a in fit)
+        assert any("risco estrutural" in a["risco"] for a in fit)
+
+    def test_audit_accepts_risk_on_the_full_cycle(self) -> None:
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "ajuste em auth",
+                "cycle": "full",
+                "change": {"risk_flags": ["auth"]},
             }
         }
         achados = cli._audit_task(data)
@@ -2466,6 +2513,17 @@ class TestStepFit:
         assert result["fit"]["change"]["band"] == "T"
         assert result["fit"]["change"]["files"] == 1
         assert "bugfix" in result["fit"]["reason"]
+
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.input")
+    @patch("kata.cli.sys.stdin")
+    def test_step_fit_records_risk_flags(self, mock_stdin, mock_input, mock_diff_stats) -> None:
+        mock_stdin.isatty.return_value = True
+        mock_diff_stats.return_value = (["src/auth/login.py"], 3)
+        mock_input.side_effect = ["n", "1", "auth"]
+        result = cli._step_fit("task", {})
+        assert result["fit"]["change"]["risk_flags"] == ["auth"]
+        assert result["fit"]["change"]["band"] == "T"
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")

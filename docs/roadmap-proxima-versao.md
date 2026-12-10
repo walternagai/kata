@@ -715,6 +715,8 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   respeitam a profundidade; testes provam que alto risco exige JUDGE;
   documentação da tabela 4.9.
 - **Depende de:** P1-2 e P0-5.
+- **Estado:** implementado no commit `db96469`; `--verify-task` passou com
+  coverage 94,5% e o `--audit` ficou limpo.
 
 #### P1-6 — Selecionar fragmentos de fase, não só o nome do ciclo
 
@@ -829,11 +831,10 @@ implementado; as demais permanecem em `think-complete` até a execução.
 | P1-2 | `.kata/p1-2-perfil-e-barra.yaml` | `approved` | commit `30dd0bd`, gate verde, audit limpo |
 | P1-3 | `.kata/p1-3-recomendar-rota.yaml` | `approved` | commit `ea3ff05`, gate verde, audit limpo |
 | P1-4 | `.kata/p1-4-reavaliar-rota.yaml` | `approved` | commit `2bb004c`, gate verde, audit limpo |
-| P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `think-complete` | aguardando implementação |
+| P1-5 | `.kata/p1-5-profundidade-verificacao.yaml` | `approved` | commit `db96469`, gate verde, audit limpo |
 | P1-6 | `.kata/p1-6-fragmentos-de-fase.yaml` | `think-complete` | aguardando implementação |
 
-P2 permanece no backlog. A ordem sugerida agora é P1-5 (profundidade) e
-P1-6 (fragmentos).
+P2 permanece no backlog. A ordem sugerida agora é P1-6 (fragmentos).
 
 ---
 

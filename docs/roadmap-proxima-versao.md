@@ -764,6 +764,10 @@ dependência ou ponto de extensão. Decisões já registradas em tasks
   compara com `fit.change` e `verify`; testes; docs; não altera o veredito
   do JUDGE.
 - **Depende de:** P0-3 e P1-4.
+- **Estado:** implementado no commit `1bb5903`; `--verify-task` passou com
+  coverage 94,5%. O próprio `--audit` da task marcou
+  `sobredimensionamento` (4 arquivos/50 linhas, recomendação `agile`,
+  execução `full`) — a demonstração ao vivo do que o P2-2 passou a detectar.
 
 #### P2-3 — Shadow mode, replay e controles
 
@@ -844,12 +848,12 @@ as demais permanecem em `think-complete`.
 | Item | Task | Status | Evidência |
 |---|---|---|---|
 | P2-1 | `.kata/p2-1-profile-sizing.yaml` | `approved` | commit `5bef149`, gate verde, audit limpo |
-| P2-2 | `.kata/p2-2-audit-rota.yaml` | `think-complete` | aguardando implementação |
+| P2-2 | `.kata/p2-2-audit-rota.yaml` | `approved` | commit `1bb5903`, gate verde; audit flagged over-dimensioning |
 | P2-3 | `.kata/p2-3-shadow-replay.yaml` | `think-complete` | aguardando implementação |
 | P2-4 | `.kata/p2-4-docs-por-faixa.yaml` | `think-complete` | aguardando implementação |
 | P2-5 | `.kata/p2-5-experimento-calibracao.yaml` | `think-complete` | aguardando implementação |
 
-Próximo passo sugerido: P2-2 (`--audit` graduando sub/sobredimensionamento).
+Próximo passo sugerido: P2-3 (shadow mode, replay e controles).
 
 ---
 

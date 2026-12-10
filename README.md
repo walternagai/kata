@@ -131,6 +131,13 @@ Diferença de 1 arquivo ou de 1 linha já muda a faixa: os limites são
 inclusivos na faixa que começa. Projeto grande, auth, schema, deploy ou API
 pública promovem a rota um nível.
 
+A rota barata roda primeiro e só escala por **sinal observado**: o
+`kata --verify-task` falhou, o diff passou do limite, apareceu um promotor
+de risco ou o domínio não é `coding`. Não se escala por “o agente achou
+complexo”. O FIT grava `acceptance_signal` e `verification_depth`; o
+`--audit` marca `degraded` quando uma mudança M/L/XL foi roteada como
+trivial/agile.
+
 Como um kata marcial, é uma sequência disciplinada e repetível de movimentos:
 classificar a tarefa, pensar antes de codar, manter o código mínimo, verificar
 intenção, mudanças cirúrgicas e verificar com critérios objetivos.

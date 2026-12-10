@@ -234,6 +234,27 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
         else:
             achados.append({"fase": fase, "status": "faked", "risco": _AUDIT_RISKS[fase]})
 
+    # P0-4: a rota curta não pode ter sido usada para uma mudança que a régua
+    # já classificou como M/L/XL. Só é possível afirmar isso quando o FIT
+    # gravou a faixa medida; tarefas antigas sem `fit.change.band` ficam de
+    # fora, em vez de virarem falso positivo.
+    fit = bloco("fit")
+    change = fit.get("change")
+    band = str(change.get("band") or "") if isinstance(change, dict) else ""
+    cycle = str(fit.get("cycle") or "")
+    if band in {"M", "L", "XL"} and cycle in {"trivial", "agile"}:
+        risco = (
+            f"escalonamento perdido: mudança faixa {band} roteada como "
+            f"{cycle}; a rota curta não cobre o tamanho medido"
+        )
+        for achado in achados:
+            if achado["fase"] == "fit" and achado["status"] == "followed":
+                achado["status"] = "degraded"
+                achado["risco"] = risco
+                break
+        else:
+            achados.append({"fase": "fit", "status": "degraded", "risco": risco})
+
     for fase in ("simplify", "surgical"):
         secao = bloco(fase)
         if secao.get("skipped"):

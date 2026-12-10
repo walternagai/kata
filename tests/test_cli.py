@@ -1059,6 +1059,35 @@ class TestAuditTask:
         assert fit["status"] == "faked"
         assert "mal roteada" in fit["risco"]
 
+    def test_audit_detects_missed_escalation(self) -> None:
+        """P0-4: uma mudança M/L/XL roteada como trivial/agile é degraded."""
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "feature",
+                "cycle": "agile",
+                "change": {"band": "M"},
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert any(a["status"] == "degraded" for a in fit)
+        assert any("escalonamento perdido" in a["risco"] for a in fit)
+
+    def test_audit_ignores_missing_band_for_legacy_tasks(self) -> None:
+        """Sem fit.change.band não há evidência para acusar — não inventar."""
+        data = {
+            "fit": {
+                "answered": True,
+                "reason": "feature",
+                "cycle": "agile",
+                "change": {},
+            }
+        }
+        achados = cli._audit_task(data)
+        fit = [a for a in achados if a["fase"] == "fit"]
+        assert all(a["status"] != "degraded" for a in fit)
+
     def test_simplify_e_surgical_skipped_sao_graduados(self) -> None:
         """R9-2: SIMPLIFY e SURGICAL preenchidos com default headless têm de
         aparecer no audit como skipped — antes, o audit nem os graduava e o
@@ -2397,6 +2426,12 @@ class TestStepFit:
         assert result["fit"]["project"]["profile"] == ""
         assert result["fit"]["change"]["band"] == ""
 
+    def test_fit_contract_for_the_short_cycle(self) -> None:
+        contract = cli._fit_contract("agile")
+        assert contract["acceptance_signal"] == "verify-task"
+        assert contract["verification_depth"] == "targeted"
+        assert contract["phase_set"] == ["fit", "think", "declare", "verify", "report"]
+
     def test_step_fit_already_answered(self, capsys) -> None:
         data: dict = {"fit": {"answered": True, "trivial": True}}
         result = cli._step_fit("task", data)
@@ -2424,6 +2459,12 @@ class TestStepFit:
         assert result["fit"]["cycle"] == "trivial"
         assert result["fit"]["recommended_cycle"] == "trivial"
         assert result["fit"]["trivial_kind"] == "strict"
+        assert result["fit"]["quality_bar"] == "observational"
+        assert result["fit"]["acceptance_signal"] == "smoke"
+        assert result["fit"]["verification_depth"] == "smoke"
+        assert result["fit"]["phase_set"] == ["fit", "verify", "report"]
+        assert result["fit"]["change"]["band"] == "T"
+        assert result["fit"]["change"]["files"] == 1
         assert "bugfix" in result["fit"]["reason"]
 
     @patch("kata.cli.diff_stats")
@@ -2439,6 +2480,9 @@ class TestStepFit:
         assert result["fit"]["route"] == "plan-first"
         assert result["fit"]["cycle"] == "plan-first"
         assert result["fit"]["recommended_cycle"] == "plan-first"
+        assert result["fit"]["acceptance_signal"] == "none"
+        assert result["fit"]["verification_depth"] == "none"
+        assert result["fit"]["phase_set"] == ["fit", "think"]
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")
@@ -2454,6 +2498,9 @@ class TestStepFit:
         result = cli._step_fit("task", {})
         assert result["fit"]["trivial"] is False
         assert result["fit"]["cycle"] == "full"
+        assert result["fit"]["acceptance_signal"] == "verify-task"
+        assert result["fit"]["verification_depth"] == "full"
+        assert "surgical" in result["fit"]["phase_set"]
         assert "gates completos" in capsys.readouterr().out
 
     @patch("kata.cli.diff_stats")

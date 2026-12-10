@@ -68,6 +68,7 @@ from kata.report import (  # noqa: E402
     _print_header,
     _print_judge_verdict,
 )
+from kata.sizing import classify_change
 from kata.skills import DOMAIN_SKILLS, doctor
 from kata.verify import (
     COMMAND_LABELS,
@@ -731,6 +732,60 @@ def _cycle_for_route(route: str, trivial: bool) -> str:
     return "trivial" if trivial else "full"
 
 
+def _fit_contract(cycle: str) -> dict[str, Any]:
+    """Defaults do contrato de aceitação e escalonamento para um ciclo.
+
+    A rota barata roda primeiro. `acceptance_signal` diz o que autoriza
+    parar; `verification_depth` diz o quanto verificar; `phase_set` registra
+    os fragmentos que o ciclo realmente percorre. A decisão de escalar
+    continua sendo por sinal observado (VERIFY falhou, diff acima do limite,
+    risco), não por "o agente achou complexo".
+    """
+    if cycle == "trivial":
+        return {
+            "quality_bar": "observational",
+            "acceptance_signal": "smoke",
+            "verification_depth": "smoke",
+            "phase_set": ["fit", "verify", "report"],
+        }
+    if cycle in {"full", "agile"}:
+        return {
+            "quality_bar": "gate",
+            "acceptance_signal": "verify-task",
+            "verification_depth": "full" if cycle == "full" else "targeted",
+            "phase_set": (
+                [
+                    "fit",
+                    "think",
+                    "simplify",
+                    "intent",
+                    "surgical",
+                    "verify",
+                    "twins",
+                    "artifact",
+                    "report",
+                ]
+                if cycle == "full"
+                else ["fit", "think", "declare", "verify", "report"]
+            ),
+        }
+    if cycle in {"plan-first", "question", "research"}:
+        return {
+            "quality_bar": "manual",
+            "acceptance_signal": "none",
+            "verification_depth": "none",
+            "phase_set": ["fit", "think"],
+        }
+    if cycle == "inference":
+        return {
+            "quality_bar": "manual",
+            "acceptance_signal": "none",
+            "verification_depth": "none",
+            "phase_set": ["fit"],
+        }
+    return {}
+
+
 def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     """Fase 0: FIT — triviality gate + classificação da tarefa antes do THINK.
 
@@ -824,6 +879,20 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     )
     fit_data = _fit_template()
     fit_data.update(fit)
+    change = fit_data.get("change")
+    if not isinstance(change, dict):
+        change = {}
+    change.update(
+        {
+            "files": len(files),
+            "lines": lines,
+            "band": classify_change(len(files), lines),
+        }
+    )
+    fit_data["change"] = change
+    for chave, valor in _fit_contract(cycle).items():
+        if not fit_data.get(chave):
+            fit_data[chave] = valor
     fit_data.update(
         {
             "trivial": trivial,

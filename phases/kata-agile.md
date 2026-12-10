@@ -75,11 +75,30 @@ Qualquer item abaixo manda a tarefa para o ciclo completo `kata`:
 3. **ação irreversível** — push, deploy, publish, migração de dados: AUTH
    vive no ciclo completo;
 4. **VERIFY reprovou uma vez** — a segunda tentativa roda no ciclo completo;
-5. `fit.trivial: true` com diff acima do limite do juiz: escalar evita um
-   `REFUTED` previsível.
+5. `fit.trivial: true` com diff acima da faixa aceita — T (1 arquivo/<10
+   linhas) para `trivial_kind: strict`, S (5 arquivos/200 linhas) para
+   `borda`: escalar evita um `REFUTED` previsível.
 
 O gatilho é **medido**, nunca "o agente achou melhor". Escalar não é falha do
 ciclo curto — é o ciclo curto funcionando.
+
+### Contrato de aceitação
+
+A rota curta começa barata e só termina quando o **sinal de aceitação**
+confirma que ela bastou:
+
+- **sinal:** `kata --verify-task <task> --criterion-met` (o CLI grava
+  lint/teste/coverage e o resultado na tarefa);
+- **stop rule:** pare quando o sinal passa, o diff ficou em C-S e nenhum
+  promotor de risco apareceu;
+- **escalada:** se o sinal falhar, o diff passar de 5 arquivos/200 linhas, o
+  domínio não for `coding`, houver ação irreversível ou risco de auth/schema/
+  deploy, pare e entregue ao ciclo completo com o que já está gravado;
+- **não escale** por tamanho previsto, autoavaliação ou "parece complexo".
+
+`fit.acceptance_signal` registra o sinal; `fit.verification_depth` registra
+a profundidade (`smoke`, `targeted`, `full`, `adversarial`). O audit marca
+`degraded` quando uma mudança M/L/XL foi roteada como trivial/agile.
 
 ## Fase 1: FIT
 
@@ -98,6 +117,12 @@ As rotas são `code-loop | plan-first | question | research | inference` — só
 (`kata-question`, `--plan`, pesquisa antes de agir) e não ganham nada com o
 ciclo curto. `inference` é baixa confiança: diga isso ao usuário e não finja
 rigor.
+
+No FIT do ciclo curto, grave também o contrato: `fit.cycle: agile`,
+`fit.acceptance_signal: verify-task`, `fit.verification_depth: targeted` e
+`fit.phase_set: [fit, think, declare, verify, report]`. Se o DECLARE
+estourar C-S ou um promotor de risco aparecer, atualize `fit.cycle` para
+`full` e escale.
 
 ## Fase 2: THINK
 

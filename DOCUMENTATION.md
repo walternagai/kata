@@ -842,6 +842,13 @@ A one-file or one-line difference can change bands: limits are inclusive in
 the starting band. A large project, auth, schema, deploy or public API
 promotes the route one level.
 
+The cheap route runs first and escalates only on an **observed signal**:
+`kata --verify-task` failed, the diff crossed the C-S limit, a risk flag
+appeared, or the domain is not `coding`. It never escalates because "the
+agent thought it was complex". FIT records `acceptance_signal` and
+`verification_depth`; `--audit` marks `degraded` when an M/L/XL change was
+routed as trivial/agile.
+
 The skill ships with the package and is **optional** in `--doctor`
 (`OPTIONAL_PHASES` in `kata.skills`): turning it into a required phase skill
 would report every existing installation as partial until a reinstall, which
@@ -1106,9 +1113,9 @@ fit:
     coupling: ""       # local | module | service | cross-service
     criticality: ""    # low | normal | high | critical
   quality_bar: ""      # gate | gate+judge | observational | manual
-  acceptance_signal: ""  # verify-task | smoke | observation | manual
+  acceptance_signal: ""  # verify-task | smoke | observation | manual | none
   confidence: ""       # high | medium | low
-  verification_depth: ""  # smoke | targeted | full | adversarial
+  verification_depth: ""  # smoke | targeted | full | adversarial | none
   phase_set: []        # phases/artifacts actually used
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # FIT recommendation; cycle records the chosen one

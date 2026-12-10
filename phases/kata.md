@@ -240,9 +240,9 @@ fit:
     coupling: ""       # local | module | service | cross-service
     criticality: ""    # low | normal | high | critical
   quality_bar: ""      # gate | gate+judge | observational | manual
-  acceptance_signal: ""  # verify-task | smoke | observation | manual
+  acceptance_signal: ""  # verify-task | smoke | observation | manual | none
   confidence: ""       # high | medium | low
-  verification_depth: ""  # smoke | targeted | full | adversarial
+  verification_depth: ""  # smoke | targeted | full | adversarial | none
   phase_set: []        # fases/artefatos efetivamente usados
   cycle: ""            # trivial | agile | full | plan-first | research | question | inference
   recommended_cycle: ""  # recomendação do FIT; cycle registra o escolhido

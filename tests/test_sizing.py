@@ -16,6 +16,7 @@ from kata.sizing import (
     classify_change,
     classify_project,
     detect_risk_flags,
+    effective_risk_flags,
     risk_requires_full,
     trivial_admits,
 )
@@ -117,3 +118,37 @@ def test_short_cycle_cannot_cover_a_high_risk_flag() -> None:
 )
 def test_classify_project_boundaries(prod_loc: int, prod_files: int, band: str) -> None:
     assert classify_project(prod_loc, prod_files) == band
+
+
+@pytest.mark.parametrize(
+    ("path", "flags"),
+    [
+        ("docs/contract.md", []),
+        ("docs/auth.rst", []),
+        (".github/workflows/release.yml", ["deploy"]),
+        (".env.production", ["deploy"]),
+        (".env", ["deploy"]),
+        (".envrc", []),
+        ("docs/openapi.yaml", ["api"]),
+    ],
+)
+def test_risco_ignora_documentacao_e_ve_workflow_e_env(path: str, flags: list[str]) -> None:
+    """R14-5: doc descreve o contrato, não o altera; workflow e .env mudam ambiente."""
+    assert detect_risk_flags([path]) == flags
+
+
+@pytest.mark.parametrize(
+    ("waived", "efetivas"),
+    [
+        ([{"flag": "auth", "reason": "token_count é NLP, não credencial"}], ["schema"]),
+        ([{"flag": "auth", "reason": "  "}], ["auth", "schema"]),
+        ([{"flag": "infra", "reason": "fora do conjunto"}], ["auth", "schema"]),
+        (["auth"], ["auth", "schema"]),
+        ("auth", ["auth", "schema"]),
+        (None, ["auth", "schema"]),
+    ],
+)
+def test_renuncia_so_vale_com_flag_conhecida_e_motivo(waived, efetivas) -> None:
+    """Renúncia malformada não renuncia nada: a flag continua valendo."""
+    change = {"risk_flags": ["auth", "schema"], "risk_waived": waived}
+    assert effective_risk_flags(change) == efetivas

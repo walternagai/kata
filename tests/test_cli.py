@@ -801,6 +801,53 @@ class TestStepVerify:
         assert data["fit"]["recommended_cycle"] == "full"
         assert "passou do limite C-S" in (cli._escalation_guard(data) or "")
 
+    @staticmethod
+    def _tarefa_trivial(waived=None) -> dict:
+        change: dict = {"risk_flags": []}
+        if waived is not None:
+            change["risk_waived"] = waived
+        return {
+            "task": "t",
+            "status": "think-complete",
+            "done": "typo corrigido",
+            "fit": {
+                "answered": True,
+                "reason": "typo",
+                "cycle": "trivial",
+                "trivial": True,
+                "verification_depth": "smoke",
+                "change": change,
+            },
+        }
+
+    @patch("kata.cli.diff_stats", return_value=(["docs/contract.md"], 2))
+    @patch("kata.cli.run_all", return_value={"ruff": VerifyResult(ok=True, output="ok")})
+    def test_typo_em_doc_de_contrato_passa_trivial(self, mock_run_all, mock_diff_stats) -> None:
+        """R14-5: `docs/contract.md` virava flag `api` e nenhuma rota curta passava."""
+        result = cli._step_verify("t", self._tarefa_trivial(), criterion_met=True)
+        assert result["fit"]["change"]["risk_flags"] == []
+        assert result["status"] == "approved"
+
+    @patch("kata.cli.diff_stats", return_value=(["src/nlp/token_count.py"], 2))
+    @patch("kata.cli.run_all", return_value={"ruff": VerifyResult(ok=True, output="ok")})
+    def test_renuncia_com_motivo_libera_e_e_anunciada(
+        self, mock_run_all, mock_diff_stats, capsys
+    ) -> None:
+        waived = [{"flag": "auth", "reason": "token_count conta tokens de NLP"}]
+        result = cli._step_verify("t", self._tarefa_trivial(waived), criterion_met=True)
+        assert result["fit"]["change"]["risk_flags"] == ["auth"]
+        assert result["status"] == "approved"
+        assert "risco auth renunciado: token_count conta tokens de NLP" in capsys.readouterr().out
+
+    @patch("kata.cli.diff_stats", return_value=(["src/nlp/token_count.py"], 2))
+    @patch("kata.cli.run_all")
+    def test_sem_renuncia_o_falso_positivo_ainda_bloqueia(
+        self, mock_run_all, mock_diff_stats
+    ) -> None:
+        result = cli._step_verify("t", self._tarefa_trivial(), criterion_met=True)
+        assert result["status"] == "rejected"
+        mock_run_all.assert_not_called()
+
     @patch("kata.cli.run_all")
     def test_verify_rejects_short_cycle_for_auth(self, mock_run_all, capsys) -> None:
         """P0-5: auth não pode ser validado por ciclo trivial/agile."""
@@ -6023,3 +6070,34 @@ class TestDicaDeFerramentaAusente:
         }
         cli._step_verify("t", {"task": "t", "done": "x"})
         assert "💡 Ferramenta(s) de verificação" in capsys.readouterr().out
+
+
+class TestRenunciaDeRisco:
+    """R14-5: a renúncia é decisão declarada — visível no audit e validada."""
+
+    def _data(self, waived) -> dict:
+        return {
+            "fit": {
+                "answered": True,
+                "reason": "typo",
+                "cycle": "trivial",
+                "change": {"band": "T", "risk_flags": ["auth"], "risk_waived": waived},
+            },
+            "verify": {"success_criteria_met": True, "ruff_clean": True},
+        }
+
+    def test_audit_nomeia_a_renuncia_sem_degradar(self) -> None:
+        achados = cli._audit_task(self._data([{"flag": "auth", "reason": "NLP"}]))
+        fit = next(a for a in achados if a["fase"] == "fit")
+        assert fit["status"] == "followed"
+        assert "risco auth renunciado: NLP" in fit["risco"]
+
+    def test_audit_sem_renuncia_degrada(self) -> None:
+        achados = cli._audit_task(self._data([]))
+        fit = next(a for a in achados if a["fase"] == "fit")
+        assert fit["status"] == "degraded"
+
+    def test_renuncia_malformada_e_recusada_na_leitura(self) -> None:
+        erros = cli._validate_fit_fields(self._data([{"flag": "auth", "reason": ""}]))
+        assert any("risk_waived" in e for e in erros)
+        assert cli._validate_fit_fields(self._data([{"flag": "auth", "reason": "ok"}])) == []

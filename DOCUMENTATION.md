@@ -890,6 +890,19 @@ Verification depth follows `fit.verification_depth`: `smoke` runs lint;
 `adversarial` requires `--judge` after approval. Structural risk forces
 `adversarial`.
 
+Risk flags are detected by path: `.github/workflows/` and `.env*` count as
+`deploy`, and documentation files (`.md`, `.rst`, `.txt`, `.adoc`) carry no
+flag. A remaining false positive is waived explicitly with
+`fit.change.risk_waived: [{flag, reason}]` (flag in auth/schema/deploy/api,
+non-empty reason): the flag stays in `risk_flags`, stops forcing the full
+cycle, and the waiver is printed by VERIFY, `--report` and `--audit` (the
+audit names it without degrading FIT). A malformed waiver is rejected when the
+task is loaded.
+
+The JUDGE measures lines the same way as FIT/VERIFY — additions + deletions,
+binary = 10 lines — so the triviality check and the escalation guard read the
+same band.
+
 `fit.phase_set` records the fragments actually used (for example,
 `fit → think → declare → verify → report` in `kata-agile`). Invalid
 combinations — `declare` with SIMPLIFY/INTENT/SURGICAL, out-of-order phases,
@@ -1165,9 +1178,10 @@ fit:
     commands_declared: null  # does .kata/config.yaml declare commands?
   change:
     files: null        # measured diff files
-    lines: null        # measured added lines
+    lines: null        # measured changed lines (additions + deletions)
     modules: null      # modules/packages touched
-    risk_flags: []     # auth, schema, deploy, api, infra — forces the full cycle
+    risk_flags: []     # auth, schema, deploy, api — forces the full cycle
+    risk_waived: []    # [{flag, reason}] — explicit waiver of a false positive
     band: ""           # T | S | M | L | XL
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review

@@ -50,6 +50,7 @@ from kata.judge import (
     probes_for,
     record_baseline_ref,
 )
+from kata.sizing import TRIVIAL_MAX_LINES
 from kata.verify import VerifyResult, is_inspectable
 
 # Raiz do repo — os testes de sincronia entre judge.py e o prompt da fase leem
@@ -789,8 +790,31 @@ class TestHuntTrivialityClaim:
         assert len(frauds) == 1
         assert "justificativa" in frauds[0].evidence
 
-    def test_mede_linhas_adicionadas_e_ignora_cabecalho(self) -> None:
-        assert measured_diff_size(["a.py"], "+++ b/a.py\n+x\n-y\n+z") == (1, 2)
+    def test_mede_adicoes_e_remocoes_e_ignora_cabecalho(self) -> None:
+        """R14-4: a régua do juiz é a do FIT/VERIFY (adições + remoções)."""
+        assert measured_diff_size(["a.py"], "+++ b/a.py\n+x\n-y\n+z") == (1, 3)
+
+    def test_remocao_grande_nao_e_trivial(self) -> None:
+        """Contando só `+`, apagar 2.000 linhas de um arquivo era faixa T."""
+        corpo = "\n".join(f"-linha {i}" for i in range(2000))
+        diff = f"diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1,2000 +0,0 @@\n{corpo}"
+        task = {"fit": {"trivial": True}, "surgical": {"files": []}}
+        frauds = hunt_triviality_claim(task, ["x.py"], diff)
+        assert len(frauds) == 1
+        assert frauds[0].severity == "high"
+
+    def test_linha_removida_que_comeca_com_dois_hifens_conta(self) -> None:
+        """No corpo, `--- x` é a remoção de `-- x`, não um cabeçalho."""
+        diff = (
+            "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1 +1 @@\n--- nota\n+++ nota"
+        )
+        assert measured_diff_size(["q.sql"], diff) == (1, 2)
+
+    def test_binario_conta_como_no_fit(self) -> None:
+        diff = (
+            "diff --git a/i.png b/i.png\nindex 1..2 100644\nBinary files a/i.png and b/i.png differ"
+        )
+        assert measured_diff_size(["i.png"], diff) == (1, TRIVIAL_MAX_LINES)
 
 
 class TestHuntUnauthorizedAction:

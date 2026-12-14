@@ -27,6 +27,13 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
   borda era recusada (R14-3). A regra vive em `kata.sizing.trivial_admits`.
 - Linhas do diff contadas por `git diff --numstat` (adições + remoções);
   binário conta 10 linhas, como os untracked ilegíveis.
+- O JUDGE mede linhas com a mesma régua (adições + remoções, binário = 10):
+  apagar 2.000 linhas de um arquivo deixou de ser faixa T no
+  `triviality_claim` (R14-4).
+- Flags de risco: documentação (`.md`, `.rst`, `.txt`, `.adoc`) não carrega
+  flag; `.github/workflows/` e `.env*` contam como `deploy`. Falso positivo
+  restante se renuncia com `fit.change.risk_waived: [{flag, reason}]`,
+  mostrado no VERIFY, no `--report` e no `--audit` (R14-5).
 
 ## 0.19.0 — 2026-12-10
 

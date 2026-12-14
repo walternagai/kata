@@ -65,6 +65,14 @@ Caminhos de auth, migração/schema, deploy/infra ou contrato de API entram em
 tamanho. Ação irreversível exige AUTH; risco alto exige `--judge`. O VERIFY
 recusa uma tarefa curta que carregue essas flags.
 
+A detecção é por nome de caminho: `.github/workflows/` e `.env*` contam como
+deploy, e documentação (`.md`, `.rst`, `.txt`, `.adoc`) não carrega flag. Se
+uma flag for falso positivo (por exemplo, `src/nlp/token_count.py` lido como
+auth), **pergunte ao usuário** e, com o aval dele, registre a renúncia em
+`fit.change.risk_waived: [{flag: auth, reason: "<por quê>"}]`. A flag
+continua em `risk_flags`; a renúncia aparece no VERIFY, no `--report` e no
+`--audit`. Não renuncie risco real para caber na rota curta — escale.
+
 `fit.task_profile` registra `kind`, `novelty`, `coupling` e `criticality`;
 `fit.quality_bar` e `fit.confidence` completam a decisão. O FIT preenche
 defaults conservadores (`feature`, `medium`, `local`, `normal`, `medium`),

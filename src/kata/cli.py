@@ -73,7 +73,9 @@ from kata.sizing import (
     HIGH_RISK_FLAGS,
     classify_change,
     detect_risk_flags,
+    effective_risk_flags,
     risk_requires_full,
+    risk_waivers,
     trivial_admits,
 )
 from kata.skills import DOMAIN_SKILLS, doctor
@@ -422,6 +424,17 @@ def _validate_fit_fields(data: dict[str, Any]) -> list[str]:
             errors.append(f"fit.{campo}: {valor!r} (esperava: {', '.join(sorted(permitidos))})")
     if "phase_set" in fit:
         errors.extend(_validate_phase_set(fit.get("phase_set"), str(fit.get("cycle") or "")))
+    change = fit.get("change")
+    if isinstance(change, dict) and change.get("risk_waived") not in (None, []):
+        # R14-5: renúncia malformada não renuncia nada (fail-safe), mas calada
+        # ela faria o guard recusar sem que o autor soubesse por quê.
+        waived = change.get("risk_waived")
+        itens = waived if isinstance(waived, list) else [waived]
+        if len(risk_waivers(waived)) != len(itens):
+            errors.append(
+                "fit.change.risk_waived: esperava lista de {flag, reason} com flag em "
+                f"{', '.join(sorted(HIGH_RISK_FLAGS))} e reason não vazio"
+            )
     return errors
 
 
@@ -864,6 +877,7 @@ def _fit_template() -> dict[str, Any]:
             "lines": None,
             "modules": None,
             "risk_flags": [],
+            "risk_waived": [],
             "band": "",
         },
         "task_profile": {
@@ -1110,15 +1124,22 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         print("  ↳ tarefa não-trivial")
 
     flags_detectados = detect_risk_flags(files)
+    change_anterior = _secao(fit, "change")
+    flags_anteriores = change_anterior.get("risk_flags")
     change_preview = {
         "files": len(files),
         "lines": lines,
         "band": classify_change(len(files), lines),
+        "risk_flags": sorted(
+            set(flags_detectados)
+            | (set(flags_anteriores) if isinstance(flags_anteriores, list) else set())
+        ),
+        "risk_waived": change_anterior.get("risk_waived"),
     }
     recomendado, motivo = _recommend_cycle(
         projeto,
         change_preview,
-        flags_detectados,
+        effective_risk_flags(change_preview),
         trivial,
         str(data.get("domain") or "coding"),
     )
@@ -1183,13 +1204,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     for chave, valor in _fit_contract(cycle).items():
         if not fit_data.get(chave):
             fit_data[chave] = valor
-    _merge_task_profile(
-        fit_data,
-        data,
-        files,
-        change.get("risk_flags") if isinstance(change.get("risk_flags"), list) else [],
-        projeto,
-    )
+    _merge_task_profile(fit_data, data, files, effective_risk_flags(change), projeto)
     fit_data.update(
         {
             "trivial": trivial,
@@ -1563,7 +1578,7 @@ def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
     recomendado, motivo = _recommend_cycle(
         _secao(fit, "project"),
         change,
-        sorted(risk),
+        effective_risk_flags(change),
         fit.get("trivial") is True,
         str(_secao(fit, "task_profile").get("domain") or data.get("domain") or "coding"),
     )
@@ -1609,9 +1624,7 @@ def _depth_and_roles(data: dict[str, Any]) -> tuple[str, set[str]]:
     """
     fit = _secao(data, "fit")
     depth = str(fit.get("verification_depth") or "full")
-    change = _secao(fit, "change")
-    flags = change.get("risk_flags")
-    if isinstance(flags, list) and set(flags) & HIGH_RISK_FLAGS:
+    if set(effective_risk_flags(_secao(fit, "change"))) & HIGH_RISK_FLAGS:
         depth = "adversarial"
         fit["verification_depth"] = depth
         fit["quality_bar"] = "gate+judge"
@@ -1633,10 +1646,12 @@ def _risk_guard(data: dict[str, Any]) -> str | None:
     agile. A mensagem diz qual flag disparou e qual ciclo foi usado.
     """
     fit = _secao(data, "fit")
-    change = fit.get("change")
-    flags = change.get("risk_flags") if isinstance(change, dict) else []
-    if not isinstance(flags, list):
-        flags = []
+    change = _secao(fit, "change")
+    # R14-5: flag renunciada com motivo não bloqueia — mas é dita em voz alta.
+    for flag, motivo in risk_waivers(change.get("risk_waived")).items():
+        if flag in (change.get("risk_flags") or []):
+            print(f"  ⚠  risco {flag} renunciado: {motivo}")
+    flags = effective_risk_flags(change)
     cycle = str(fit.get("cycle") or ("trivial" if fit.get("trivial") is True else ""))
     if risk_requires_full(flags, cycle):
         disparadas = ", ".join(sorted(set(flags)))
@@ -2277,6 +2292,8 @@ def _step_report(task: str, data: dict[str, Any]) -> None:
         print(f"  Ciclo: {ciclo}{sufixo}")
     if isinstance(fases, list) and fases:
         print(f"  Fases: {' → '.join(str(fase) for fase in fases)}")
+    for flag, motivo in risk_waivers(_secao(fit, "change").get("risk_waived")).items():
+        print(f"  Risco renunciado: {flag} — {motivo}")
 
     if think.get("problem"):
         print(f"  Problema: {think['problem']}")

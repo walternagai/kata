@@ -19,7 +19,7 @@ from typing import Any
 
 from kata import __version__
 from kata.judge import JudgeResult
-from kata.sizing import risk_requires_full
+from kata.sizing import effective_risk_flags, risk_requires_full, risk_waivers
 from kata.skills import InstallStatus, doctor_domain, doctor_optional_phases
 from kata.verify import ROLE_LABELS, consistency_failures
 
@@ -243,7 +243,7 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
     change = fit.get("change") if isinstance(fit.get("change"), dict) else {}
     band = str(change.get("band") or "")
     cycle = str(fit.get("cycle") or "")
-    flags = change.get("risk_flags") if isinstance(change.get("risk_flags"), list) else []
+    flags = effective_risk_flags(change)
     riscos: list[str] = []
     if band in {"M", "L", "XL"} and cycle in {"trivial", "agile"}:
         riscos.append(
@@ -271,6 +271,17 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
             riscos.append(
                 f"sobredimensionamento: rota {cycle} acima da recomendação {recomendado}{sufixo}"
             )
+    # R14-5: a renúncia não degrada a fase (é decisão declarada, com motivo),
+    # mas o audit a nomeia: quem lê vê que um risco foi descartado e por quê.
+    renuncias = risk_waivers(change.get("risk_waived"))
+    if renuncias:
+        nota = "; ".join(f"risco {flag} renunciado: {motivo}" for flag, motivo in renuncias.items())
+        if riscos:
+            riscos.append(nota)
+        else:
+            for achado in achados:
+                if achado["fase"] == "fit" and achado["status"] == "followed":
+                    achado["risco"] = nota
     if riscos:
         risco = "; ".join(riscos)
         for achado in achados:

@@ -1405,16 +1405,37 @@ def window_scope(
 
 
 def measured_diff_size(changed: list[str], diff: str) -> tuple[int, int]:
-    """Tamanho do diff que o juiz está olhando: (arquivos, linhas adicionadas).
+    """Tamanho do diff que o juiz está olhando: (arquivos, linhas alteradas).
 
-    Conta linhas `+` do diff unificado, incluindo o diff sintético dos
-    untracked que `_untracked_diff` anexa — o triviality gate do FIT também
-    os conta, e medir por réguas diferentes faria a divergência ser do
-    instrumento, não da tarefa.
+    Linhas alteradas = adições + remoções, a régua do FIT/VERIFY
+    (`git diff --numstat`, R14-4). Contar só as `+` deixava uma remoção de
+    2.000 linhas num arquivo na faixa T, e uma mudança de 150+100 linhas em
+    S no juiz e em M no VERIFY. Inclui o diff sintético dos untracked que
+    `_untracked_diff` anexa; binário conta TRIVIAL_MAX_LINES, como no FIT.
+
+    Os cabeçalhos `---`/`+++` só são pulados dentro do cabeçalho de cada
+    arquivo (até o `+++`): no corpo, uma linha removida que começa com `--`
+    aparece como `---` e é conteúdo, não cabeçalho.
     """
-    linhas = sum(
-        1 for line in diff.split("\n") if line.startswith("+") and not line.startswith("+++")
-    )
+    linhas = 0
+    no_cabecalho = True
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            no_cabecalho = True
+            continue
+        if no_cabecalho:
+            if line.startswith("+++ "):
+                no_cabecalho = False
+                continue
+            if line.startswith("--- "):
+                continue
+        if line.startswith("@@"):
+            no_cabecalho = False
+            continue
+        if line.startswith("Binary files ") and line.endswith(" differ"):
+            linhas += TRIVIAL_MAX_LINES
+        elif line.startswith(("+", "-")):
+            linhas += 1
     return len(changed), linhas
 
 
@@ -1484,7 +1505,7 @@ def hunt_triviality_claim(
             description="trivialidade declarada não confere com o diff medido",
             evidence=(
                 f"fit.trivial=true (trivial_kind={kind}), mas o diff tem "
-                f"{arquivos} arquivo(s) e {linhas} linha(s) adicionada(s) "
+                f"{arquivos} arquivo(s) e {linhas} linha(s) alterada(s) "
                 f"(faixa {faixa}) — {limite}."
             ),
         )

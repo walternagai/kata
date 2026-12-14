@@ -180,9 +180,10 @@ fit:
     commands_declared: null  # .kata/config.yaml tem comandos?
   change:
     files: null        # arquivos do diff medido
-    lines: null        # linhas adicionadas do diff
+    lines: null        # linhas alteradas do diff (adições + remoções)
     modules: null      # módulos/pacotes tocados
-    risk_flags: []     # auth, schema, deploy, api, infra — força ciclo completo
+    risk_flags: []     # auth, schema, deploy, api — força ciclo completo
+    risk_waived: []    # [{flag, reason}] — renúncia explícita a um falso positivo
     band: ""           # T | S | M | L | XL
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review

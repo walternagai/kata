@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from pathlib import PurePosixPath
 from typing import Literal
 
 SizingBand = Literal["T", "S", "M", "L", "XL"]
@@ -104,8 +105,12 @@ _RISK_PATTERNS = {
         r"(^|/)(migration|migrations|alembic|schema)(/|\.|_|$)",
         re.IGNORECASE,
     ),
+    # `.github/workflows/` e `.env*` entram em deploy (R14-5): um workflow de
+    # release publica, e um `.env.production` muda o ambiente — nenhum dos dois
+    # tinha "deploy" no nome e passavam como mudança comum.
     "deploy": re.compile(
-        r"(^|/)(dockerfile|docker-compose|compose|nginx|deploy|terraform|k8s|helm|infra)"
+        r"(^|/)(dockerfile|docker-compose|compose|nginx|deploy|terraform|k8s|helm|infra"
+        r"|\.github/workflows|\.env)"
         r"(/|\.|_|$)",
         re.IGNORECASE,
     ),
@@ -116,21 +121,68 @@ _RISK_PATTERNS = {
 }
 
 
+# Documentação não carrega risco estrutural pelo nome: `docs/contract.md` ou
+# `docs/auth.md` descrevem o contrato, não o alteram (R14-5).
+_DOC_SUFFIXES = frozenset({".md", ".rst", ".txt", ".adoc"})
+
+
 def detect_risk_flags(paths: Iterable[str]) -> list[str]:
     """Marca caminhos que exigem ciclo completo por risco estrutural.
 
     A detecção é heurística por nome de arquivo/diretório, não uma análise
     semântica. Ela existe para impedir que uma mudança de 1 arquivo em auth
     ou migração seja tratada como trivial; o usuário ainda pode declarar
-    `fit.change.risk_flags` manualmente.
+    `fit.change.risk_flags` manualmente. Arquivos de documentação ficam de
+    fora; um falso positivo restante se renuncia com `fit.change.risk_waived`
+    (ver `effective_risk_flags`).
     """
     flags: set[str] = set()
     for path in paths:
         normalizado = str(path).replace("\\", "/")
+        if PurePosixPath(normalizado).suffix.lower() in _DOC_SUFFIXES:
+            continue
         for flag, pattern in _RISK_PATTERNS.items():
             if pattern.search(normalizado):
                 flags.add(flag)
     return sorted(flags)
+
+
+def risk_waivers(waived: object) -> dict[str, str]:
+    """Renúncias válidas de `fit.change.risk_waived`: {flag: motivo}.
+
+    Formato: lista de mapas `{flag, reason}`. YAML à mão é aceito sem
+    traceback: entrada que não é mapa, flag fora de HIGH_RISK_FLAGS ou motivo
+    vazio simplesmente não renuncia nada — a flag continua valendo.
+    """
+    if not isinstance(waived, list):
+        return {}
+    renuncias: dict[str, str] = {}
+    for item in waived:
+        if not isinstance(item, dict):
+            continue
+        flag = str(item.get("flag") or "")
+        motivo = str(item.get("reason") or "").strip()
+        if flag in HIGH_RISK_FLAGS and motivo:
+            renuncias[flag] = motivo
+    return renuncias
+
+
+def effective_risk_flags(change: object) -> list[str]:
+    """Flags de risco que ainda valem depois das renúncias declaradas (R14-5).
+
+    `risk_flags` guarda o que foi detectado ou declarado — a verdade medida;
+    `risk_waived` registra a decisão explícita de que uma flag é falso
+    positivo, com motivo. Sem a renúncia, a detecção era reunida a cada
+    medição e um typo em `docs/contract.md` nunca passava por rota curta. A
+    renúncia aparece no `--report` e no `--audit`; não é silenciosa.
+    """
+    if not isinstance(change, dict):
+        return []
+    flags = change.get("risk_flags")
+    if not isinstance(flags, list):
+        return []
+    renunciadas = risk_waivers(change.get("risk_waived"))
+    return sorted({str(f) for f in flags} - set(renunciadas))
 
 
 def risk_requires_full(flags: Iterable[str] | None, cycle: str) -> bool:

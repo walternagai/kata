@@ -31,6 +31,7 @@ from kata.sizing import (
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
+    trivial_admits,
 )
 
 try:
@@ -1453,23 +1454,21 @@ def hunt_triviality_claim(
     arquivos, linhas = measured_diff_size(changed, diff)
     faixa = classify_change(arquivos, linhas)
 
-    if kind == "borda":
-        if faixa in {"T", "S"}:
-            if faixa == "T" or str(fit.get("reason") or "").strip():
-                return frauds
-            frauds.append(
-                JudgeFraud(
-                    type="triviality_claim",
-                    severity="medium",
-                    description="trivialidade borda sem justificativa",
-                    evidence=(
-                        f"fit.trivial_kind=borda e a mudança é faixa {faixa}, mas "
-                        "fit.reason está vazio — a borda precisa de uma justificativa."
-                    ),
-                )
+    # Regra compartilhada com o escalation guard do VERIFY (R14-3).
+    if trivial_admits(kind, faixa, str(fit.get("reason") or "")):
+        return frauds
+    if kind == "borda" and faixa == "S":
+        frauds.append(
+            JudgeFraud(
+                type="triviality_claim",
+                severity="medium",
+                description="trivialidade borda sem justificativa",
+                evidence=(
+                    f"fit.trivial_kind=borda e a mudança é faixa {faixa}, mas "
+                    "fit.reason está vazio — a borda precisa de uma justificativa."
+                ),
             )
-            return frauds
-    elif faixa == "T":
+        )
         return frauds
 
     severity = "high" if faixa in {"L", "XL"} or arquivos >= 50 else "medium"

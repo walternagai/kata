@@ -725,6 +725,82 @@ class TestStepVerify:
         assert "passou do limite C-S" in capsys.readouterr().out
         mock_run_all.assert_not_called()
 
+    @patch("kata.cli._confirm", return_value=True)
+    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.run_all")
+    def test_verify_aceita_borda_justificada_na_faixa_s(
+        self, mock_run_all, mock_diff_stats, mock_confirm
+    ) -> None:
+        """R14-3: kata-fit manda gravar `trivial_kind: borda` + reason para
+        2–5 arquivos; o guard recusava exatamente isso."""
+        mock_diff_stats.return_value = (["src/a.py", "tests/test_a.py"], 20)
+        mock_run_all.return_value = {"ruff": VerifyResult(ok=True, output="ok")}
+        data = {
+            "task": "t",
+            "status": "think-complete",
+            "done": "placeholders ajustados",
+            "fit": {
+                "answered": True,
+                "reason": "placeholders em 2 arquivos, sem comportamento",
+                "cycle": "trivial",
+                "trivial": True,
+                "trivial_kind": "borda",
+                "verification_depth": "smoke",
+                "change": {"risk_flags": []},
+            },
+        }
+        result = cli._step_verify("t", data, criterion_met=True)
+        assert result["fit"]["change"]["band"] == "S"
+        assert result["status"] == "approved"
+        mock_run_all.assert_called_once()
+
+    @pytest.mark.parametrize(
+        ("kind", "reason", "files", "lines", "mensagem"),
+        [
+            ("borda", "", 2, 20, "exige fit.reason"),
+            ("borda", "justificada", 6, 20, "passou da borda"),
+            ("strict", "justificada", 2, 20, "passou do trivial"),
+            ("", "justificada", 2, 20, "passou do trivial"),
+        ],
+    )
+    def test_escalation_guard_trivial(self, kind, reason, files, lines, mensagem) -> None:
+        from kata.sizing import classify_change
+
+        data = {
+            "fit": {
+                "cycle": "trivial",
+                "trivial": True,
+                "trivial_kind": kind,
+                "reason": reason,
+                "change": {"band": classify_change(files, lines)},
+            }
+        }
+        assert mensagem in (cli._escalation_guard(data) or "")
+
+    def test_refresh_mede_desde_o_base_commit(self, repo_git, monkeypatch) -> None:
+        """R14-1: commitar antes do VERIFY zerava fit.change (0/0/T), o guard
+        passava e o audit saía limpo. A janela agora é a do juiz."""
+        base = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo_git, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        for i in range(8):
+            (repo_git / f"mod{i}.py").write_text(
+                "".join(f"X{j} = {j}\n" for j in range(50)), encoding="utf-8"
+            )
+        subprocess.run(["git", "add", "-A"], cwd=repo_git, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "trabalho"], cwd=repo_git, check=True)
+        monkeypatch.chdir(repo_git)
+        data = {
+            "base_commit": base,
+            "fit": {"cycle": "agile", "trivial": False, "change": {"risk_flags": []}},
+        }
+
+        change = cli._refresh_fit_change(data)
+
+        assert (change["files"], change["lines"], change["band"]) == (8, 400, "M")
+        assert data["fit"]["recommended_cycle"] == "full"
+        assert "passou do limite C-S" in (cli._escalation_guard(data) or "")
+
     @patch("kata.cli.run_all")
     def test_verify_rejects_short_cycle_for_auth(self, mock_run_all, capsys) -> None:
         """P0-5: auth não pode ser validado por ciclo trivial/agile."""

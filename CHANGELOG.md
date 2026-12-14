@@ -8,6 +8,26 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não lançado
+
+### Corrigido
+
+- O tamanho da mudança passa a ser medido na janela da tarefa,
+  `base_commit..worktree`, com a lista de arquivos de `changed_files()` — a
+  mesma do SURGICAL e do JUDGE. Contra `HEAD`, um commit feito antes do
+  VERIFY zerava `fit.change` (0 arquivos, faixa T), o bloqueio da rota curta
+  não disparava e o `--audit` não via o tamanho real (R14-1).
+- `.kata/<task>.yaml`, `.kata/profile.json` e os artefatos da verificação
+  (`.coverage`, `*.pyc`, caches) não contam mais no tamanho do diff. Em
+  projeto que não ignora `.kata/`, uma mudança de 1 linha virava faixa S e o
+  VERIFY recusava a rota trivial; e cada VERIFY que rodava a suíte inflava a
+  medida da retentativa (R14-2).
+- O VERIFY aceita `trivial_kind: borda` com `fit.reason` na faixa S, como o
+  FIT, o JUDGE e o `migrate_trivial_tasks.py` já faziam; antes toda tarefa
+  borda era recusada (R14-3). A regra vive em `kata.sizing.trivial_admits`.
+- Linhas do diff contadas por `git diff --numstat` (adições + remoções);
+  binário conta 10 linhas, como os untracked ilegíveis.
+
 ## 0.19.0 — 2026-12-10
 
 ### Dimensionamento e roteamento

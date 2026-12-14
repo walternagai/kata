@@ -17,6 +17,7 @@ from kata.sizing import (
     classify_project,
     detect_risk_flags,
     risk_requires_full,
+    trivial_admits,
 )
 
 
@@ -53,6 +54,24 @@ def test_borda_stops_at_the_small_band_not_at_the_medium_band() -> None:
     """A borda aceita C-S; C-M já é fraude, como o JUDGE verifica."""
     assert classify_change(5, 200) == "S"
     assert classify_change(6, 200) == "M"
+
+
+@pytest.mark.parametrize(
+    ("kind", "band", "reason", "admite"),
+    [
+        ("strict", "T", "", True),
+        ("strict", "S", "justificada", False),
+        ("borda", "S", "placeholders sem comportamento", True),
+        ("borda", "S", "   ", False),
+        ("borda", "M", "justificada", False),
+        ("desconhecido", "S", "justificada", False),
+    ],
+)
+def test_trivial_admits_e_a_regra_do_guard_e_do_juiz(
+    kind: str, band: str, reason: str, admite: bool
+) -> None:
+    """R14-3: uma regra só para o escalation guard e o triviality_claim."""
+    assert trivial_admits(kind, band, reason) is admite
 
 
 @pytest.mark.parametrize(

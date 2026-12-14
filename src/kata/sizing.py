@@ -60,6 +60,19 @@ def classify_change(files: int, lines: int) -> SizingBand:
     return "XL"
 
 
+def trivial_admits(kind: str, band: str, reason: str) -> bool:
+    """A faixa medida sustenta a alegação de trivialidade?
+
+    Regra única do VERIFY (escalation guard) e do JUDGE (triviality_claim),
+    R14-3: o guard recusava `trivial_kind: borda` na faixa S que o FIT, o
+    JUDGE e o migrador aceitam. `strict` (ou valor desconhecido) só admite T;
+    `borda` admite também S, desde que `fit.reason` justifique a borda.
+    """
+    if band == "T":
+        return True
+    return kind == "borda" and band == "S" and bool(reason.strip())
+
+
 def classify_project(prod_loc: int, prod_files: int) -> ProjectBand:
     """Classifica o contexto do projeto em S, M, L ou XL.
 

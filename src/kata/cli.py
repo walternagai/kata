@@ -74,6 +74,7 @@ from kata.sizing import (
     classify_change,
     detect_risk_flags,
     risk_requires_full,
+    trivial_admits,
 )
 from kata.skills import DOMAIN_SKILLS, doctor
 from kata.verify import (
@@ -1093,7 +1094,7 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
 
     _print_header("0. FIT — Classificação da tarefa")
 
-    files, lines = diff_stats()
+    files, lines = diff_stats(base=str(data.get("base_commit") or "") or None)
     trivial = is_trivial(files, lines)
 
     print(f"  diff: {len(files)} arquivo(s), {lines} linha(s) alteradas")
@@ -1539,7 +1540,9 @@ def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
     if not fit:
         return {}
     try:
-        files, lines = diff_stats()
+        # R14-1: a janela é base_commit..worktree, a mesma do juiz. Contra
+        # HEAD, um commit antes do VERIFY zerava a medição e desligava o guard.
+        files, lines = diff_stats(base=str(data.get("base_commit") or "") or None)
     except OSError:
         return _secao(fit, "change")
     risk = set(detect_risk_flags(files))
@@ -1581,7 +1584,16 @@ def _escalation_guard(data: dict[str, Any]) -> str | None:
     cycle = str(fit.get("cycle") or ("trivial" if fit.get("trivial") is True else ""))
     band = str(_secao(fit, "change").get("band") or "")
     if cycle == "trivial" and band in {"S", "M", "L", "XL"}:
-        return f"diff faixa {band} passou do trivial; use o kata-agile ou o ciclo completo"
+        # R14-3: `trivial_kind: borda` com `fit.reason` admite a faixa S — a
+        # mesma regra do JUDGE (sizing.trivial_admits). Antes o guard recusava
+        # exatamente o que kata-fit manda gravar e o migrador grava.
+        kind = str(fit.get("trivial_kind") or "strict")
+        if trivial_admits(kind, band, str(fit.get("reason") or "")):
+            return None
+        if kind == "borda" and band == "S":
+            return "trivialidade borda na faixa S exige fit.reason; justifique ou use o kata-agile"
+        limite = "da borda (faixa S)" if kind == "borda" else "do trivial"
+        return f"diff faixa {band} passou {limite}; use o kata-agile ou o ciclo completo"
     if cycle == "agile" and band in {"M", "L", "XL"}:
         return f"diff faixa {band} passou do limite C-S; use o ciclo completo"
     return None

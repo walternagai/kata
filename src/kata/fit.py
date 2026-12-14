@@ -10,11 +10,18 @@ Karpathy Development Cycle (https://github.com/karpathy).
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from kata.sizing import TRIVIAL_MAX_FILES, TRIVIAL_MAX_LINES
-from kata.verify import _run, is_inspectable, untracked_files
+from kata.verify import (
+    _commit_exists,
+    _is_tool_artifact,
+    _run,
+    changed_files,
+    is_inspectable,
+    is_kata_bookkeeping,
+    untracked_files,
+)
 
 # Reexportado de `kata.sizing` para os testes e para quem já importava daqui.
 # A fonte única é sizing.py; não recrie a constante neste módulo.
@@ -38,7 +45,16 @@ def untracked_stats(cwd: Path | None = None) -> tuple[list[str], int]:
     evidência para confiar.
     """
     base = cwd or Path.cwd()
-    files = untracked_files(cwd=cwd)
+    # R14-2: `.kata/<task>.yaml` e `.kata/profile.json` são escrituração do
+    # kata, e `.coverage`/`*.pyc`/caches são o que a verificação deixa na
+    # árvore — nenhum é trabalho da tarefa (a regra do juiz, R11-3). Contados,
+    # uma mudança de 1 linha virava faixa S, e cada VERIFY que rodava a suíte
+    # inflava a medida do seguinte até o escalation guard recusar.
+    files = [
+        f
+        for f in untracked_files(cwd=cwd)
+        if not is_kata_bookkeeping(f) and not _is_tool_artifact(f)
+    ]
 
     total = 0
     for f in files:
@@ -54,46 +70,79 @@ def untracked_stats(cwd: Path | None = None) -> tuple[list[str], int]:
     return files, total
 
 
-def diff_stats(cwd: Path | None = None) -> tuple[list[str], int]:
-    """Analisa o diff git atual e retorna (lista de arquivos, linhas totais).
+def _numstat_z(saida: str) -> list[tuple[str, str, str]]:
+    """Registros de `git diff --numstat -z`: (adicionadas, removidas, caminho).
 
-    Tenta o diff contra HEAD para incluir alterações staged e unstaged de uma
-    vez. Em repositório sem commit, cai para unstaged e staged. Arquivos
-    untracked são somados sempre, e não como último fallback.
+    Com `-z` o caminho vem cru (sem aspas C) e o rename vem como campo vazio
+    seguido de origem e destino. Sem `-z`, o rename chegava como
+    `a.py => b.py` e não casava com o nome que `changed_files()` devolve: um
+    rename com 30 linhas novas contava 0 e passava pelo gate trivial.
+    O caminho devolvido é o de destino, o mesmo do `--name-only`.
+    """
+    campos = saida.split("\0")
+    registros: list[tuple[str, str, str]] = []
+    i = 0
+    while i < len(campos):
+        partes = campos[i].split("\t", 2)
+        i += 1
+        if len(partes) != 3:
+            continue
+        adicionadas, removidas, caminho = partes
+        if not caminho:
+            # rename/cópia: os dois campos seguintes são origem e destino.
+            if i + 1 >= len(campos):
+                break
+            caminho = campos[i + 1]
+            i += 2
+        registros.append((adicionadas, removidas, caminho))
+    return registros
+
+
+def diff_stats(cwd: Path | None = None, base: str | None = None) -> tuple[list[str], int]:
+    """Analisa o diff da tarefa e retorna (lista de arquivos, linhas totais).
+
+    A lista de arquivos é `verify.changed_files()` — a mesma janela e os
+    mesmos filtros do SURGICAL e do JUDGE (B5): com `base` (o `base_commit`
+    da tarefa), `base..worktree`; sem ela, HEAD → unstaged → staged. Contra
+    HEAD, um commit feito antes do VERIFY zerava a medida, o escalation guard
+    passava e `fit.change` era regravado como 0/0/T (R14-1). A escrituração
+    do kata e os artefatos de ferramenta ficam fora (R14-2).
+
+    Linhas são adições + remoções (`--numstat`) da mesma janela, somadas só
+    para os arquivos da lista. Binário conta TRIVIAL_MAX_LINES — a doutrina
+    de `untracked_stats`: "não consegui olhar" não vira "mudança trivial".
 
     Args:
         cwd: Diretório de execução. Default: CWD atual.
+        base: Commit que abre a janela da tarefa. Default: HEAD.
 
     Returns:
         Tupla (lista de paths de arquivos alterados, total de linhas alteradas).
     """
-    result = _run(["git", "diff", "HEAD", "--name-only"], cwd=cwd)
-    files_text = result.stdout.strip()
-    cmd_stat = ["git", "diff", "HEAD", "--stat"]
+    files = changed_files(cwd=cwd, base_commit=base)
+    if not files:
+        return [], 0
 
-    if result.returncode != 0:
-        result = _run(["git", "diff", "--name-only"], cwd=cwd)
-        files_text = result.stdout.strip()
-        cmd_stat = ["git", "diff", "--stat"]
+    if base and _commit_exists(base, cwd=cwd):
+        result = _run(["git", "diff", "--numstat", "-z", base], cwd=cwd)
+    else:
+        result = _run(["git", "diff", "HEAD", "--numstat", "-z"], cwd=cwd)
+        if result.returncode != 0:
+            result = _run(["git", "diff", "--numstat", "-z"], cwd=cwd)
+            if not result.stdout.strip():
+                result = _run(["git", "diff", "--cached", "--numstat", "-z"], cwd=cwd)
 
-    if result.returncode != 0 or not files_text:
-        result = _run(["git", "diff", "--cached", "--name-only"], cwd=cwd)
-        files_text = result.stdout.strip()
-        cmd_stat = ["git", "diff", "--cached", "--stat"]
-
-    files = [f for f in files_text.split("\n") if f.strip()]
-
-    result = _run(cmd_stat, cwd=cwd)
+    incluidos = set(files)
     total_lines = 0
-    for line in result.stdout.split("\n"):
-        m = re.search(r"\|\s*(\d+)", line)
-        if m:
-            total_lines += int(m.group(1))
+    for adicionadas, removidas, caminho in _numstat_z(result.stdout):
+        if caminho not in incluidos:
+            continue
+        if adicionadas.isdigit() and removidas.isdigit():
+            total_lines += int(adicionadas) + int(removidas)
+        elif adicionadas == "-":
+            total_lines += TRIVIAL_MAX_LINES
 
-    novos, linhas_novas = untracked_stats(cwd=cwd)
-    vistos = set(files)
-    files += [f for f in novos if f not in vistos]
-
+    _, linhas_novas = untracked_stats(cwd=cwd)
     return files, total_lines + linhas_novas
 
 

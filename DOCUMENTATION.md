@@ -870,7 +870,20 @@ recommendation.
 
 The diff is **re-measured in SURGICAL and VERIFY**. If it grows to M/L/XL,
 `kata --verify-task` rejects the short cycle and asks for the full one; the
-decision is not frozen at the initial FIT.
+decision is not frozen at the initial FIT. A trivial task is held to band T,
+or to band S when it declares `trivial_kind: borda` with a `fit.reason` — the
+same rule the JUDGE applies (`kata.sizing.trivial_admits`).
+
+The measurement window is the task's own: `base_commit..worktree` (committed,
+staged, unstaged and untracked). The file list comes from
+`kata.verify.changed_files()`, the same function SURGICAL and the JUDGE use, so
+committing before VERIFY keeps the measured band instead of resetting it to an
+empty diff. Lines are additions + deletions (`git diff --numstat`) over that
+list; a binary file counts as 10 lines. Kata's own bookkeeping (`.kata/*.yaml`,
+`.kata/*.json`, including `.kata/profile.json`) and what verification leaves in
+the tree (`.coverage`, `*.pyc`, tool caches) are not counted. A `base_commit`
+that is no longer an ancestor of `HEAD` (rebase mid-task) widens the window to
+include upstream changes; the JUDGE reports that case as baseline tampering.
 
 Verification depth follows `fit.verification_depth`: `smoke` runs lint;
 `targeted` runs lint + typecheck + test; `full` runs all roles; and

@@ -256,26 +256,32 @@ def _audit_task(data: dict[str, Any]) -> list[dict[str, str]]:
             "exige ciclo completo e AUTH/JUDGE quando aplicável"
         )
     recomendado = str(fit.get("recommended_cycle") or "")
+    resultado = bloco("verify").get("success_criteria_met")
+    sufixo = " (critério satisfeito)" if resultado is True else ""
     if recomendado and cycle:
-        resultado = bloco("verify").get("success_criteria_met")
-        sufixo = " (critério satisfeito)" if resultado is True else ""
         if (recomendado in {"full", "plan-first"} and cycle in {"trivial", "agile"}) or (
             recomendado == "agile" and cycle == "trivial"
         ):
             riscos.append(
                 f"subdimensionamento: rota {cycle} abaixo da recomendação {recomendado}{sufixo}"
             )
+    # Notas nomeiam uma decisão sem degradar a fase (nem mudar o exit code).
+    notas: list[str] = []
+    if recomendado and cycle:
+        # R14-7: sobredimensionamento é custo, não risco. Como `degraded`, ele
+        # fazia o `--audit` sair 1 para quem escolheu verificar MAIS — e, somado
+        # à medição contra HEAD (R14-1), reprovava trabalho honesto no CI.
         if (recomendado == "trivial" and cycle in {"agile", "full"}) or (
             recomendado == "agile" and cycle == "full"
         ):
-            riscos.append(
+            notas.append(
                 f"sobredimensionamento: rota {cycle} acima da recomendação {recomendado}{sufixo}"
             )
-    # R14-5: a renúncia não degrada a fase (é decisão declarada, com motivo),
-    # mas o audit a nomeia: quem lê vê que um risco foi descartado e por quê.
+    # R14-5: a renúncia é decisão declarada, com motivo; o audit a nomeia.
     renuncias = risk_waivers(change.get("risk_waived"))
-    if renuncias:
-        nota = "; ".join(f"risco {flag} renunciado: {motivo}" for flag, motivo in renuncias.items())
+    notas.extend(f"risco {flag} renunciado: {motivo}" for flag, motivo in renuncias.items())
+    if notas:
+        nota = "; ".join(notas)
         if riscos:
             riscos.append(nota)
         else:

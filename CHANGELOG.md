@@ -34,6 +34,14 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
   flag; `.github/workflows/` e `.env*` contam como `deploy`. Falso positivo
   restante se renuncia com `fit.change.risk_waived: [{flag, reason}]`,
   mostrado no VERIFY, no `--report` e no `--audit` (R14-5).
+- Profundidade `smoke` roda o check mais barato que o projeto declara (lint →
+  typecheck → teste). Perfil `declared` sem lint (como o `--init-config` de
+  Rust) rodava zero checks e era recusado sem mensagem; agora roda o teste, e
+  sem nenhum papel diz por que recusou (R14-6).
+- `--audit` não rebaixa mais o FIT para `degraded` por **sobredimensionamento**
+  (ciclo completo onde o curto bastava): o achado vira nota e o exit code fica
+  0. Escolher mais verificação é custo, não risco (R14-7).
+- `trivial_kind` é zerado quando a tarefa deixa de ser trivial no FIT (R14-9).
 
 ## 0.19.0 — 2026-12-10
 

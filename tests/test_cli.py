@@ -801,6 +801,35 @@ class TestStepVerify:
         assert data["fit"]["recommended_cycle"] == "full"
         assert "passou do limite C-S" in (cli._escalation_guard(data) or "")
 
+    @pytest.mark.parametrize(
+        ("cfg", "esperado"),
+        [
+            (None, {"ruff"}),
+            ({"profile": "declared", "lint": ["eslint"]}, {"ruff"}),
+            ({"profile": "declared", "typecheck": ["tsc"], "test": ["t"]}, {"typecheck"}),
+            ({"profile": "declared", "test": ["cargo", "test"]}, {"pytest"}),
+            (
+                {"profile": "declared", "coverage": ["c"], "coverage_runs_tests": True},
+                {"pytest", "coverage"},
+            ),
+        ],
+    )
+    def test_smoke_usa_o_check_mais_barato_declarado(self, cfg, esperado) -> None:
+        """R14-6: smoke = {ruff} fixo rodava zero checks sem lint declarado."""
+        from kata.config import VerifyConfig
+
+        config = VerifyConfig(**cfg) if cfg else None
+        assert cli._smoke_roles(config) == esperado
+
+    @patch("kata.cli.diff_stats", return_value=(["src/main.rs"], 2))
+    @patch("kata.cli.run_all", return_value={})
+    def test_verify_sem_nenhum_check_explica_a_recusa(
+        self, mock_run_all, mock_diff_stats, capsys
+    ) -> None:
+        result = cli._step_verify("t", self._tarefa_trivial(), criterion_met=True)
+        assert result["status"] == "rejected"
+        assert "nenhuma verificação executada na profundidade smoke" in capsys.readouterr().out
+
     @staticmethod
     def _tarefa_trivial(waived=None) -> dict:
         change: dict = {"risk_flags": []}
@@ -1394,9 +1423,26 @@ class TestAuditTask:
         }
         achados = cli._audit_task(data)
         fit = [a for a in achados if a["fase"] == "fit"]
-        assert any(a["status"] == "degraded" for a in fit)
+        # R14-7: custo, não risco — nomeado, mas sem degradar (nem exit 1).
+        assert all(a["status"] == "followed" for a in fit)
         assert any("sobredimensionamento" in a["risco"] for a in fit)
         assert any("critério satisfeito" in a["risco"] for a in fit)
+
+    def test_sobredimensionamento_nao_reprova_o_audit(self, tmp_path, monkeypatch) -> None:
+        """R14-7: escolher o ciclo completo onde o curto bastava saía 1 no CI."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / ".kata").mkdir()
+        (tmp_path / ".kata" / "t.yaml").write_text(
+            "task: t\nstatus: approved\ndone: x\n"
+            "fit: {answered: true, reason: r, cycle: full, recommended_cycle: agile,"
+            " change: {band: S}}\n"
+            "verify: {success_criteria_met: true, ruff_clean: true}\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(sys, "argv", ["kata", "--task", "t", "--audit"])
+        with pytest.raises(SystemExit) as exc:
+            cli.main()
+        assert exc.value.code == 0
 
     def test_audit_legacy_without_recommendation_is_not_flagged(self) -> None:
         data = {
@@ -2942,6 +2988,19 @@ class TestStepFit:
         data: dict = {"fit": True}
         result = cli._step_fit("task", data)
         assert "fit" in result
+
+    @patch("kata.cli.diff_stats", return_value=(["a.py", "b.py"], 40))
+    @patch("kata.cli.input", side_effect=["1", "feature"])
+    @patch("kata.cli.sys.stdin")
+    def test_trivial_kind_some_quando_deixa_de_ser_trivial(
+        self, mock_stdin, mock_input, mock_diff_stats
+    ) -> None:
+        """R14-9: um `trivial_kind: strict` antigo sobrevivia com trivial=False."""
+        mock_stdin.isatty.return_value = True
+        data: dict = {"fit": {"trivial_kind": "strict"}}
+        result = cli._step_fit("task", data)
+        assert result["fit"]["trivial"] is False
+        assert result["fit"]["trivial_kind"] == ""
 
     @patch("kata.cli.diff_stats")
     @patch("kata.cli.input")

@@ -845,7 +845,7 @@ def run_all(
 
     `roles` limita o conjunto executado (`ruff`, `typecheck`, `pytest`,
     `coverage`). O VERIFY usa a profundidade escolhida (smoke = lint,
-    targeted = lint + teste, full/adversarial = todos); o JUDGE passa só as
+    targeted = lint + typecheck + teste, full/adversarial = todos); o JUDGE passa só as
     claims que precisa reexecutar.
 
     `cov_source` default é "src" — este módulo é genérico e não deve supor

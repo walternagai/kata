@@ -61,7 +61,7 @@ Leia `fit.verification_depth` antes de rodar:
 
 | Profundidade | O que roda |
 |---|---|
-| `smoke` | lint apenas |
+| `smoke` | o check mais barato declarado: lint; sem lint, typecheck; sem os dois, teste |
 | `targeted` | lint + typecheck (se declarado) + teste |
 | `full` | lint + typecheck + teste + coverage |
 | `adversarial` | tudo acima + `kata --judge` depois da aprovação |

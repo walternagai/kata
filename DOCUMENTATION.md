@@ -885,7 +885,9 @@ the tree (`.coverage`, `*.pyc`, tool caches) are not counted. A `base_commit`
 that is no longer an ancestor of `HEAD` (rebase mid-task) widens the window to
 include upstream changes; the JUDGE reports that case as baseline tampering.
 
-Verification depth follows `fit.verification_depth`: `smoke` runs lint;
+Verification depth follows `fit.verification_depth`: `smoke` runs the
+cheapest declared check (lint; without lint, typecheck; without both, test —
+a `declared` profile with none of them is rejected with an explicit message);
 `targeted` runs lint + typecheck + test; `full` runs all roles; and
 `adversarial` requires `--judge` after approval. Structural risk forces
 `adversarial`.
@@ -950,9 +952,12 @@ The audit mode (`kata --audit [--task TASK]`) grades each phase of a task as:
   corresponding evidence, or TWINS declares a defect without a search;
 - **degraded**: `preflight.skills_missing` is not empty — one or more phases
   ran without their own skill loaded, so whatever the other grades read was
-  written without those instructions — or the recorded route is below/above
-  the measured band/recommendation (missed escalation, structural risk on a
-  short cycle, or over-dimensioning when the result already passed).
+  written without those instructions — or the recorded route is below the
+  measured band/recommendation (missed escalation, structural risk on a
+  short cycle, under-dimensioning). Over-dimensioning (full cycle where the
+  short one was recommended) and risk waivers are **named** on FIT but do not
+  degrade it or change the exit code: choosing more verification is a cost,
+  not a risk.
 
 An `approved` task whose `done` is empty or whose `success_criteria_met` is not
 true is graded as a faked VERIFY, even if lint/tests/coverage passed: the

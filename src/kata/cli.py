@@ -1181,7 +1181,9 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
     cycle = _cycle_for_route(route, trivial)
     existing_kind = str(fit.get("trivial_kind") or "")
     trivial_kind = (
-        existing_kind if existing_kind in {"strict", "borda"} else ("strict" if trivial else "")
+        # R14-9: só a tarefa trivial carrega `trivial_kind`; um "strict" antigo
+        # numa tarefa que deixou de ser trivial confundia report e replay.
+        (existing_kind if existing_kind in {"strict", "borda"} else "strict") if trivial else ""
     )
     fit_data = _fit_template()
     fit_data.update(fit)
@@ -1638,6 +1640,26 @@ def _depth_and_roles(data: dict[str, Any]) -> tuple[str, set[str]]:
     return "full", {"ruff", "typecheck", "pytest", "coverage"}
 
 
+def _smoke_roles(config: VerifyConfig | None) -> set[str]:
+    """O check mais barato que o projeto de fato tem: lint → typecheck → teste.
+
+    R14-6: smoke era sempre {ruff}. Num perfil `declared` sem `lint` (o que
+    `--init-config` gera para Rust: só `cargo test`), nenhum comando rodava e
+    a rota trivial era recusada sem motivo visível. No perfil python o lint
+    tem default, então nada muda ali.
+    """
+    cfg = config or VerifyConfig()
+    if cfg.profile == "python" or cfg.lint is not None:
+        return {"ruff"}
+    if cfg.typecheck is not None:
+        return {"typecheck"}
+    if cfg.test is not None:
+        return {"pytest"}
+    if cfg.coverage is not None and cfg.coverage_runs_tests:
+        return {"pytest", "coverage"}
+    return set()
+
+
 def _risk_guard(data: dict[str, Any]) -> str | None:
     """Bloqueia VERIFY de uma rota curta quando há risco estrutural.
 
@@ -1758,6 +1780,8 @@ def _step_verify(
         return data
 
     depth, roles = _depth_and_roles(data)
+    if depth == "smoke":
+        roles = _smoke_roles(config)
     print(f"  (profundidade: {depth})")
     if depth == "adversarial":
         print("  (risco alto: rode `kata --judge` depois da aprovação)")
@@ -1787,6 +1811,13 @@ def _step_verify(
     )
 
     all_ok = bool(results) and all(result.ok for result in results.values())
+    if not results:
+        # R14-6: nenhum papel aplicável — antes era REJEITADO sem um ❌ sequer.
+        print(
+            f"\n  ❌ nenhuma verificação executada na profundidade {depth}: o projeto não "
+            "declara comando para os papéis dela. Declare-os em .kata/config.yaml "
+            "(`kata --init-config`) ou use outra profundidade."
+        )
     verify["coverage_pct"] = None
     verify.pop("coverage_pattern_used", None)
     for key, field in VERIFY_FIELDS.items():

@@ -791,6 +791,10 @@ tasks `approved` não são reabertas.
   `docs/replay-routing-v1.md` foi gerado com 2.524 tarefas. A task também
   foi marcada como `sobredimensionamento` pelo próprio audit (5 arquivos,
   recomendação `agile`, execução `full`) — novo exemplo ao vivo do P2-2.
+  **Correção (code-review-round-14, R14-1):** falso positivo. O diff foi
+  medido contra HEAD depois do commit (0/0/T); `ed8f2a5` tem 5 arquivos e
+  568 linhas, faixa M, e `full` era a rota certa. Desde a R14-7 o
+  sobredimensionamento é nota, não `degraded`.
 
 #### P2-4 — Documentar a régua por faixa
 

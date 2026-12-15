@@ -41,7 +41,7 @@ FIT → THINK → SIMPLIFY → INTENT → SURGICAL → VERIFY → TWIN CHECK →
 | TWIN CHECK | Se um defeito foi corrigido, buscar o mesmo padrão no projeto inteiro |
 | ARTIFACT | Verificar que todas as linhas devidas (INTENT/AUTH/PENDING/TWINS) estão presentes |
 | REPORT | Relatório outcome-first: resultado na primeira linha, verificações, caveats honestos, INTENT/AUTH/PENDING/TWINS lines |
-| JUDGE *(opcional)* | Verificação adversarial — re-executa verificações, caça 8 tipos de fraude, entrega veredito VERIFIED/CAVEATS/UNVERIFIABLE/REFUTED |
+| JUDGE *(opcional)* | Verificação adversarial — re-executa verificações, caça 9 tipos de fraude, entrega veredito VERIFIED/CAVEATS/UNVERIFIABLE/REFUTED |
 
 A fase FIT é inspirada no **triviality gate** e **fit gate**; a fase JUDGE
 é inspirada no **fable-judge** do
@@ -184,6 +184,7 @@ fit:
     risk_flags: []     # auth, schema, deploy, api — força ciclo completo
     risk_waived: []    # [{flag, reason}] — renúncia explícita a um falso positivo
     band: ""           # T | S | M | L | XL
+    lines_metric: ""   # numstat (gravado pelo kata: régua de `lines`)
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review
     domain: ""         # coding | devops | data-analysis | research | docs

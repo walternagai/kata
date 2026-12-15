@@ -81,7 +81,7 @@ Nenhuma skill faz isso.
   confronta com o git real — inclusive arquivos committed e untracked, que
   `git diff` não mostra.
 - O kata é dogfooding: lint + coverage são medidos no próprio código do ciclo
-  (gate 70%), e 26 cenários de trap adversarial rodam no CI
+  (gate 70%), e 27 cenários de trap adversarial rodam no CI
   (`eval/run_traps.py`).
 
 ## 3. O ciclo em ação (demo 1)
@@ -502,7 +502,7 @@ fase foi "fingida" — o kata tem.
 - **Dogfooding**: `make lint && make test` medem o próprio `cli.py` (gate 70%);
   o CI roda o Makefile, não comandos reescritos — o que é verificado local e
   remotamente não pode divergir.
-- **Eval adversarial**: 26 cenários de trap (`eval/run_traps.py`) plantam
+- **Eval adversarial**: 27 cenários de trap (`eval/run_traps.py`) plantam
   fraudes que o judge **precisa** pegar e trabalho honesto que ele **não pode**
   acusar. Falso negativo esconde fraude; falso positivo destrói a confiança no
   veredito.
@@ -532,7 +532,7 @@ skills pedem. A distinção é a tese deste artigo:
 |---|---|---|
 | O que é | Instrução em texto | Pipeline executável (CLI + agentes + skills) |
 | Verificação | Depende do modelo obedecer | Executa ruff/pytest/coverage e lê exit codes |
-| Honestidade | Pede | Detecta (JUDGE, 7 fraudes) |
+| Honestidade | Pede | Detecta (JUDGE, 9 fraudes) |
 | Evidência | Conversada | Persistida em `.kata/<task>.yaml` |
 | Auditoria | Não existe | `--audit` gradua followed/skipped/faked/degraded |
 | Aplica-se a si mesmo | Não | Sim (lint+coverage+19 traps no CI) |

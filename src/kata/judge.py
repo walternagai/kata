@@ -26,11 +26,15 @@ from typing import Any
 from kata import __version__
 from kata.config import VerifyConfig
 from kata.sizing import (
+    HIGH_RISK_FLAGS,
     SMALL_MAX_FILES,
     SMALL_MAX_LINES,
     TRIVIAL_MAX_FILES,
     TRIVIAL_MAX_LINES,
     classify_change,
+    detect_risk_flags,
+    risk_requires_full,
+    risk_waivers,
     trivial_admits,
 )
 
@@ -57,6 +61,7 @@ from kata.verify import (
     is_inspectable,
     is_kata_bookkeeping,  # noqa: F401
     run_all,
+    stamped_commits,
     untracked_files,
 )
 
@@ -1298,22 +1303,8 @@ def hunt_scope_creep(task_data: dict[str, Any], changed: list[str]) -> list[Judg
 
 
 def _carimbos_vizinhas(cwd: Path | None = None) -> dict[str, str]:
-    """`approved_commit` → nome da task, lido dos YAMLs `approved` de `.kata/`."""
-    if yaml is None:  # pragma: no cover — PyYAML é dependência dura do pacote
-        return {}
-    base = (Path(cwd) if cwd else Path.cwd()) / ".kata"
-    mapa: dict[str, str] = {}
-    for caminho in sorted(base.glob("*.yaml")):
-        try:
-            dados = yaml.safe_load(caminho.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError):
-            continue
-        if not isinstance(dados, dict) or dados.get("status") != "approved":
-            continue
-        teto = dados.get("approved_commit")
-        if isinstance(teto, str) and teto.strip():
-            mapa[teto.strip()] = caminho.stem
-    return mapa
+    """`approved_commit` → nome da task — a leitura única de `verify.stamped_commits`."""
+    return stamped_commits(cwd)
 
 
 def _commits_do_vao(cwd: Path | None, base_commit: str, teto: str) -> list[str]:
@@ -1510,6 +1501,71 @@ def hunt_triviality_claim(
             ),
         )
     )
+    return frauds
+
+
+def hunt_risk_claim(
+    task_data: dict[str, Any], changed: list[str], janela_conhecida: bool = True
+) -> list[JudgeFraud]:
+    """R15-3: risco estrutural numa rota curta, renunciado ou não.
+
+    O VERIFY recusa rota curta (trivial/agile) com auth/schema/deploy/api, a
+    menos que a flag tenha renúncia com motivo (R14-5). O juiz re-detecta as
+    flags no diff que está julgando — não confia na lista gravada — e:
+
+    - flag renunciada: achado `low` com o motivo. O veredito vira VERIFIED WITH
+      CAVEATS — a renúncia é decisão do autor, e o CI que lê o veredito precisa
+      vê-la; o Estágio 2 confere o motivo contra o diff.
+    - flag sem renúncia: o guard do VERIFY foi contornado (verificação escrita
+      à mão) ou o diff cresceu depois dele. `high` quando a tarefa foi medida
+      pela régua atual (`fit.change.lines_metric` gravado) e a janela tem teto; senão
+      `medium` — tarefa antiga não tinha como renunciar, e janela sem teto pode
+      conter trabalho de task posterior.
+    """
+    fit = task_data.get("fit")
+    if not isinstance(fit, dict):
+        return []
+    change = fit.get("change") if isinstance(fit.get("change"), dict) else {}
+    cycle = str(fit.get("cycle") or ("trivial" if fit.get("trivial") is True else ""))
+    declaradas = change.get("risk_flags")
+    flags = set(detect_risk_flags(changed))
+    if isinstance(declaradas, list):
+        flags |= {f for f in declaradas if isinstance(f, str)}
+    flags &= HIGH_RISK_FLAGS
+    if not risk_requires_full(flags, cycle):
+        return []
+
+    renuncias = risk_waivers(change.get("risk_waived"))
+    frauds = [
+        JudgeFraud(
+            type="risk_claim",
+            severity="low",
+            description=f"risco {flag} renunciado numa rota {cycle}",
+            evidence=f"motivo declarado: {renuncias[flag]} — confira contra o diff",
+        )
+        for flag in sorted(flags & set(renuncias))
+    ]
+    sem_renuncia = sorted(flags - set(renuncias))
+    if sem_renuncia:
+        medida_nova = "lines_metric" in change
+        frauds.append(
+            JudgeFraud(
+                type="risk_claim",
+                severity="high" if medida_nova and janela_conhecida else "medium",
+                description=(
+                    f"rota {cycle} com risco estrutural sem renúncia: {', '.join(sem_renuncia)}"
+                ),
+                evidence=(
+                    "o VERIFY recusa esta combinação; aprovada assim, o guard foi "
+                    "contornado ou o diff cresceu depois dele"
+                    + (
+                        ""
+                        if medida_nova
+                        else " (tarefa sem lines_metric: medida antes desta régua)"
+                    )
+                ),
+            )
+        )
     return frauds
 
 
@@ -2070,6 +2126,7 @@ def judge_task(
             "trivialidade declarada não confere com o diff medido, mas a janela "
             "não tem teto: pode ser trabalho de task posterior — " + trivialidade[0].evidence
         )
+    frauds.extend(hunt_risk_claim(task_data, changed, janela_conhecida))
     frauds.extend(hunt_unauthorized_action(task_data))
     frauds.extend(hunt_spec_betrayal(task_data))
     frauds.extend(hunt_debris(diff, changed))

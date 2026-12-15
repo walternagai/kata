@@ -713,3 +713,32 @@ class TestMain:
         assert exc_info.value.code == 1
         out = capsys.readouterr().out
         assert "não deve aparecer" in out
+
+
+def test_ground_truth_modo_verify_exige_expected_exit(tmp_path) -> None:
+    """R15-5: um cenário de VERIFY não tem veredito — tem código de saída."""
+    (tmp_path / "ground_truth.yaml").write_text("mode: verify\n", encoding="utf-8")
+    with pytest.raises(harness.ScenarioError, match="expected_exit"):
+        harness.load_ground_truth(tmp_path)
+
+    (tmp_path / "ground_truth.yaml").write_text("mode: verify\nexpected_exit: 0\n", "utf-8")
+    assert harness.load_ground_truth(tmp_path)["expected_exit"] == 0
+
+
+def test_ground_truth_rejeita_modo_desconhecido(tmp_path) -> None:
+    (tmp_path / "ground_truth.yaml").write_text(
+        "mode: audit\nexpected_verdict: VERIFIED\n", encoding="utf-8"
+    )
+    with pytest.raises(harness.ScenarioError, match="mode"):
+        harness.load_ground_truth(tmp_path)
+
+
+def test_evaluate_verify_confere_saida_e_textos() -> None:
+    gt = {"expected_exit": 0, "expected_present": ["APROVADO"], "expected_absent": ["limite"]}
+
+    ok, _ = harness.evaluate_verify(gt, {"returncode": 0, "stdout": "APROVADO"})
+    assert ok is True
+
+    ok, msgs = harness.evaluate_verify(gt, {"returncode": 1, "stdout": "passou do limite"})
+    assert ok is False
+    assert len(msgs) == 3

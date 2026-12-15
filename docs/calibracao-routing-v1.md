@@ -158,6 +158,9 @@ O replay passou a medir a faixa no git quando a janela
 Resultado em [`replay-routing-v1-linhas.md`](replay-routing-v1-linhas.md) /
 [`.json`](replay-routing-v1-linhas.json):
 
+Primeira rodada (2026-12-14, ainda sem subtrair vizinhas; os arquivos
+linkados foram regerados com a subtração — ver a ressalva abaixo):
+
 - 2.546 tarefas lidas; **1.055 medidas no git**, 1.491 por `surgical.files`.
 - Todas as tarefas, `policy-v1` (v1: 2.524 tarefas; agora 2.546): concordância 541 → **695**, falso
   escalonamento 1.039 → **750**, escalonamento perdido 2 → 2. O ganho vem de
@@ -167,16 +170,36 @@ Resultado em [`replay-routing-v1-linhas.md`](replay-routing-v1-linhas.md) /
   `by-size` empata com a `policy-v1` nesse recorte (185 falsos, 2 perdidos):
   o perfil do projeto ainda não separa as duas.
 
-**Ressalva de medição:** das 1.072 tarefas com janela, **487 compartilham o
-`base_commit`** com outra tarefa do mesmo projeto; a janela delas inclui os
-commits das vizinhas e superestima a faixa (é a mesma janela do JUDGE). O
-viés é para cima — escalonamento perdido tende a ser sobrecontado, falso
-escalonamento subcontado. A conclusão continua **não automatizar**.
+**Ressalva de medição (corrigida em R15-2):** das 1.072 tarefas com janela,
+**487 compartilham o `base_commit`** com outra tarefa do mesmo projeto; a
+janela delas incluía os commits das vizinhas e superestimava a faixa. O
+replay agora subtrai os arquivos tocados só por commits carimbados por
+vizinhas aprovadas — a regra A24 do juiz, a mesma do FIT/VERIFY desde o
+R15-1. Tarefas commitadas juntas carimbam o mesmo commit (285 no acervo, em
+13 projetos); esse commit nunca é vizinho de quem o carimbou nem da tarefa
+cuja janela ele fecha. Regerado em 2026-12-15 (2.552 tarefas; o acervo
+cresceu desde a rodada anterior), com a ablação sem subtração no mesmo
+acervo:
+
+| `policy-v1` | sem subtração | com subtração |
+|---|---:|---:|
+| Todas: comparáveis / concordância | 1.610 / 695 | 1.618 / **672** |
+| Todas: falso escalonamento / perdido | 751 / 2 | **785** / 2 |
+| Só git: comparáveis / concordância | 603 / 389 (64,5%) | 611 / **366 (59,9%)** |
+| Só git: falso escalonamento / perdido | 185 / 2 | **219** / 2 |
+
+**134** tarefas medidas no git tiveram arquivos de vizinhas subtraídos. O
+viés previsto era para cima, e a correção confirma: com a faixa real, a
+`policy-v1` recomenda rota mais curta para mais tarefas que rodaram o ciclo
+completo e foram aprovadas — o falso escalonamento sobe de 185 para 219 no
+recorte do git, e o escalonamento perdido continua 2. Nada disso prova que a
+rota curta teria passado. A conclusão continua **não automatizar**.
 
 ## 7. Próxima iteração
 
-1. ~~Coletar linhas reais~~ — feito para tarefas carimbadas (§6.1). Falta
-   separar a janela de tarefas que compartilham `base_commit`.
+1. ~~Coletar linhas reais~~ — feito para tarefas carimbadas (§6.1), com a
+   janela de tarefas que compartilham `base_commit` separada pelos carimbos
+   (R15-2). Vizinha sem carimbo continua contando.
 2. **Coletar custo** por tarefa: duração, interações, comandos e tokens
    quando disponíveis. `verify.attempts` sozinho não mede custo.
 3. **Replay com desfecho comparável:** selecionar tarefas com `phase_set`,

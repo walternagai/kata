@@ -172,3 +172,33 @@ def test_faixa_vem_do_git_quando_a_janela_fecha(tmp_path: Path) -> None:
     sempre_full = next(p for p in report["policies_git"] if p["policy"] == "always-full")
     assert sempre_full["tasks"] == 1
     assert "medidas no git: **1**" in replay.render_markdown(report)
+
+
+def test_vizinha_carimbada_sai_da_janela_compartilhada(tmp_path: Path) -> None:
+    """R15-2: duas tarefas abertas no mesmo base_commit. A janela da segunda
+    contém o commit da primeira; os arquivos dela saem, e o relatório conta a
+    tarefa ajustada."""
+    project, base, vizinha_end = _projeto_git(tmp_path)
+    _write(project / "src" / "app.py", "a = 2\n")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "segunda")
+    segunda_end = _git(project, "rev-parse", "HEAD")
+    vizinha = _task("vizinha", cycle="full", status="approved", files=8, success=True)
+    vizinha.update({"base_commit": base, "approved_commit": vizinha_end})
+    segunda = _task("segunda", cycle="agile", status="approved", files=1, success=True)
+    segunda.update({"base_commit": base, "approved_commit": segunda_end})
+    for name, data in {"vizinha": vizinha, "segunda": segunda}.items():
+        _write(project / ".kata" / f"{name}.yaml", yaml.safe_dump(data, allow_unicode=True))
+
+    records, _ = replay.load_records(tmp_path)
+    by_name = {record.task: record for record in records}
+
+    segunda_r = by_name["segunda"]
+    assert (segunda_r.files, segunda_r.lines, segunda_r.band) == (1, 2, "T")
+    assert segunda_r.neighbor_subtracted == 8
+    # A vizinha mede o próprio trabalho: o próprio carimbo não a subtrai.
+    assert (by_name["vizinha"].files, by_name["vizinha"].lines) == (8, 400)
+
+    report = replay.build_report(records, [], tmp_path)
+    assert report["neighbor_adjusted"] == 1
+    assert "vizinhas carimbadas subtraídos: **1**" in replay.render_markdown(report)

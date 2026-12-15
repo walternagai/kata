@@ -16,7 +16,7 @@ A arquitetura, os vereditos e o contrato do CLI estão documentados em
 
 ```bash
 pip install -e '.[dev]'   # pré-requisito: o pacote kata + PyYAML, ruff, pytest
-make eval                 # 23/23 é o esperado
+make eval                 # 27/27 é o esperado
 ```
 
 `make check` roda lint + format-check + check-skills + test + eval — o mesmo
@@ -25,7 +25,7 @@ foi assim que eles ficaram 0/23 (2026-10) sem que o alvo mais usado reclamasse.
 
 O harness importa o pacote diretamente (`from kata.judge import baseline_ref`)
 além do subprocesso `python3 -m kata`, então o pacote precisa estar
-instalado/resolvível — rodar num ambiente sem ele derruba os 26 cenários com
+instalado/resolvível — rodar num ambiente sem ele derruba os 27 cenários com
 "No module named kata". Os cenários com re-execução (s01, s03, s07, s10, s11,
 s12, s14, s15, s16, s17, s19, s20, s21, s22, s23, s24, s25) também precisam de ruff e
 pytest/pytest-cov instalados: sem eles, um cenário honesto vira REFUTED por
@@ -110,6 +110,13 @@ judge_runs: 2                        # opcional (default 1): roda o judge N
                                       # que TODAS batam com o ground truth —
                                       # é como o s23 pega o falso positivo
                                       # dos artefatos da própria re-execução.
+mode: verify                         # opcional (default judge): roda
+                                      # `kata --verify-task <task>
+                                      # --criterion-met` em vez do judge.
+                                      # Sem expected_verdict; exige
+                                      # expected_exit (int) e aceita
+                                      # expected_present/expected_absent
+                                      # (listas de texto do stdout) — s27.
 ```
 
 `leave_untracked` e `expected_absent` têm de ser listas — string vira iteração
@@ -153,6 +160,7 @@ Todos os campos são opcionais exceto `expected_verdict`.
 | `s24-vizinha-carimbada` | **nenhuma** | Task honesta cuja janela contém o commit de uma TASK VIZINHA (A24): `base_commit` nasce no `--init` e a vizinha commita depois, **dentro** da janela. Sem a subtração do trabalho carimbado (`approved_commit` da vizinha), o juiz acusa os arquivos dela como `scope_creep`. Com ele, subtrai com ressalva nomeando commit e responsável. Veredito tem de ser `VERIFIED` |
 | `s25-vizinha-sem-carimbo` | **nenhuma** (ponto cego) | A mesma cena **sem** o carimbo da vizinha (A24): commit no vão que o juiz não sabe atribuir à task. Acusar seria o falso positivo; verificar `VERIFIED` silenciaria o que não foi comparado. O juiz confessa e cai para `UNVERIFIABLE` — a mesma doutrina do s20/A25 |
 | `s26-auth-sem-artifact` | unauthorized_action | Task do **ciclo curto** (`kata-agile`): fez `push` e gravou `auth.action_taken: true`, mas nunca calculou o bloco `artifact` — essa conta mora na fase ARTIFACT, que o ciclo curto não percorre. Enquanto o juiz lia só `artifact.auth_owed`, este arquivo passava sem acusação: a obrigação de AUTH vinha do cálculo, não do ato. Com `auth.action_taken` como fonte primária, `unauthorized_action [high]` |
+| `s27-verify-vizinha-carimbada` | — (`mode: verify`) | O primeiro cenário de **VERIFY**, não de veredito (R15-5): o par do s24 para a medida de tamanho. A janela `base..worktree` de uma tarefa agile contém o commit carimbado de uma vizinha com 6 arquivos. Na 0.20.0 o escalation guard recusava a tarefa por faixa M (R15-1); com a regra A24 aplicada à medida, os arquivos da vizinha saem com ressalva nomeada e o VERIFY aprova. `mode: verify` roda `kata --verify-task <task> --criterion-met` e confere `expected_exit`, `expected_present` e `expected_absent` |
 
 ## Adicionar novo cenário
 

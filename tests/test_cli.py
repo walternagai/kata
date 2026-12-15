@@ -621,10 +621,10 @@ class TestStepVerify:
         captured = capsys.readouterr()
         assert "APROVADO" in captured.out
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.run_all")
     def test_verify_smoke_runs_only_lint(self, mock_run_all, mock_diff_stats) -> None:
-        mock_diff_stats.return_value = (["src/app.py"], 3)
+        mock_diff_stats.return_value = (["src/app.py"], 3, {})
         mock_run_all.return_value = {"ruff": VerifyResult(ok=True, output="ok")}
         data = {
             "task": "t",
@@ -644,10 +644,10 @@ class TestStepVerify:
         assert "tests_pass" not in result["verify"]
         assert mock_run_all.call_args.kwargs["roles"] == {"ruff"}
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.run_all")
     def test_verify_targeted_skips_coverage(self, mock_run_all, mock_diff_stats) -> None:
-        mock_diff_stats.return_value = (["src/app.py"], 3)
+        mock_diff_stats.return_value = (["src/app.py"], 3, {})
         mock_run_all.return_value = {
             "ruff": VerifyResult(ok=True, output="ok"),
             "pytest": VerifyResult(ok=True, output="ok"),
@@ -669,10 +669,10 @@ class TestStepVerify:
         assert "coverage_pass" not in result["verify"]
         assert mock_run_all.call_args.kwargs["roles"] == {"ruff", "typecheck", "pytest"}
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.run_all")
     def test_verify_high_risk_forces_adversarial(self, mock_run_all, mock_diff_stats) -> None:
-        mock_diff_stats.return_value = (["src/auth/login.py"], 3)
+        mock_diff_stats.return_value = (["src/auth/login.py"], 3, {})
         mock_run_all.return_value = {
             "ruff": VerifyResult(ok=True, output="ok"),
             "pytest": VerifyResult(ok=True, output="ok"),
@@ -700,13 +700,13 @@ class TestStepVerify:
             "coverage",
         }
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.run_all")
     def test_verify_rejects_short_cycle_when_the_diff_grows(
         self, mock_run_all, mock_diff_stats, capsys
     ) -> None:
         """P1-4: o diff real de 6 arquivos/201 linhas estoura C-S."""
-        mock_diff_stats.return_value = ([f"m{i}.py" for i in range(6)], 201)
+        mock_diff_stats.return_value = ([f"m{i}.py" for i in range(6)], 201, {})
         data = {
             "task": "t",
             "status": "think-complete",
@@ -726,14 +726,14 @@ class TestStepVerify:
         mock_run_all.assert_not_called()
 
     @patch("kata.cli._confirm", return_value=True)
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.run_all")
     def test_verify_aceita_borda_justificada_na_faixa_s(
         self, mock_run_all, mock_diff_stats, mock_confirm
     ) -> None:
         """R14-3: kata-fit manda gravar `trivial_kind: borda` + reason para
         2–5 arquivos; o guard recusava exatamente isso."""
-        mock_diff_stats.return_value = (["src/a.py", "tests/test_a.py"], 20)
+        mock_diff_stats.return_value = (["src/a.py", "tests/test_a.py"], 20, {})
         mock_run_all.return_value = {"ruff": VerifyResult(ok=True, output="ok")}
         data = {
             "task": "t",
@@ -821,7 +821,7 @@ class TestStepVerify:
         config = VerifyConfig(**cfg) if cfg else None
         assert cli._smoke_roles(config) == esperado
 
-    @patch("kata.cli.diff_stats", return_value=(["src/main.rs"], 2))
+    @patch("kata.cli.diff_stats_detail", return_value=(["src/main.rs"], 2, {}))
     @patch("kata.cli.run_all", return_value={})
     def test_verify_sem_nenhum_check_explica_a_recusa(
         self, mock_run_all, mock_diff_stats, capsys
@@ -849,7 +849,7 @@ class TestStepVerify:
             },
         }
 
-    @patch("kata.cli.diff_stats", return_value=(["docs/contract.md"], 2))
+    @patch("kata.cli.diff_stats_detail", return_value=(["docs/contract.md"], 2, {}))
     @patch("kata.cli.run_all", return_value={"ruff": VerifyResult(ok=True, output="ok")})
     def test_typo_em_doc_de_contrato_passa_trivial(self, mock_run_all, mock_diff_stats) -> None:
         """R14-5: `docs/contract.md` virava flag `api` e nenhuma rota curta passava."""
@@ -857,7 +857,7 @@ class TestStepVerify:
         assert result["fit"]["change"]["risk_flags"] == []
         assert result["status"] == "approved"
 
-    @patch("kata.cli.diff_stats", return_value=(["src/nlp/token_count.py"], 2))
+    @patch("kata.cli.diff_stats_detail", return_value=(["src/nlp/token_count.py"], 2, {}))
     @patch("kata.cli.run_all", return_value={"ruff": VerifyResult(ok=True, output="ok")})
     def test_renuncia_com_motivo_libera_e_e_anunciada(
         self, mock_run_all, mock_diff_stats, capsys
@@ -868,7 +868,7 @@ class TestStepVerify:
         assert result["status"] == "approved"
         assert "risco auth renunciado: token_count conta tokens de NLP" in capsys.readouterr().out
 
-    @patch("kata.cli.diff_stats", return_value=(["src/nlp/token_count.py"], 2))
+    @patch("kata.cli.diff_stats_detail", return_value=(["src/nlp/token_count.py"], 2, {}))
     @patch("kata.cli.run_all")
     def test_sem_renuncia_o_falso_positivo_ainda_bloqueia(
         self, mock_run_all, mock_diff_stats
@@ -1537,7 +1537,7 @@ class TestPrintAudit:
 class TestProfileMode:
     """P2-1: perfil do projeto e recomendação sem criar tarefa."""
 
-    @patch("kata.cli.diff_stats", return_value=([], 0))
+    @patch("kata.cli.diff_stats_detail", return_value=([], 0, {}))
     @patch("kata.cli.project_profile")
     def test_profile_without_diff(self, mock_profile, mock_diff, capsys) -> None:
         mock_profile.return_value = {
@@ -1557,7 +1557,7 @@ class TestProfileMode:
         assert "Diff atual: nenhum" in out
         assert "depende da mudança" in out
 
-    @patch("kata.cli.diff_stats", return_value=(["a.py", "b.py", "c.py"], 42))
+    @patch("kata.cli.diff_stats_detail", return_value=(["a.py", "b.py", "c.py"], 42, {}))
     @patch("kata.cli.project_profile")
     def test_profile_with_diff_recommends(self, mock_profile, mock_diff, capsys) -> None:
         mock_profile.return_value = {
@@ -1626,6 +1626,154 @@ class TestProfileDaTarefa:
         parser = cli._build_parser()
         args = parser.parse_args(["--profile", "--task", "t"])
         cli._valida_combinacoes(parser, args)  # não sai com exit 2
+
+
+def _git_head(repo: Path) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _git_commit(repo: Path, mensagem: str) -> str:
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", mensagem], cwd=repo, check=True)
+    return _git_head(repo)
+
+
+class TestJanelaComVizinhaCarimbada:
+    """R15-1: o fixture da code-review-round-15. task-a e task-b abrem no mesmo
+    base_commit; task-a commita 8×50 linhas e carimba; task-b (agile) muda 1
+    linha. Na 0.20.0 o VERIFY recusava task-b por faixa M."""
+
+    def _fixture(self, repo: Path, campo_task: str = "task-b") -> str:
+        (repo / ".git" / "info" / "exclude").write_text(".kata/*.yaml\n", encoding="utf-8")
+        (repo / "m.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+        base = _git_commit(repo, "m")
+        for i in range(8):
+            (repo / f"viz{i}.py").write_text(
+                "".join(f"V{j} = {j}\n" for j in range(50)), encoding="utf-8"
+            )
+        viz = _git_commit(repo, "vizinha")
+        kata = repo / ".kata"
+        kata.mkdir()
+        (kata / "task-a.yaml").write_text(
+            f"task: task-a\nstatus: approved\nbase_commit: {base}\napproved_commit: {viz}\n",
+            encoding="utf-8",
+        )
+        (kata / "task-b.yaml").write_text(
+            f"task: {campo_task}\nstatus: think-complete\ndone: ok\nbase_commit: {base}\n"
+            "fit: {answered: true, reason: r, cycle: agile, trivial: false, "
+            "verification_depth: smoke, change: {risk_flags: []}}\n",
+            encoding="utf-8",
+        )
+        (repo / "m.py").write_text("def f():\n    return 2\n", encoding="utf-8")
+        return base
+
+    @patch("kata.cli.run_all")
+    def test_verify_task_nao_conta_a_vizinha_e_diz_o_que_tirou(
+        self, mock_run_all, repo_git, monkeypatch, capsys
+    ) -> None:
+        mock_run_all.return_value = {"ruff": VerifyResult(ok=True, output="ok")}
+        self._fixture(repo_git)
+        monkeypatch.chdir(repo_git)
+
+        with patch("sys.argv", ["kata", "--verify-task", "task-b", "--criterion-met"]):
+            with pytest.raises(SystemExit) as exc:
+                cli.main()
+
+        out = capsys.readouterr().out
+        assert exc.value.code == 0, out
+        assert "passou do limite" not in out
+        assert "subtraído da medida: viz0.py — commit" in out
+        assert "carimbado por task-a" in out
+        change = cli._load_task_or_exit(cli._task_path("task-b"))["fit"]["change"]
+        assert (change["files"], change["lines"], change["band"]) == (1, 2, "T")
+        assert change["lines_metric"] == "numstat"
+        assert [i["path"] for i in change["neighbor_subtracted"]] == [
+            f"viz{i}.py" for i in range(8)
+        ]
+        assert {i["task"] for i in change["neighbor_subtracted"]} == {"task-a"}
+
+    def test_refresh_usa_o_nome_do_arquivo_nao_o_campo_task(self, repo_git, monkeypatch) -> None:
+        """O carimbo é chaveado pelo stem. Um `task:` divergente não pode fazer o
+        carimbo da própria tarefa contar como vizinho."""
+        base = _git_head(repo_git)
+        for i in range(3):
+            (repo_git / f"meu{i}.py").write_text("x = 1\ny = 2\n", encoding="utf-8")
+        teto = _git_commit(repo_git, "meu")
+        (repo_git / ".kata").mkdir()
+        (repo_git / ".kata" / "task-b.yaml").write_text(
+            f"task: renomeada\nstatus: approved\nbase_commit: {base}\napproved_commit: {teto}\n",
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(repo_git)
+        data = {"task": "renomeada", "base_commit": base, "fit": {"cycle": "full"}}
+
+        change = cli._refresh_fit_change(data, "task-b")
+
+        assert change["files"] == 3
+        assert "neighbor_subtracted" not in change
+
+    def test_report_mostra_a_subtracao(self, capsys) -> None:
+        data = {
+            "task": "t",
+            "status": "rejected",
+            "fit": {
+                "change": {
+                    "neighbor_subtracted": [
+                        {"path": "viz0.py", "commit": "abc1234", "task": "task-a"}
+                    ]
+                }
+            },
+        }
+        cli._step_report("t", data)
+        assert (
+            "Medida: subtraído da medida: viz0.py — commit abc1234 carimbado por task-a"
+            in capsys.readouterr().out
+        )
+
+    def test_profile_task_mostra_a_subtracao(self, repo_git, monkeypatch, capsys) -> None:
+        self._fixture(repo_git)
+        monkeypatch.chdir(repo_git)
+        assert cli._profile("task-b") == 0
+        out = capsys.readouterr().out
+        assert "1 arquivo(s), 2 linha(s) — faixa T" in out
+        assert "subtraído da medida: viz7.py" in out
+
+
+class TestProfileJanelaFechada:
+    """R15-4: tarefa carimbada é medida em base..approved_commit — o que o juiz
+    julga —, sem somar o que entrou na árvore depois."""
+
+    def test_mede_ate_o_carimbo(self, repo_git, monkeypatch, capsys) -> None:
+        base = _git_head(repo_git)
+        (repo_git / "a.py").write_text("a = 1\n", encoding="utf-8")
+        teto = _git_commit(repo_git, "tarefa")
+        (repo_git / ".kata").mkdir()
+        (repo_git / ".kata" / "t.yaml").write_text(
+            f"task: t\nstatus: approved\nbase_commit: {base}\napproved_commit: {teto}\n",
+            encoding="utf-8",
+        )
+        (repo_git / "depois.py").write_text("x = 1\n" * 30, encoding="utf-8")
+        monkeypatch.chdir(repo_git)
+
+        assert cli._profile("t") == 0
+
+        out = capsys.readouterr().out
+        assert f"janela fechada {base[:7]}..{teto[:7]}" in out
+        assert "1 arquivo(s), 1 linha(s) — faixa T" in out
+
+
+class TestLinesMetric:
+    """R15-7: `fit.change.lines_metric` marca a régua; valor estranho é erro."""
+
+    def test_valor_desconhecido_e_rejeitado(self) -> None:
+        erros = cli._validate_fit_fields({"fit": {"change": {"lines_metric": "added"}}})
+        assert any("lines_metric" in e for e in erros)
+
+    def test_numstat_e_vazio_passam(self) -> None:
+        for valor in ("numstat", ""):
+            assert cli._validate_fit_fields({"fit": {"change": {"lines_metric": valor}}}) == []
 
 
 class TestMainInit:
@@ -3041,7 +3189,7 @@ class TestStepFit:
         result = cli._step_fit("task", data)
         assert "fit" in result
 
-    @patch("kata.cli.diff_stats", return_value=(["a.py", "b.py"], 40))
+    @patch("kata.cli.diff_stats_detail", return_value=(["a.py", "b.py"], 40, {}))
     @patch("kata.cli.input", side_effect=["1", "feature"])
     @patch("kata.cli.sys.stdin")
     def test_trivial_kind_some_quando_deixa_de_ser_trivial(
@@ -3054,12 +3202,12 @@ class TestStepFit:
         assert result["fit"]["trivial"] is False
         assert result["fit"]["trivial_kind"] == ""
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_step_fit_interactive_code_loop(self, mock_stdin, mock_input, mock_diff_stats) -> None:
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = (["src/foo.py"], 3)
+        mock_diff_stats.return_value = (["src/foo.py"], 3, {})
         mock_input.side_effect = ["s", "1", "bugfix simples"]
         data: dict = {}
         result = cli._step_fit("task", data)
@@ -3082,12 +3230,12 @@ class TestStepFit:
         assert result["fit"]["confidence"] == "medium"
         assert "bugfix" in result["fit"]["reason"]
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_step_fit_records_risk_flags(self, mock_stdin, mock_input, mock_diff_stats) -> None:
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = (["src/auth/login.py"], 3)
+        mock_diff_stats.return_value = (["src/auth/login.py"], 3, {})
         mock_input.side_effect = ["n", "1", "auth"]
         result = cli._step_fit("task", {})
         assert result["fit"]["change"]["risk_flags"] == ["auth"]
@@ -3097,12 +3245,12 @@ class TestStepFit:
         assert result["fit"]["recommended_cycle"] == "full"
         assert "risco estrutural" in result["fit"]["recommended_reason"]
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_step_fit_interactive_plan_first(self, mock_stdin, mock_input, mock_diff_stats) -> None:
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = ([], 0)
+        mock_diff_stats.return_value = ([], 0, {})
         mock_input.side_effect = ["s", "2", "precisa de planejamento"]
         data: dict = {}
         result = cli._step_fit("task", data)
@@ -3115,7 +3263,7 @@ class TestStepFit:
         assert result["fit"]["verification_depth"] == "none"
         assert result["fit"]["phase_set"] == ["fit", "think"]
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_step_fit_trivial_recusado_mantem_gates(
@@ -3124,7 +3272,7 @@ class TestStepFit:
         """K-25: usuário recusa a trivialidade (responde 'n') — os gates
         completos são mantidos por segurança (ramo 504-506)."""
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = (["src/foo.py"], 3)
+        mock_diff_stats.return_value = (["src/foo.py"], 3, {})
         mock_input.side_effect = ["n", "1", "não é tão trivial"]
         result = cli._step_fit("task", {})
         assert result["fit"]["trivial"] is False
@@ -3134,7 +3282,7 @@ class TestStepFit:
         assert "surgical" in result["fit"]["phase_set"]
         assert "gates completos" in capsys.readouterr().out
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_rota_invalida_repergunta_e_aceita_a_segunda(
@@ -3142,7 +3290,7 @@ class TestStepFit:
     ) -> None:
         """B7: digitar '9' não pode cair calado em code-loop."""
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = ([], 0)
+        mock_diff_stats.return_value = ([], 0, {})
         mock_input.side_effect = ["s", "9", "3", "diagnóstico"]
 
         result = cli._step_fit("task", {})
@@ -3150,7 +3298,7 @@ class TestStepFit:
         assert result["fit"]["route"] == "question"
         assert result["fit"]["reason"] == "diagnóstico"
 
-    @patch("kata.cli.diff_stats")
+    @patch("kata.cli.diff_stats_detail")
     @patch("kata.cli.input")
     @patch("kata.cli.sys.stdin")
     def test_rota_invalida_duas_vezes_vira_inference(
@@ -3158,7 +3306,7 @@ class TestStepFit:
     ) -> None:
         """Persistindo o erro, registra o que de fato houve: inferência."""
         mock_stdin.isatty.return_value = True
-        mock_diff_stats.return_value = ([], 0)
+        mock_diff_stats.return_value = ([], 0, {})
         mock_input.side_effect = ["s", "9", "abc"]
 
         result = cli._step_fit("task", {})

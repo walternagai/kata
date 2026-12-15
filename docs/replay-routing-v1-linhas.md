@@ -1,6 +1,6 @@
 # Replay da política de roteamento — v1
 
-Gerado em `2026-12-15T02:36:46+00:00` a partir de `/home/walternagai/dev/ninja-apps`.
+Gerado em `2026-12-15T03:19:24+00:00` a partir de `/home/walternagai/dev/ninja-apps`.
 
 > **Sombra, não automação.** O replay lê tarefas concluídas e compara
 > a recomendação com a rota observada. Não altera YAML nem executa
@@ -9,7 +9,9 @@ Gerado em `2026-12-15T02:36:46+00:00` a partir de `/home/walternagai/dev/ninja-a
 > número de arquivos em `surgical.files`, sem linhas. O histórico não
 > tem duração.
 
-Tarefas lidas: **2546** — medidas no git: **1055**, por `surgical.files`: **1491**.
+Tarefas lidas: **2552** — medidas no git: **1055**, por `surgical.files`: **1497**.
+
+Medidas no git com arquivos de tarefas vizinhas carimbadas subtraídos: **134** (regra A24 do juiz, R15-2).
 
 Avisos de leitura: 37 (ver JSON).
 
@@ -17,19 +19,19 @@ Avisos de leitura: 37 (ver JSON).
 
 | Política | Tarefas | Concordância | Política mais longa | Política mais curta | Escalonamento perdido | Falso escalonamento | Aprovadas | Tentativas/tarefa | Fases/tarefa |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| policy-v1 | 1607 | 695 | 63 | 849 | 2 | 750 | 1506 | 0.84 | 0.09 |
-| always-agile | 2139 | 1 | 81 | 2057 | 4 | 1941 | 2036 | 0.85 | 0.07 |
-| always-full | 2139 | 2057 | 82 | 0 | 4 | 0 | 2036 | 0.85 | 0.07 |
-| by-size | 2139 | 1214 | 54 | 871 | 2 | 772 | 2036 | 0.85 | 0.07 |
+| policy-v1 | 1618 | 672 | 60 | 886 | 2 | 785 | 1515 | 0.84 | 0.09 |
+| always-agile | 2142 | 1 | 81 | 2060 | 4 | 1942 | 2037 | 0.85 | 0.07 |
+| always-full | 2142 | 2060 | 82 | 0 | 4 | 0 | 2037 | 0.85 | 0.07 |
+| by-size | 2142 | 1182 | 52 | 908 | 2 | 807 | 2037 | 0.85 | 0.07 |
 
 ## Só tarefas medidas no git (arquivos + linhas reais)
 
 | Política | Tarefas | Concordância | Política mais longa | Política mais curta | Escalonamento perdido | Falso escalonamento | Aprovadas | Tentativas/tarefa | Fases/tarefa |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| policy-v1 | 603 | 389 | 24 | 190 | 2 | 185 | 603 | 0.73 | 0.24 |
+| policy-v1 | 611 | 366 | 21 | 224 | 2 | 219 | 611 | 0.72 | 0.23 |
 | always-agile | 976 | 1 | 26 | 949 | 2 | 935 | 975 | 0.72 | 0.15 |
 | always-full | 976 | 949 | 27 | 0 | 2 | 0 | 975 | 0.72 | 0.15 |
-| by-size | 976 | 763 | 23 | 190 | 2 | 185 | 975 | 0.72 | 0.15 |
+| by-size | 976 | 731 | 21 | 224 | 2 | 219 | 975 | 0.72 | 0.15 |
 
 ## Leitura
 
@@ -46,23 +48,23 @@ Avisos de leitura: 37 (ver JSON).
 
 ### Exemplos — policy-v1
 
+- `ami/anexos-svg-upload-hardening`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/app-empacotado-smoke`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/aprovacao-sintese-allowlist`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/export-pandoc-sandbox`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/fix-git-diff-filter`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/fix-wikilink-em-tabela`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/jobs-timeout-brando`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/provider-cli-argv`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/r10-anchors-wikilink`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/r10-bootstrap-workspaces`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-cache-pos-escrita`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-diff-linhas-estado`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-fix-cors-webview`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-fix-csp-websocket`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-jobmonitor-sintese`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-limpar-target-versionado`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 
 ### Exemplos — always-agile
 
-- `ami/anexos-svg-upload-hardening`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
+- `ami/anexos-svg-upload-hardening`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/api-auth-host-origin`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
-- `ami/app-empacotado-smoke`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
-- `ami/aprovacao-sintese-allowlist`: observado **full**, política **agile**, faixa XL, status `approved` (false-escalation)
+- `ami/app-empacotado-smoke`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/aprovacao-sintese-allowlist`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/atualizar-readme`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
 - `ami/bootstrap-primeira-execucao`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
 - `ami/capacidades-do-modelo`: observado **full**, política **agile**, faixa M, status `approved` (false-escalation)
@@ -79,13 +81,13 @@ Avisos de leitura: 37 (ver JSON).
 
 ### Exemplos — by-size
 
+- `ami/anexos-svg-upload-hardening`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/app-empacotado-smoke`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/aprovacao-sintese-allowlist`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/export-pandoc-sandbox`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/fix-git-diff-filter`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/fix-wikilink-em-tabela`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/jobs-timeout-brando`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
+- `ami/provider-cli-argv`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/r10-anchors-wikilink`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
 - `ami/r10-bootstrap-workspaces`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-cache-pos-escrita`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-diff-linhas-estado`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-fix-cors-webview`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-fix-csp-websocket`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-jobmonitor-sintese`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)
-- `ami/r10-limpar-target-versionado`: observado **full**, política **agile**, faixa S, status `approved` (false-escalation)

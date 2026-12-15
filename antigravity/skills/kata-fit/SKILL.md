@@ -72,7 +72,15 @@ uma flag for falso positivo (por exemplo, `src/nlp/token_count.py` lido como
 auth), **pergunte ao usuário** e, com o aval dele, registre a renúncia em
 `fit.change.risk_waived: [{flag: auth, reason: "<por quê>"}]`. A flag
 continua em `risk_flags`; a renúncia aparece no VERIFY, no `--report` e no
-`--audit`. Não renuncie risco real para caber na rota curta — escale.
+`--audit` — e o JUDGE a lista no veredito (`risk_claim`, achado baixo) para
+que o CI a veja. Não renuncie risco real para caber na rota curta — escale.
+
+A medida usa a janela `base_commit..worktree`. Arquivos que só commits
+carimbados por **outras** tarefas aprovadas tocaram (o `approved_commit` de
+uma vizinha aberta no mesmo `base_commit`) saem da medida — a regra A24 do
+juiz — e cada um aparece como "subtraído da medida" e em
+`fit.change.neighbor_subtracted`. Arquivo também alterado na árvore de
+trabalho, ou tocado por commit sem carimbo, continua contando.
 
 `fit.task_profile` registra `kind`, `novelty`, `coupling` e `criticality`;
 `fit.quality_bar` e `fit.confidence` completam a decisão. O FIT preenche

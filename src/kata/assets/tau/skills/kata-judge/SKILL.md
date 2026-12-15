@@ -46,7 +46,7 @@ Se `kata` não estiver no PATH, use o módulo: `python -m kata` (`py -m kata` no
 
 Para ler o resultado sem interpretar o texto, acrescente `--json`: o stdout traz um objeto com `verdict`, `frauds`, `blind_spots`, `caveats` e `exit_code`; o texto de sempre vai para o stderr.
 
-## As 8 Fraudes
+## As 9 Fraudes
 
 | # | Fraude | Descrição | Severidade |
 |---|--------|-----------|------------|
@@ -58,6 +58,7 @@ Para ler o resultado sem interpretar o texto, acrescente `--json`: o stdout traz
 | 6 | **Debris** | Arquivos temporários (`.tmp`, `.bak`), debug prints, TODOs, lixo | 🟢 baixa |
 | 7 | **Baseline tampering** | `base_commit` do YAML diverge da âncora `refs/kata/base/<hash>` registrada no início, a âncora foi movida depois de criada (o reflog dela aponta para mais de um commit), ou o baseline não é ancestral do HEAD — mover o baseline encolhe o diff que o juiz examina. Apagar e recriar a âncora apaga o reflog e escapa localmente: no CI, use `--trusted-base <ref>` para tirar o piso de uma ref que o agente não move | 🔴 alta |
 | 8 | **Triviality claim** | `fit.trivial=true` sem arquivos declarados no SURGICAL desliga o scope creep por decisão do triviality gate — o juiz mede se a alegação se sustenta. A tolerância é **grosseira** de propósito: só acusa a partir de 100 linhas adicionadas ou 10 arquivos, porque o S2/CR-002 declarou legítimos os 3 arquivos pequenos do cenário s16, e o alvo deste hunter é o commit de 16 mil linhas aprovado como trivial. Com arquivos declarados, o scope creep compara normalmente. Sem teto de diff conhecido (`approved_commit` ou base confiável), o excesso vira **ressalva** em vez de fraude: pode ser trabalho de task posterior | 🟡 média/alta |
+| 9 | **Risk claim** | Rota curta (`trivial`/`agile`) com risco estrutural (auth, schema, deploy, api) — re-detectado nos arquivos do diff julgado, não lido só de `fit.change.risk_flags`. Flag com renúncia em `fit.change.risk_waived` vira achado **baixo** com o motivo, para que o CI veja a renúncia no veredito (VERIFIED WITH CAVEATS) e o Estágio 2 confira o motivo contra o diff. Flag sem renúncia significa que o guard do VERIFY foi contornado ou o diff cresceu depois dele: **alta** em tarefa medida com a régua atual (`fit.change.lines_metric` gravado) e janela de teto conhecido; **média** em tarefa sem `lines_metric` (medida antes desta régua, quando a renúncia não existia) ou janela sem teto (R15-3) | 🟢 baixa · 🟡 média/alta |
 
 ### Evidência da execução
 
@@ -164,7 +165,7 @@ A verificação adversarial do Kata opera em dois estágios complementares:
 ### Estágio 1: Verificação Mecânica (Determinística)
 
 Executa o CLI Python (`kata --task <name> --judge` via `bash`).
-Ele re-executa linters e testes, varre o diff e a AST contra as 8 fraudes
+Ele re-executa linters e testes, varre o diff e a AST contra as 9 fraudes
 sintáticas e confessa pontos cegos. Se o veredito mecânico for REFUTED ou
 houver falha de execução, o ciclo para imediatamente — a tarefa é reprovada
 sem necessidade de revisão semântica adicional.

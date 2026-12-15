@@ -148,8 +148,9 @@ src/kata/
   when a task was resumed after its commit (2026-10 review, B5). Tests mock `kata.verify._run` (the
   subprocess wrapper) — never invoke real ruff/pytest inside the unit suite.
 - `judge.py`: Stage 1 of adversarial verification. Treats a task's `.kata/<task>.yaml` as a set of claims,
-  diffs them against Git reality, re-runs claimed checks, and hunts seven fraud categories: weakened checks,
-  false completion, scope creep, unauthorized action, spec betrayal, debris, and baseline tampering.
+  diffs them against Git reality, re-runs claimed checks, and hunts nine fraud categories: weakened checks,
+  false completion, scope creep, unauthorized action, spec betrayal, debris, baseline tampering,
+  triviality claim and risk claim (a short route over auth/schema/deploy/api — R15-3).
   When Stage 1 passes on a non-trivial task, Stage 2 (semantic review) runs the checklist in
   `phases/kata-judge.md` — by the `kata-advisor` subagent where the host has the
   `subagent_reviewer` capability (OpenCode, Claude Code, Codex, Antigravity), in the main

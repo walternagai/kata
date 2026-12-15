@@ -32,6 +32,11 @@ PROJECT_LARGE_MAX_FILES = 250
 TRIVIAL_MAX_FILES = 1
 TRIVIAL_MAX_LINES = 10
 
+# Régua de `fit.change.lines` desde a 0.20.0: adições + remoções do
+# `git diff --numstat` (binário = TRIVIAL_MAX_LINES). A 0.19 gravava só
+# adições sem marca nenhuma (R15-7); tarefa sem `lines_metric` é de antes.
+LINES_METRIC = "numstat"
+
 # Limite C-S/C-M confirmado para o kata-agile: até 5 arquivos e 200 linhas.
 SMALL_MAX_FILES = 5
 SMALL_MAX_LINES = 200

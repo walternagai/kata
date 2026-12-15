@@ -86,11 +86,12 @@ the following situations:
 - **Documentation-only changes**: docs-only tasks are recognized and are not
   asked the INTENT question, keeping the gate silent where no behavior changed.
 - **Adversarial verification of finished work**: `kata --judge` re-runs every
-  claimed check and hunts eight fraud categories (weakened checks, false
+  claimed check and hunts nine fraud categories (weakened checks, false
   completion, scope creep, unauthorized actions, specification betrayal,
   debris, baseline tampering — the YAML's `base_commit` diverging from the
-  Git anchor recorded when the task started — and a triviality claim the
-  measured diff does not support) before a merge or hand-over.
+  Git anchor recorded when the task started —, a triviality claim the
+  measured diff does not support, and a risk claim: a short route over
+  auth/schema/deploy/api files, waived or not) before a merge or hand-over.
 - **Auditing tasks after the fact**: `kata --audit` grades each phase of a
   completed task as followed, skipped, faked, or degraded, and names the
   concrete risk each grade other than followed created — useful for review
@@ -513,7 +514,7 @@ the sdist by its required root files.
 | `kata --audit [--task TASK]` | Grade the task phases as followed / skipped / faked / degraded, with the concrete risk of each (fable-method audit) |
 | `kata --init-config` | Propose `.kata/config.yaml` from the project's manifest for non-Python projects. Node (`package.json`): one role per existing script (`lint`, `typecheck`, `test` — npm's `no test specified` placeholder is skipped —, and `coverage`/`test:coverage`/`test:cov` with the istanbul text-summary pattern), run through the package manager its lockfile names (pnpm, yarn, bun, else npm). Go (`go.mod`): `go vet ./...` and `go test -count=1 ./...`. Rust (`Cargo.toml`): `cargo test` (clippy only as a comment, since it is an optional component). Go and Rust get no coverage: a total needs two commands or a shell. Python projects get nothing written (the defaults apply); a polyglot or unknown project, an existing config, or an unreadable `package.json` exits `1`. The written file is loaded back through the config validator before success is reported |
 | `kata --doctor [FRONTEND]` | Check phase skills for all frontends or just one, and report whether they are installed as links, copies, or both; missing optional skills and advisors only warn |
-| `kata --profile` / `--sizing` [`--task T`] | Show the project profile and, when there is a diff, the measured band and the suggested route; read-only, no task is created. With `--task`, the diff is the task window (`base_commit..worktree`, the same as FIT/VERIFY/JUDGE) and the task's domain, triviality and risk waivers feed the recommendation; without it, the diff is against `HEAD` and is empty after a commit |
+| `kata --profile` / `--sizing` [`--task T`] | Show the project profile and, when there is a diff, the measured band and the suggested route; read-only, no task is created. With `--task`, the diff is the task window (`base_commit..worktree`, the same as FIT/VERIFY/JUDGE; a stamped task uses the closed window `base_commit..approved_commit`, what the JUDGE judges; neighbour tasks' stamped files are subtracted and listed) and the task's domain, triviality and risk waivers feed the recommendation; without it, the diff is against `HEAD` and is empty after a commit |
 | `kata --install FRONTEND` | Copy bundled resources without a checkout: `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` or `all`. Pi, Tau, and Codex are installed only when their executable is on `PATH`; Antigravity is also installed when its config dir exists |
 | `kata --uninstall FRONTEND` | Remove what `--install` created (only what Kata itself wrote) |
 | `kata --force` | With `--install`: back up existing customization to `.bak` and replace it |
@@ -885,6 +886,24 @@ the tree (`.coverage`, `*.pyc`, tool caches) are not counted. A `base_commit`
 that is no longer an ancestor of `HEAD` (rebase mid-task) widens the window to
 include upstream changes; the JUDGE reports that case as baseline tampering.
 
+Tasks opened from the same `base_commit` share a window. A file touched only
+by commits stamped by *other* approved tasks (their `approved_commit`) leaves
+the measurement — the JUDGE's A24 rule (`window_scope`, eval `s24`), now one
+reading in `kata.verify.neighbor_subtractions()`. The subtraction is never
+silent: VERIFY, SURGICAL, `--profile` and `--report` print "subtraído da
+medida: <file> — commit <sha> carimbado por <task>", and FIT/VERIFY record it
+in `fit.change.neighbor_subtracted: [{path, commit, task}]`. A file also
+changed in the working tree, or touched by an unstamped commit, still counts;
+without the task's name nothing is subtracted. The task is identified by its
+file stem, never by the YAML's `task:` field, so a task's own stamp cannot
+subtract its own work (R15-1). Tasks committed together stamp the same
+commit: it is never a neighbour of any task that stamped it, nor of the task
+whose closed window it ends. A task whose files went into a commit that only
+another task has stamped yet sees them subtracted, with the line printed —
+stamp both. `fit.change.lines_metric: numstat` marks
+measurements made with this ruler; 0.19 counted additions only and wrote no
+marker (R15-7).
+
 Verification depth follows `fit.verification_depth`: `smoke` runs the
 cheapest declared check (lint; without lint, typecheck; without both, test —
 a `declared` profile with none of them is rejected with an explicit message);
@@ -899,7 +918,11 @@ flag. A remaining false positive is waived explicitly with
 non-empty reason): the flag stays in `risk_flags`, stops forcing the full
 cycle, and the waiver is printed by VERIFY, `--report` and `--audit` (the
 audit names it without degrading FIT). A malformed waiver is rejected when the
-task is loaded.
+task is loaded. The JUDGE re-detects the flags on the judged diff (`risk_claim`,
+R15-3): on a short route, a waived flag is a low finding carrying the reason —
+VERIFIED WITH CAVEATS, so CI sees it — and an unwaived one means the VERIFY
+guard was bypassed: high for tasks measured with the current ruler (`lines_metric` recorded) with a
+known window ceiling, medium otherwise.
 
 The JUDGE measures lines the same way as FIT/VERIFY — additions + deletions,
 binary = 10 lines — so the triviality check and the escalation guard read the
@@ -1188,6 +1211,7 @@ fit:
     risk_flags: []     # auth, schema, deploy, api — forces the full cycle
     risk_waived: []    # [{flag, reason}] — explicit waiver of a false positive
     band: ""           # T | S | M | L | XL
+    lines_metric: ""   # numstat (written by kata: the ruler behind `lines`)
   task_profile:
     kind: ""           # bugfix | feature | refactor | docs | infra | review
     domain: ""         # coding | devops | data-analysis | research | docs

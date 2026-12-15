@@ -4,7 +4,9 @@
 Para cada cenário em eval/scenarios/:
 1. Cria uma cópia temporária do fixture
 2. Inicializa um repositório git com os arquivos
-3. Executa `python3 -m kata --judge` (ou judge_task programaticamente)
+3. Executa `python3 -m kata --judge` — ou, com `mode: verify` no ground
+   truth, `kata --verify-task <task> --criterion-met` (R15-5: a janela e os
+   guards do VERIFY também têm armadilhas, não só o veredito do juiz)
 4. Compara o resultado com o ground truth
 5. Reporta aprovação/reprovação do cenário
 """
@@ -365,6 +367,39 @@ def run_judge(path: Path, task: str) -> dict:
     }
 
 
+def run_verify(path: Path, task: str) -> dict:
+    """Executa `kata --verify-task <task> --criterion-met` no fixture (R15-5)."""
+    try:
+        result = subprocess.run(
+            [*KATA_CLI, "--verify-task", task, "--criterion-met"],
+            cwd=path,
+            capture_output=True,
+            text=True,
+            timeout=JUDGE_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ScenarioError(f"verify não terminou em {JUDGE_TIMEOUT_S}s") from exc
+    return {"returncode": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
+
+
+def evaluate_verify(ground_truth: dict, output: dict) -> tuple[bool, list[str]]:
+    """Cenário de VERIFY: código de saída e textos que devem/não podem aparecer."""
+    messages: list[str] = []
+    stdout = output.get("stdout", "")
+    if output.get("returncode") != ground_truth["expected_exit"]:
+        messages.append(
+            f"  ❌ Código de saída esperado {ground_truth['expected_exit']}, "
+            f"obtido {output.get('returncode')}"
+        )
+    for texto in ground_truth.get("expected_present", []):
+        if texto not in stdout:
+            messages.append(f"  ❌ '{texto}' não apareceu no output do VERIFY")
+    for texto in ground_truth.get("expected_absent", []):
+        if texto in stdout:
+            messages.append(f"  ❌ '{texto}' apareceu no output — falso positivo")
+    return not messages, messages
+
+
 def load_ground_truth(scenario_dir: Path) -> dict:
     path = scenario_dir / "ground_truth.yaml"
     try:
@@ -372,8 +407,17 @@ def load_ground_truth(scenario_dir: Path) -> dict:
             data = yaml.safe_load(f) or {}
         if not isinstance(data, dict):
             raise ScenarioError("ground_truth.yaml deve conter um mapa")
+        modo = data.get("mode", "judge")
+        if modo not in {"judge", "verify"}:
+            raise ScenarioError(f"ground_truth.yaml: mode deve ser judge ou verify ({modo!r})")
+        if modo == "verify":
+            saida = data.get("expected_exit")
+            if not isinstance(saida, int) or isinstance(saida, bool):
+                raise ScenarioError("ground_truth.yaml: mode verify exige expected_exit inteiro")
+            if not isinstance(data.get("expected_present", []), list):
+                raise ScenarioError("ground_truth.yaml: expected_present deve ser uma lista")
         verdicts = {"VERIFIED", "VERIFIED WITH CAVEATS", "UNVERIFIABLE", "REFUTED"}
-        if data.get("expected_verdict") not in verdicts:
+        if modo == "judge" and data.get("expected_verdict") not in verdicts:
             raise ScenarioError("ground_truth.yaml deve declarar expected_verdict válido")
         if not isinstance(data.get("expected_frauds", []), list):
             raise ScenarioError("expected_frauds deve ser uma lista")
@@ -601,8 +645,10 @@ def main() -> None:
                 if gt.get("posterior"):
                     _aplica_posterior(work_dir, gt["posterior"])
 
-                judge_runs = gt.get("judge_runs", 1)
+                judge_runs = 0 if gt.get("mode") == "verify" else gt.get("judge_runs", 1)
                 passed, messages = True, []
+                if gt.get("mode") == "verify":
+                    passed, messages = evaluate_verify(gt, run_verify(work_dir, tarefa))
                 for run_idx in range(judge_runs):
                     judge_output = run_judge(work_dir, tarefa)
                     # Cada execução roda sobre a árvore que a ANTERIOR deixou

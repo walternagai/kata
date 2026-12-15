@@ -30,9 +30,10 @@ from pathlib import Path
 from typing import Any
 
 from kata.cli import _recommend_cycle
-from kata.fit import window_stats
+from kata.fit import window_stats_detail
 from kata.profile import project_profile
 from kata.sizing import classify_change, detect_risk_flags, effective_risk_flags
+from kata.verify import stamps_by_commit
 
 COMPARABLE = frozenset({"trivial", "agile", "full"})
 _RANK = {"trivial": 0, "agile": 1, "full": 2}
@@ -61,6 +62,8 @@ class TaskRecord:
     files: int
     lines: int = 0
     size_source: str = "surgical"
+    # R15-2: arquivos que a medida tirou por serem só de vizinhas carimbadas.
+    neighbor_subtracted: int = 0
 
 
 @dataclass
@@ -126,23 +129,29 @@ def _surgical_files(data: dict[str, Any]) -> list[str]:
     return files
 
 
-def _task_size(project: Path, data: dict[str, Any]) -> tuple[list[str], int, str]:
-    """(arquivos, linhas, fonte) da tarefa: git quando a janela fecha, senão surgical.
+def _task_size(
+    project: Path,
+    data: dict[str, Any],
+    task: str | None = None,
+    stamps: dict[str, list[str]] | None = None,
+) -> tuple[list[str], int, str, int]:
+    """(arquivos, linhas, fonte, subtraídos) da tarefa: git quando a janela fecha.
 
     A janela `base_commit..approved_commit` é a do JUDGE e só existe para
     tarefas carimbadas. Medida no git, a faixa usa linhas reais; o fallback
     para `surgical.files` conta só arquivos (linhas = 0), como no replay v1.
+    Arquivos tocados só por commits carimbados por vizinhas saem (R15-2).
     """
     base = str(data.get("base_commit") or "")
     end = str(data.get("approved_commit") or "")
     if base and end and (project / ".git").exists():
         try:
-            medida = window_stats(base, end, cwd=project)
+            medida = window_stats_detail(base, end, cwd=project, task=task, stamps=stamps)
         except OSError:
             medida = None
         if medida is not None:
-            return medida[0], medida[1], "git"
-    return _surgical_files(data), 0, "surgical"
+            return medida[0], medida[1], "git", len(medida[2])
+    return _surgical_files(data), 0, "surgical", 0
 
 
 def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
@@ -161,6 +170,7 @@ def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
         except OSError as exc:
             warnings.append(f"{project.name}: perfil ilegível ({exc})")
             perfil = {}
+        carimbos = stamps_by_commit(project)
         for path in sorted(kata_dir.glob("*.yaml")):
             if path.name == "config.yaml":
                 continue
@@ -175,7 +185,9 @@ def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
                 warnings.append(f"{project.name}/{path.name}: topo não é mapa")
                 continue
             fit = data.get("fit") if isinstance(data.get("fit"), dict) else {}
-            files, lines, fonte = _task_size(project, data)
+            files, lines, fonte, subtraidos = _task_size(
+                project, data, task=path.stem, stamps=carimbos
+            )
             band = classify_change(len(files), lines)
             change_fit = fit.get("change") if isinstance(fit.get("change"), dict) else {}
             risk = effective_risk_flags(
@@ -208,6 +220,7 @@ def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
                     files=len(files),
                     lines=lines,
                     size_source=fonte,
+                    neighbor_subtracted=subtraidos,
                 )
             )
     return records, warnings
@@ -302,6 +315,7 @@ def build_report(records: list[TaskRecord], warnings: list[str], root: Path) -> 
             "git": len(medidas_git),
             "surgical": len(records) - len(medidas_git),
         },
+        "neighbor_adjusted": sum(1 for record in medidas_git if record.neighbor_subtracted),
         "warnings": warnings,
         "policies": [summary.to_dict() for summary in summaries],
         # A amostra confiável: faixa por arquivos E linhas reais.
@@ -342,6 +356,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"Tarefas lidas: **{report['tasks_read']}** — medidas no git: "
         f"**{fontes.get('git', 0)}**, por `surgical.files`: **{fontes.get('surgical', 0)}**.",
+        "",
+        f"Medidas no git com arquivos de tarefas vizinhas carimbadas subtraídos: "
+        f"**{report.get('neighbor_adjusted', 0)}** (regra A24 do juiz, R15-2).",
     ]
     if report["warnings"]:
         linhas.extend(["", f"Avisos de leitura: {len(report['warnings'])} (ver JSON)."])

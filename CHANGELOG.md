@@ -8,6 +8,35 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
 `@kata` ou as skills instaladas. O histórico anterior à 0.6.0 (mushin e o
 `scripts/karpathy_cycle.py` original) não pertence a este pacote.
 
+## Não lançado
+
+### Corrigido
+
+- Tarefas abertas no mesmo `base_commit` não contam mais o trabalho umas das
+  outras. Desde a 0.20.0 a medida usa `base_commit..worktree`, e o commit
+  carimbado de uma tarefa vizinha entrava na janela: uma mudança de 1 linha
+  num ciclo agile era recusada como faixa M. Arquivos tocados só por commits
+  carimbados por outras tarefas aprovadas saem da medida — a regra que o
+  JUDGE já aplicava (A24) — e cada um é impresso como "subtraído da medida" e
+  gravado em `fit.change.neighbor_subtracted` (R15-1). Um commit carimbado
+  por várias tarefas commitadas juntas nunca é vizinho de nenhuma delas.
+- O replay de roteamento aplica a mesma subtração e conta as tarefas
+  ajustadas (R15-2).
+- `--profile --task` numa tarefa carimbada mede `base_commit..approved_commit`
+  — o que o juiz julga — em vez de somar o que entrou na árvore depois (R15-4).
+- A medida lista os arquivos não rastreados uma vez só (R15-6).
+
+### Adicionado
+
+- O JUDGE re-detecta risco estrutural no diff julgado (`risk_claim`): numa
+  rota curta, uma renúncia vira ressalva com o motivo (VERIFIED WITH CAVEATS,
+  visível no CI) e uma flag sem renúncia é acusada. O checklist do
+  `kata-advisor` confere o motivo da renúncia contra o diff (R15-3).
+- `fit.change.lines_metric: numstat` marca a régua de `fit.change.lines`
+  (adições + remoções); tarefas da 0.19 contavam só adições sem marca (R15-7).
+- Cenários de eval de VERIFY (`mode: verify` no ground truth); o primeiro,
+  `s27-verify-vizinha-carimbada`, cobre o R15-1 (R15-5).
+
 ## 0.20.0 — 2026-12-14
 
 ### Corrigido

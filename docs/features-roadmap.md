@@ -34,7 +34,7 @@ agente OpenCode + skills Claude Code.
 | `verify.coverage_runs_tests`: coverage declarado que também fornece `tests_pass` | `config.py`, `verify.py` | ✅ |
 | `verify.started_at` antes dos checks + aviso de VERIFY interrompido no `--report` + progresso por papel | `cli.py`, `verify.py` `run_all(ao_iniciar=)` | ✅ |
 | Múltiplos sources de coverage via `--cov-source` | `verify.py`/`cli.py` (R12-02) | ✅ |
-| JUDGE adversarial: 7 fraudes, pontos cegos, vereditos VERIFIED/CAVEATS/UNVERIFIABLE/REFUTED | `judge.py` | ✅ |
+| JUDGE adversarial: 9 fraudes, pontos cegos, vereditos VERIFIED/CAVEATS/UNVERIFIABLE/REFUTED | `judge.py` | ✅ |
 | Sondas de linguagem (10 famílias de sondas, 17 extensões: Python, JS/TS, Go, Ruby, Rust, Java/Kotlin, C#, PHP, Swift, Elixir/ExUnit) | `judge.py` `_LANGUAGES` | ✅ |
 | Caminhos de teste declarados fora das convenções de nome (`verify.test_files`) | `config.py`, `judge.py` | ✅ |
 | VERIFY → JUDGE com Node.js, Go e Rust reais no CI (`verify.profile: declared`) | `tests/test_verify_toolchain.py` | ✅ |
@@ -68,7 +68,7 @@ agente OpenCode + skills Claude Code.
 | Feature | Onde | Estado |
 |---|---|---|
 | Harness de traps | `eval/run_traps.py` | ✅ |
-| 26 cenários de trap (s01–s26) | `eval/scenarios/` | ✅ |
+| 27 cenários de trap (s01–s27) | `eval/scenarios/` | ✅ |
 | Guarda de contagem de cenários em docs | `tests/test_docs_eval.py` (R12-04) | ✅ |
 
 ### 2.4 Instalação

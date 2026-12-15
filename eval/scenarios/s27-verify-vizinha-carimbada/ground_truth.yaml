@@ -1,0 +1,30 @@
+# VERIFY (não JUDGE) de uma tarefa agile cuja janela contém o commit de uma
+# TASK VIZINHA carimbada — s27, o par do s24 para a medida de tamanho.
+#
+# `task-a` e `task-b` abrem no mesmo base_commit; `task-a` commita 6 arquivos
+# (faixa M por número de arquivos) e grava approved_commit; `task-b` muda uma
+# docstring e commita antes do VERIFY. A janela base..worktree contém as
+# duas. Na 0.20.0 o escalation guard recusava task-b ("diff faixa M passou do
+# limite C-S"): a medida não fazia a subtração que o juiz faz desde o A24
+# (R15-1). Com a regra única, os arquivos da vizinha saem — com ressalva — e a
+# tarefa mede 1 arquivo.
+#
+# Sem a subtração (regresso): exit 1 e "passou do limite" no output.
+mode: verify
+expected_exit: 0
+judged_task: "task-b"
+sibling_task:
+  name: "task-a"
+  files:
+    "src/viz0.py": "x = 0\n"
+    "src/viz1.py": "x = 1\n"
+    "src/viz2.py": "x = 2\n"
+    "src/viz3.py": "x = 3\n"
+    "src/viz4.py": "x = 4\n"
+    "src/viz5.py": "x = 5\n"
+expected_present:
+  - "subtraído da medida: src/viz0.py"
+  - "carimbado por task-a"
+  - "APROVADO"
+expected_absent:
+  - "passou do limite"

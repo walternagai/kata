@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -37,6 +38,7 @@ from kata.judge import (
     collect_unverifiable_claims,
     hunt_debris,
     hunt_false_completion,
+    hunt_risk_claim,
     hunt_scope_creep,
     hunt_spec_betrayal,
     hunt_triviality_claim,
@@ -681,6 +683,46 @@ class TestHuntScopeCreep:
         task = {"surgical": {"files": []}}
         frauds = hunt_scope_creep(task, ["a.py"])
         assert len(frauds) == 1
+
+
+class TestHuntRiskClaim:
+    """R15-3: o juiz re-detecta risco e expõe renúncias numa rota curta."""
+
+    @staticmethod
+    def _task(cycle: str = "agile", **change: Any) -> dict[str, Any]:
+        return {"fit": {"cycle": cycle, "change": change}}
+
+    def test_renuncia_vira_achado_baixo_com_o_motivo(self) -> None:
+        task = self._task(
+            risk_waived=[{"flag": "auth", "reason": "só renomeia variável"}], lines_metric="numstat"
+        )
+        frauds = hunt_risk_claim(task, ["src/auth/login.py"])
+        assert [(f.type, f.severity) for f in frauds] == [("risk_claim", "low")]
+        assert "só renomeia variável" in frauds[0].evidence
+
+    def test_sem_renuncia_em_tarefa_nova_e_alta(self) -> None:
+        frauds = hunt_risk_claim(self._task(lines_metric="numstat"), ["migrations/0002.sql"])
+        assert [(f.type, f.severity) for f in frauds] == [("risk_claim", "high")]
+        assert "schema" in frauds[0].description
+
+    def test_sem_renuncia_em_tarefa_antiga_ou_janela_aberta_e_media(self) -> None:
+        assert hunt_risk_claim(self._task(), ["src/auth/x.py"])[0].severity == "medium"
+        nova = self._task(lines_metric="numstat")
+        assert hunt_risk_claim(nova, ["src/auth/x.py"], janela_conhecida=False)[0].severity == (
+            "medium"
+        )
+
+    def test_flag_declarada_conta_mesmo_sem_arquivo_detectado(self) -> None:
+        frauds = hunt_risk_claim(self._task(risk_flags=["deploy"]), ["src/app.py"])
+        assert frauds and "deploy" in frauds[0].description
+
+    def test_ciclo_completo_ou_sem_risco_nao_acusa(self) -> None:
+        assert hunt_risk_claim(self._task("full"), ["src/auth/login.py"]) == []
+        assert hunt_risk_claim(self._task(), ["src/app.py", "docs/auth.md"]) == []
+
+    def test_fit_malformado_nao_quebra(self) -> None:
+        assert hunt_risk_claim({"fit": "lixo"}, ["src/auth/x.py"]) == []
+        assert hunt_risk_claim({"fit": {"cycle": "agile", "change": "x"}}, ["a.py"]) == []
 
 
 class TestHuntTrivialityClaim:
@@ -1739,6 +1781,49 @@ class TestJudgeTrustedBaseEmptyWindow:
 
         assert resultado.verdict == "VERIFIED"
         assert not any("janela de diff vazia" in b for b in resultado.blind_spots)
+
+
+class TestJudgeRiscoNoVeredito:
+    """R15-3: a renúncia de risco aparece no veredito que o CI lê."""
+
+    def _tarefa(self, repo: Path, **change: Any) -> dict[str, Any]:
+        piso = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        (repo / "auth").mkdir()
+        (repo / "auth" / "login.py").write_text("TOKEN_TTL = 60\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "tarefa"], cwd=repo, check=True)
+        teto = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        return {
+            "base_commit": piso,
+            "approved_commit": teto,
+            "fit": {"cycle": "agile", "trivial": False, "change": change},
+            "verify": {"ruff_clean": True, "success_criteria_met": True},
+            "surgical": {"files": [{"path": "auth/login.py", "necessary": True}]},
+        }
+
+    def _julga(self, repo: Path, task: dict[str, Any]) -> JudgeResult:
+        with patch("kata.judge.run_all") as mock_run_all:
+            mock_run_all.return_value = {"ruff": VerifyResult(ok=True)}
+            return judge_task(task, cwd=repo)
+
+    def test_renuncia_deixa_ressalva_no_veredito(self, repo_git: Path) -> None:
+        task = self._tarefa(
+            repo_git,
+            lines_metric="numstat",
+            risk_waived=[{"flag": "auth", "reason": "só a constante de TTL"}],
+        )
+        resultado = self._julga(repo_git, task)
+        assert resultado.verdict == "VERIFIED WITH CAVEATS"
+        assert [f.type for f in resultado.frauds] == ["risk_claim"]
+
+    def test_sem_renuncia_refuta(self, repo_git: Path) -> None:
+        resultado = self._julga(repo_git, self._tarefa(repo_git, lines_metric="numstat"))
+        assert resultado.verdict == "REFUTED"
+        assert any(f.type == "risk_claim" for f in resultado.frauds)
 
 
 class TestJudgeVizinhaCarimbada:

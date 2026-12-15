@@ -70,6 +70,13 @@ Risco estrutural (auth/schema/deploy/API) promove a profundidade para
 `adversarial`. O `kata --verify-task` executa só os papéis da profundidade e
 grava o resultado; o JUDGE re-executa só as claims que a tarefa afirmou.
 
+Antes de rodar, o VERIFY remede o diff na janela `base_commit..worktree` e
+recusa rota curta que passou da faixa. Arquivos que só commits carimbados por
+**outras** tarefas aprovadas tocaram saem da medida, e cada um aparece como
+"subtraído da medida: <arquivo> — commit <sha> carimbado por <tarefa>". Leia
+essas linhas: um carimbo que não é de uma tarefa vizinha de verdade encolhe a
+medida, e isso é para ser visto, não aceito calado.
+
 Sem `.kata/config.yaml`, valem os defaults Python descritos abaixo. **Se o
 projeto não for Python e não houver config**, não invente um comando nem
 declare sucesso: proponha ao usuário criar o `.kata/config.yaml` e registre

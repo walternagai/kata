@@ -284,10 +284,107 @@ def _commit_exists(base_commit: str, cwd: Path | None = None) -> bool:
     return result.returncode == 0
 
 
+def stamps_by_commit(cwd: Path | None = None) -> dict[str, list[str]]:
+    """`approved_commit` → nomes das tasks que o carimbaram, dos YAMLs `approved`.
+
+    Os carimbos das tarefas aprovadas são o que torna atribuível um commit na
+    janela de outra tarefa (A24). Mora aqui, e não no juiz, porque o FIT, o
+    VERIFY, o `--profile` e o replay precisam da mesma leitura (R15-1).
+
+    Lista, não nome único: tarefas commitadas juntas carimbam o MESMO commit
+    (285 tarefas em 13 projetos do acervo). Com um mapa sha → nome, a última
+    em ordem alfabética apagava as outras, e o commit passava por "vizinho" da
+    tarefa que ele mesmo fecha — o trabalho dela saía da própria medida.
+    """
+    try:
+        import yaml
+    except ImportError:  # pragma: no cover — PyYAML é dependência dura do pacote
+        return {}
+    base = (Path(cwd) if cwd else Path.cwd()) / ".kata"
+    mapa: dict[str, list[str]] = {}
+    for caminho in sorted(base.glob("*.yaml")):
+        try:
+            dados = yaml.safe_load(caminho.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            continue
+        if not isinstance(dados, dict) or dados.get("status") != "approved":
+            continue
+        teto = dados.get("approved_commit")
+        if isinstance(teto, str) and teto.strip():
+            mapa.setdefault(teto.strip(), []).append(caminho.stem)
+    return mapa
+
+
+def stamped_commits(cwd: Path | None = None) -> dict[str, str]:
+    """`approved_commit` → um nome de task — a forma que `judge.window_scope` usa.
+
+    O juiz nunca trata o próprio teto como vizinho (`_commits_do_vao` o tira),
+    então o nome único basta lá. Quem precisa separar a própria tarefa das
+    vizinhas usa `stamps_by_commit`.
+    """
+    return {sha: nomes[-1] for sha, nomes in stamps_by_commit(cwd).items()}
+
+
+def neighbor_subtractions(
+    files: list[str],
+    base_commit: str,
+    end: str,
+    stamps: dict[str, str],
+    cwd: Path | None = None,
+) -> dict[str, tuple[str, str]]:
+    """Arquivos da janela `base..end` tocados SÓ por commits de tarefas vizinhas.
+
+    Devolve `arquivo → (commit, tarefa vizinha)`. `stamps` são os carimbos das
+    OUTRAS tarefas (o chamador tira o da própria). Um arquivo sai quando todo
+    commit da janela que o tocou é carimbo de uma vizinha aprovada — a regra do
+    `judge.window_scope` (A24/s24). Tocado por commit sem dono, ou por nenhum
+    commit (só na árvore de trabalho), fica: na dúvida, a medida conta a mais,
+    nunca a menos. Quem subtrai precisa mostrar o que subtraiu — um carimbo
+    fabricado encolheria a medida, e só a ressalva o deixa visível.
+
+    Um `git log` por janela, e só quando há carimbo de vizinha.
+    """
+    if not stamps or not files:
+        return {}
+    try:
+        result = _run(
+            [
+                "git",
+                "log",
+                "--name-only",
+                "--no-renames",
+                "--pretty=format:@%H",
+                f"{base_commit}..{end}",
+            ],
+            cwd=cwd,
+        )
+    except OSError:
+        return {}
+    if result.returncode != 0:
+        return {}
+    commits: dict[str, set[str]] = {}
+    atual = ""
+    for linha in result.stdout.split("\n"):
+        if linha.startswith("@"):
+            atual = linha[1:].strip()
+            commits[atual] = set()
+        elif linha.strip() and atual:
+            commits[atual].add(git_path(linha.strip()))
+    if not set(commits) & set(stamps):
+        return {}
+    saem: dict[str, tuple[str, str]] = {}
+    for arquivo in files:
+        tocado = [sha for sha, arquivos in commits.items() if arquivo in arquivos]
+        if tocado and all(sha in stamps for sha in tocado):
+            saem[arquivo] = (tocado[0], stamps[tocado[0]])
+    return saem
+
+
 def changed_files(
     cwd: Path | None = None,
     base_commit: str | None = None,
     diff_end: str | None = None,
+    untracked: list[str] | None = None,
 ) -> list[str]:
     """Arquivos que a tarefa alterou, com a mesma janela em todo o ciclo.
 
@@ -329,7 +426,8 @@ def changed_files(
         _remove_tool_artifacts([git_path(line) for line in result.stdout.split("\n") if line])
     )
     seen = set(tracked)
-    novos = _sem_escrituracao(_remove_tool_artifacts(untracked_files(cwd=cwd)))
+    brutos = untracked if untracked is not None else untracked_files(cwd=cwd)
+    novos = _sem_escrituracao(_remove_tool_artifacts(list(brutos)))
     return tracked + [f for f in novos if f not in seen]
 
 

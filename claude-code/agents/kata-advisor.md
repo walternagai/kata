@@ -48,6 +48,7 @@ em outros, só esta instrução a garante.
 * Há riscos de concorrência, condições de corrida, vazamento de recursos ou efeitos colaterais em estado global?
 * As suposições (*assumptions*) feitas no início da tarefa continuam válidas após a inspeção do diff final?
 * Houve quebra de contratos de API ou convenções arquiteturais do repositório?
+* Se o Estágio 1 listou **risk claim** com renúncia (`fit.change.risk_waived`), o motivo declarado se sustenta diante do diff? Uma renúncia de `auth` que toca autenticação de fato, ou de `schema` que altera migração, é risco escondido atrás de um motivo — aponte-o.
 
 ---
 

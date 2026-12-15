@@ -43,7 +43,13 @@ from kata.config import (
     config_path,
     load_verify_config,
 )
-from kata.fit import diff_stats, is_trivial, untracked_stats
+from kata.fit import (
+    diff_stats_detail,
+    is_trivial,
+    neighbor_notes,
+    untracked_stats,
+    window_stats_detail,
+)
 from kata.init_config import SemProposta, detecta, renderiza
 from kata.install import FRONTENDS_VALIDOS, config_dir_de, run_install, run_uninstall
 from kata.judge import (
@@ -71,6 +77,7 @@ from kata.report import (  # noqa: E402
 )
 from kata.sizing import (
     HIGH_RISK_FLAGS,
+    LINES_METRIC,
     classify_change,
     detect_risk_flags,
     effective_risk_flags,
@@ -382,7 +389,7 @@ def _validate_fit_fields(data: dict[str, Any]) -> list[str]:
             "profile": _PROFILE_PROJECT_BANDS,
             "verification": _PROFILE_VERIFICATION,
         },
-        "change": {"band": _PROFILE_BANDS},
+        "change": {"band": _PROFILE_BANDS, "lines_metric": {"", LINES_METRIC}},
         "task_profile": {
             "domain": _PROFILE_DOMAINS,
             "kind": _PROFILE_KINDS,
@@ -880,6 +887,7 @@ def _fit_template() -> dict[str, Any]:
             "risk_flags": [],
             "risk_waived": [],
             "band": "",
+            "lines_metric": "",
         },
         "task_profile": {
             "kind": "",
@@ -1109,10 +1117,14 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
 
     _print_header("0. FIT — Classificação da tarefa")
 
-    files, lines = diff_stats(base=str(data.get("base_commit") or "") or None)
+    files, lines, saem = diff_stats_detail(
+        base=str(data.get("base_commit") or "") or None, task=task
+    )
     trivial = is_trivial(files, lines)
 
     print(f"  diff: {len(files)} arquivo(s), {lines} linha(s) alteradas")
+    for linha in _neighbor_lines(neighbor_notes(saem)):
+        print(f"  ↳ {linha}")
     if trivial:
         print("  ↳ tarefa parece trivial (<=1 arquivo, <10 linhas)")
         trivial = _confirm(
@@ -1199,10 +1211,15 @@ def _step_fit(task: str, data: dict[str, Any]) -> dict[str, Any]:
         {
             "files": len(files),
             "lines": lines,
+            "lines_metric": LINES_METRIC,
             "band": classify_change(len(files), lines),
             "risk_flags": sorted(risk_flags),
         }
     )
+    if saem:
+        change["neighbor_subtracted"] = neighbor_notes(saem)
+    else:
+        change.pop("neighbor_subtracted", None)
     fit_data["change"] = change
     for chave, valor in _fit_contract(cycle).items():
         if not fit_data.get(chave):
@@ -1424,7 +1441,7 @@ def _step_surgical(task: str, data: dict[str, Any]) -> dict[str, Any]:
     identificação no YAML, mas não é usado na lógica desta fase.
     """
     _print_header("3. SURGICAL — Cada linha toca só o necessário")
-    change = _refresh_fit_change(data)
+    change = _refresh_fit_change(data, task)
     if change:
         print(
             f"  ↳ diff atual: {change.get('files')} arquivo(s), "
@@ -1546,13 +1563,25 @@ def _init_config() -> int:
     return 0
 
 
-def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
+def _neighbor_lines(subtracted: list[dict[str, str]]) -> list[str]:
+    """Linhas impressas para cada arquivo que a medida tirou da janela (R15-1)."""
+    return [
+        f"subtraído da medida: {item['path']} — commit {item['commit']} "
+        f"carimbado por {item['task']}"
+        for item in subtracted
+    ]
+
+
+def _refresh_fit_change(data: dict[str, Any], task: str | None = None) -> dict[str, Any]:
     """Recalcula `fit.change` com o diff real e atualiza a recomendação.
 
     Chamado no SURGICAL e antes do VERIFY. O diff do FIT inicial não existe
     ou é menor que o final; sem esta segunda medição, a rota curta podia
     terminar muito acima do limite que a autorizou. Devolve o bloco `change`
     atualizado; tarefa sem `fit` (ou sem diff) fica como está.
+
+    `task` é o stem do arquivo da tarefa — a chave dos carimbos. Sem ele,
+    nada é subtraído da janela (medir a mais é o lado seguro).
     """
     fit = _secao(data, "fit")
     if not fit:
@@ -1560,7 +1589,10 @@ def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
     try:
         # R14-1: a janela é base_commit..worktree, a mesma do juiz. Contra
         # HEAD, um commit antes do VERIFY zerava a medição e desligava o guard.
-        files, lines = diff_stats(base=str(data.get("base_commit") or "") or None)
+        # R15-1: o trabalho carimbado por tarefas vizinhas sai da janela.
+        files, lines, saem = diff_stats_detail(
+            base=str(data.get("base_commit") or "") or None, task=task
+        )
     except OSError:
         return _secao(fit, "change")
     risk = set(detect_risk_flags(files))
@@ -1573,10 +1605,20 @@ def _refresh_fit_change(data: dict[str, Any]) -> dict[str, Any]:
         {
             "files": len(files),
             "lines": lines,
+            # R15-7: a régua da 0.20 (adições + remoções); a 0.19 gravava só
+            # adições sem dizer. Quem compara números entre versões lê isto.
+            "lines_metric": LINES_METRIC,
             "band": faixa,
             "risk_flags": sorted(risk),
         }
     )
+    # R15-1: subtração nunca é calada — gravada e impressa (A24).
+    if saem:
+        change["neighbor_subtracted"] = neighbor_notes(saem)
+        for linha in _neighbor_lines(change["neighbor_subtracted"]):
+            print(f"  ↳ {linha}")
+    else:
+        change.pop("neighbor_subtracted", None)
     fit["change"] = change
     recomendado, motivo = _recommend_cycle(
         _secao(fit, "project"),
@@ -1690,6 +1732,9 @@ def _profile(task: str | None = None) -> int:
 
     Com `--task`, mede a janela da tarefa (`base_commit..worktree`, a mesma do
     FIT/VERIFY/JUDGE) e lê dela domínio, trivialidade e renúncias de risco.
+    Tarefa já carimbada (`approved_commit` resolve) é medida na janela fechada
+    `base_commit..approved_commit` — o que o juiz julga — e não soma o que veio
+    depois (R15-4). Arquivos de vizinhas carimbadas saem, com ressalva (R15-1).
     Sem `--task`, o diff contra HEAD: depois de um commit ele fica vazio e a
     recomendação some — que era o único modo antes.
     """
@@ -1711,10 +1756,25 @@ def _profile(task: str | None = None) -> int:
             )
             base = None
     fit = _secao(data, "fit")
+    teto = str(data.get("approved_commit") or "") or None
+    fechada = None
+    if base and teto and _commit_exists(teto):
+        fechada = window_stats_detail(base, teto, task=task)
+        if fechada is None:
+            print(
+                f"  ⚠  janela {base[:7]}..{teto[:7]} não é medível (rebase?) — "
+                "medindo até a árvore de trabalho"
+            )
+    saem: dict[str, tuple[str, str]] = {}
     try:
-        files, lines = diff_stats(base=base)
+        if fechada is not None:
+            files, lines, saem = fechada
+        else:
+            teto = None
+            files, lines, saem = diff_stats_detail(base=base, task=task)
     except OSError:
         files, lines = [], 0
+    subtraidos = neighbor_notes(saem)
     tem_diff = bool(files) or lines > 0
     if tem_diff:
         change = {
@@ -1745,7 +1805,12 @@ def _profile(task: str | None = None) -> int:
     )
     print(f"  Caminho: {Path.cwd()}")
     if task:
-        janela = f"{base[:7]}..worktree" if base else "HEAD (sem base_commit utilizável)"
+        if base and teto:
+            janela = f"fechada {base[:7]}..{teto[:7]}"
+        elif base:
+            janela = f"{base[:7]}..worktree"
+        else:
+            janela = "HEAD (sem base_commit utilizável)"
         print(f"  Tarefa: {task} — janela {janela}")
     print(
         f"  Faixa: {projeto.get('profile') or '?'} "
@@ -1761,6 +1826,8 @@ def _profile(task: str | None = None) -> int:
             f"  Diff atual: {change['files']} arquivo(s), {change['lines']} linha(s) "
             f"— faixa {change['band']}"
         )
+        for linha in _neighbor_lines(subtraidos):
+            print(f"    ↳ {linha}")
         print(f"  Recomendação: {recomendado or '?'} — {motivo}")
     else:
         print("  Diff atual: nenhum")
@@ -1772,6 +1839,8 @@ def _profile(task: str | None = None) -> int:
         recommended_reason=motivo,
         task=task,
         window_base=base,
+        window_end=teto or ("worktree" if task else None),
+        neighbor_subtracted=subtraidos,
     )
     return 0
 
@@ -1796,7 +1865,7 @@ def _step_verify(
     `started_at` sem `ran_at` posterior é a marca da interrupção.
     """
     _print_header("4. GOAL-DRIVEN — Verificação de qualidade")
-    _refresh_fit_change(data)
+    _refresh_fit_change(data, task)
     motivos = [motivo for motivo in (_escalation_guard(data), _risk_guard(data)) if motivo]
     if motivos:
         for motivo in motivos:
@@ -2358,6 +2427,13 @@ def _step_report(task: str, data: dict[str, Any]) -> None:
         print(f"  Fases: {' → '.join(str(fase) for fase in fases)}")
     for flag, motivo in risk_waivers(_secao(fit, "change").get("risk_waived")).items():
         print(f"  Risco renunciado: {flag} — {motivo}")
+    subtraidos = _secao(fit, "change").get("neighbor_subtracted")
+    if isinstance(subtraidos, list):
+        itens = [
+            i for i in subtraidos if isinstance(i, dict) and {"path", "commit", "task"} <= set(i)
+        ]
+        for linha in _neighbor_lines(itens):
+            print(f"  Medida: {linha}")
 
     if think.get("problem"):
         print(f"  Problema: {think['problem']}")

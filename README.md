@@ -555,7 +555,7 @@ interpretador onde o pacote foi instalado com `pip` — com `pipx`, só o binár
 | `--report` | `False` | Gera relatório outcome-first de tarefa concluída |
 | `--audit` | `False` | Gradua as fases da tarefa: followed / skipped / faked / degraded |
 | `--doctor [FRONTEND]` | todos | Confere as skills de fase de todos os frontends ou só do selecionado. Não combina com outros modos nem com `--task` |
-| `--profile` / `--sizing` | `False` | Mostra o perfil do projeto e, se houver diff, a faixa e a rota sugerida. Não cria tarefa nem altera arquivos |
+| `--profile` / `--sizing` | `False` | Mostra o perfil do projeto e, se houver diff, a faixa e a rota sugerida. Com `--task`, mede a janela da tarefa (`base_commit..worktree`) em vez do diff contra `HEAD`. Não cria tarefa nem altera arquivos |
 | `--install FRONTEND` | (nenhum) | Copia as skills empacotadas para `opencode`, `claude-code`, `pi`, `tau`, `codex`, `antigravity` ou `all`. Pi, Tau e Codex só são instalados se o executável estiver no `PATH`; o Antigravity também é detectado pelo config dir existente |
 | `--uninstall` | (nenhum) | Remove as skills do `--install` (só o que o Kata criou) |
 | `--force` | `False` | Só com `--install`: guarda personalização existente em `.bak` e substitui |

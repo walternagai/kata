@@ -1576,6 +1576,58 @@ class TestProfileMode:
         assert "Recomendação: agile" in out
 
 
+class TestProfileDaTarefa:
+    """--profile --task mede a janela da tarefa, não o diff contra HEAD."""
+
+    def test_profile_com_task_ve_o_trabalho_commitado(self, repo_git, monkeypatch, capsys) -> None:
+        base = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo_git, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        for i in range(8):
+            (repo_git / f"mod{i}.py").write_text(
+                "".join(f"X{j} = {j}\n" for j in range(50)), encoding="utf-8"
+            )
+        subprocess.run(["git", "add", "-A"], cwd=repo_git, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "trabalho"], cwd=repo_git, check=True)
+        (repo_git / ".kata").mkdir()
+        (repo_git / ".kata" / "t.yaml").write_text(
+            f"task: t\nstatus: draft\nbase_commit: {base}\nfit: {{cycle: agile}}\n",
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(repo_git)
+
+        assert cli._profile() == 0
+        assert "Diff atual: nenhum" in capsys.readouterr().out
+
+        assert cli._profile("t") == 0
+        out = capsys.readouterr().out
+        assert f"janela {base[:7]}..worktree" in out
+        assert "8 arquivo(s), 400 linha(s) — faixa M" in out
+        assert "depende da mudança" not in out
+
+    def test_base_que_nao_resolve_e_avisada(self, repo_git, monkeypatch, capsys) -> None:
+        """Um base_commit que não resolve cai para HEAD — e o cabeçalho diz isso,
+        em vez de anunciar uma janela que não foi medida."""
+        (repo_git / ".kata").mkdir()
+        (repo_git / ".kata" / "t.yaml").write_text(
+            "task: t\nstatus: draft\nbase_commit: " + "ab" * 20 + "\n", encoding="utf-8"
+        )
+        monkeypatch.chdir(repo_git)
+        assert cli._profile("t") == 0
+        out = capsys.readouterr().out
+        assert "não resolve neste repositório" in out
+        assert "HEAD (sem base_commit utilizável)" in out
+
+    def test_profile_task_inexistente_sai_1(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        assert cli._profile("nao-existe") == 1
+
+    def test_profile_aceita_task_na_linha_de_comando(self) -> None:
+        parser = cli._build_parser()
+        args = parser.parse_args(["--profile", "--task", "t"])
+        cli._valida_combinacoes(parser, args)  # não sai com exit 2
+
+
 class TestMainInit:
     """Testa o modo --init via main()."""
 

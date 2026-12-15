@@ -6,9 +6,14 @@ Não altera YAML, não executa checks e não automatiza nenhuma decisão.
 
 Limitações que o relatório precisa repetir:
 
-- o histórico não tem linhas de diff nem duração; a faixa é inferida pelo
-  número de arquivos declarados em `surgical.files`;
+- a faixa vem do git quando a janela `base_commit..approved_commit` resolve
+  no repositório do projeto (arquivos e linhas reais, a régua do FIT); sem
+  ela, cai para o número de arquivos declarados em `surgical.files`, sem
+  linhas. `size_source` diz qual valeu para cada tarefa;
+- tarefas que compartilham `base_commit` medem também os commits das
+  vizinhas (a mesma janela que o JUDGE usa);
 - `surgical.files` é autodeclarado e algumas tarefas têm fases puladas;
+- o histórico não tem duração;
 - não há contrafactual: uma tarefa que passou na rota curta não prova que a
   rota longa falharia, e vice-versa.
 """
@@ -25,8 +30,9 @@ from pathlib import Path
 from typing import Any
 
 from kata.cli import _recommend_cycle
+from kata.fit import window_stats
 from kata.profile import project_profile
-from kata.sizing import classify_change, detect_risk_flags
+from kata.sizing import classify_change, detect_risk_flags, effective_risk_flags
 
 COMPARABLE = frozenset({"trivial", "agile", "full"})
 _RANK = {"trivial": 0, "agile": 1, "full": 2}
@@ -53,6 +59,8 @@ class TaskRecord:
     attempts: int
     phase_count: int
     files: int
+    lines: int = 0
+    size_source: str = "surgical"
 
 
 @dataclass
@@ -107,6 +115,36 @@ def _phase_count(data: dict[str, Any]) -> int:
     return len(phase_set) if isinstance(phase_set, list) else 0
 
 
+def _surgical_files(data: dict[str, Any]) -> list[str]:
+    surgical = data.get("surgical") if isinstance(data.get("surgical"), dict) else {}
+    files: list[str] = []
+    for entry in surgical.get("files") or []:
+        if isinstance(entry, dict):
+            caminho = entry.get("path") or entry.get("file")
+            if isinstance(caminho, str):
+                files.append(caminho)
+    return files
+
+
+def _task_size(project: Path, data: dict[str, Any]) -> tuple[list[str], int, str]:
+    """(arquivos, linhas, fonte) da tarefa: git quando a janela fecha, senão surgical.
+
+    A janela `base_commit..approved_commit` é a do JUDGE e só existe para
+    tarefas carimbadas. Medida no git, a faixa usa linhas reais; o fallback
+    para `surgical.files` conta só arquivos (linhas = 0), como no replay v1.
+    """
+    base = str(data.get("base_commit") or "")
+    end = str(data.get("approved_commit") or "")
+    if base and end and (project / ".git").exists():
+        try:
+            medida = window_stats(base, end, cwd=project)
+        except OSError:
+            medida = None
+        if medida is not None:
+            return medida[0], medida[1], "git"
+    return _surgical_files(data), 0, "surgical"
+
+
 def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
     """Lê as tarefas de `root`; devolve registros e avisos de leitura."""
     records: list[TaskRecord] = []
@@ -137,15 +175,15 @@ def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
                 warnings.append(f"{project.name}/{path.name}: topo não é mapa")
                 continue
             fit = data.get("fit") if isinstance(data.get("fit"), dict) else {}
-            surgical = data.get("surgical") if isinstance(data.get("surgical"), dict) else {}
-            files: list[str] = []
-            for entry in surgical.get("files") or []:
-                if isinstance(entry, dict):
-                    caminho = entry.get("path") or entry.get("file")
-                    if isinstance(caminho, str):
-                        files.append(caminho)
-            band = classify_change(len(files), 0)
-            risk = detect_risk_flags(files)
+            files, lines, fonte = _task_size(project, data)
+            band = classify_change(len(files), lines)
+            change_fit = fit.get("change") if isinstance(fit.get("change"), dict) else {}
+            risk = effective_risk_flags(
+                {
+                    "risk_flags": detect_risk_flags(files),
+                    "risk_waived": change_fit.get("risk_waived"),
+                }
+            )
             change = {"band": band}
             recomendado, _ = _recommend_cycle(
                 perfil,
@@ -168,6 +206,8 @@ def load_records(root: Path) -> tuple[list[TaskRecord], list[str]]:
                     attempts=_attempts(data),
                     phase_count=_phase_count(data),
                     files=len(files),
+                    lines=lines,
+                    size_source=fonte,
                 )
             )
     return records, warnings
@@ -253,16 +293,41 @@ def summarize(records: list[TaskRecord], policy: str) -> PolicySummary:
 
 def build_report(records: list[TaskRecord], warnings: list[str], root: Path) -> dict[str, Any]:
     summaries = [summarize(records, policy) for policy in POLICIES]
+    medidas_git = [record for record in records if record.size_source == "git"]
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "root": str(root),
         "tasks_read": len(records),
+        "size_sources": {
+            "git": len(medidas_git),
+            "surgical": len(records) - len(medidas_git),
+        },
         "warnings": warnings,
         "policies": [summary.to_dict() for summary in summaries],
+        # A amostra confiável: faixa por arquivos E linhas reais.
+        "policies_git": [summarize(medidas_git, policy).to_dict() for policy in POLICIES],
     }
 
 
+def _tabela(policies: list[dict[str, Any]]) -> list[str]:
+    linhas = [
+        "| Política | Tarefas | Concordância | Política mais longa | "
+        "Política mais curta | Escalonamento perdido | Falso escalonamento | "
+        "Aprovadas | Tentativas/tarefa | Fases/tarefa |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for p in policies:
+        tasks = p["tasks"] or 1
+        linhas.append(
+            f"| {p['policy']} | {p['tasks']} | {p['agreement']} | {p['longer']} | "
+            f"{p['shorter']} | {p['missed_escalation']} | {p['false_escalation']} | "
+            f"{p['approved']} | {p['attempts'] / tasks:.2f} | {p['phase_units'] / tasks:.2f} |"
+        )
+    return linhas
+
+
 def render_markdown(report: dict[str, Any]) -> str:
+    fontes = report.get("size_sources") or {}
     linhas = [
         "# Replay da política de roteamento — v1",
         "",
@@ -270,28 +335,25 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "> **Sombra, não automação.** O replay lê tarefas concluídas e compara",
         "> a recomendação com a rota observada. Não altera YAML nem executa",
-        "> checks. A faixa é inferida pelo número de arquivos declarados, não",
-        "> por linhas de diff; o histórico não tem duração.",
+        "> checks. A faixa vem do git (arquivos + linhas de",
+        "> `base_commit..approved_commit`) quando a janela fecha; senão, do",
+        "> número de arquivos em `surgical.files`, sem linhas. O histórico não",
+        "> tem duração.",
         "",
-        f"Tarefas lidas: **{report['tasks_read']}**.",
+        f"Tarefas lidas: **{report['tasks_read']}** — medidas no git: "
+        f"**{fontes.get('git', 0)}**, por `surgical.files`: **{fontes.get('surgical', 0)}**.",
     ]
     if report["warnings"]:
         linhas.extend(["", f"Avisos de leitura: {len(report['warnings'])} (ver JSON)."])
-    linhas.extend(
-        [
-            "",
-            "| Política | Tarefas | Concordância | Política mais longa | "
-            "Política mais curta | Escalonamento perdido | Falso escalonamento | "
-            "Aprovadas | Tentativas/tarefa | Fases/tarefa |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
-        ]
-    )
-    for p in report["policies"]:
-        tasks = p["tasks"] or 1
-        linhas.append(
-            f"| {p['policy']} | {p['tasks']} | {p['agreement']} | {p['longer']} | "
-            f"{p['shorter']} | {p['missed_escalation']} | {p['false_escalation']} | "
-            f"{p['approved']} | {p['attempts'] / tasks:.2f} | {p['phase_units'] / tasks:.2f} |"
+    linhas.extend(["", "## Todas as tarefas", "", *_tabela(report["policies"])])
+    if report.get("policies_git"):
+        linhas.extend(
+            [
+                "",
+                "## Só tarefas medidas no git (arquivos + linhas reais)",
+                "",
+                *_tabela(report["policies_git"]),
+            ]
         )
     linhas.extend(
         [

@@ -98,6 +98,42 @@ def _numstat_z(saida: str) -> list[tuple[str, str, str]]:
     return registros
 
 
+def _linhas_do_registro(adicionadas: str, removidas: str) -> int:
+    """Linhas de um registro do numstat: adições + remoções; binário = TRIVIAL_MAX_LINES."""
+    if adicionadas.isdigit() and removidas.isdigit():
+        return int(adicionadas) + int(removidas)
+    return TRIVIAL_MAX_LINES if adicionadas == "-" else 0
+
+
+def window_stats(base: str, end: str, cwd: Path | None = None) -> tuple[list[str], int] | None:
+    """Tamanho de uma tarefa já fechada: a janela `base..end` entre commits.
+
+    Para o replay do histórico: só commits, sem worktree nem untracked (que
+    são o estado de hoje, não o da tarefa). Mesma régua de `diff_stats` —
+    adições + remoções, binário = TRIVIAL_MAX_LINES, sem escrituração do kata
+    nem artefatos de ferramenta. Devolve None quando a janela não é medível:
+    um dos commits não resolve, `end == base`, ou `base` não é ancestral de
+    `end` (rebase/histórico reescrito — o diff incluiria trabalho alheio).
+    """
+    if not base or not end or base == end:
+        return None
+    if not (_commit_exists(base, cwd=cwd) and _commit_exists(end, cwd=cwd)):
+        return None
+    if _run(["git", "merge-base", "--is-ancestor", base, end], cwd=cwd).returncode != 0:
+        return None
+    result = _run(["git", "diff", "--numstat", "-z", base, end], cwd=cwd)
+    if result.returncode != 0:
+        return None
+    files: list[str] = []
+    total = 0
+    for adicionadas, removidas, caminho in _numstat_z(result.stdout):
+        if is_kata_bookkeeping(caminho) or _is_tool_artifact(caminho):
+            continue
+        files.append(caminho)
+        total += _linhas_do_registro(adicionadas, removidas)
+    return files, total
+
+
 def diff_stats(cwd: Path | None = None, base: str | None = None) -> tuple[list[str], int]:
     """Analisa o diff da tarefa e retorna (lista de arquivos, linhas totais).
 
@@ -133,14 +169,11 @@ def diff_stats(cwd: Path | None = None, base: str | None = None) -> tuple[list[s
                 result = _run(["git", "diff", "--cached", "--numstat", "-z"], cwd=cwd)
 
     incluidos = set(files)
-    total_lines = 0
-    for adicionadas, removidas, caminho in _numstat_z(result.stdout):
-        if caminho not in incluidos:
-            continue
-        if adicionadas.isdigit() and removidas.isdigit():
-            total_lines += int(adicionadas) + int(removidas)
-        elif adicionadas == "-":
-            total_lines += TRIVIAL_MAX_LINES
+    total_lines = sum(
+        _linhas_do_registro(adicionadas, removidas)
+        for adicionadas, removidas, caminho in _numstat_z(result.stdout)
+        if caminho in incluidos
+    )
 
     _, linhas_novas = untracked_stats(cwd=cwd)
     return files, total_lines + linhas_novas

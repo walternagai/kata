@@ -150,10 +150,33 @@ tempo, tokens ou interações.
 
 ---
 
+## 6.1 Replay com linhas reais (2026-12)
+
+O replay passou a medir a faixa no git quando a janela
+`base_commit..approved_commit` fecha (arquivos + linhas, a régua do FIT, sem
+`.kata/` nem artefatos de ferramenta); sem ela, mantém o `surgical.files`.
+Resultado em [`replay-routing-v1-linhas.md`](replay-routing-v1-linhas.md) /
+[`.json`](replay-routing-v1-linhas.json):
+
+- 2.546 tarefas lidas; **1.055 medidas no git**, 1.491 por `surgical.files`.
+- Todas as tarefas, `policy-v1` (v1: 2.524 tarefas; agora 2.546): concordância 541 → **695**, falso
+  escalonamento 1.039 → **750**, escalonamento perdido 2 → 2. O ganho vem de
+  tarefas de 1–5 arquivos com centenas de linhas que antes caíam em T/S.
+- Só as medidas no git (603 comparáveis para `policy-v1`): concordância
+  **389 (64,5%)**, falso escalonamento **185 (30,7%)**, perdido **2**.
+  `by-size` empata com a `policy-v1` nesse recorte (185 falsos, 2 perdidos):
+  o perfil do projeto ainda não separa as duas.
+
+**Ressalva de medição:** das 1.072 tarefas com janela, **487 compartilham o
+`base_commit`** com outra tarefa do mesmo projeto; a janela delas inclui os
+commits das vizinhas e superestima a faixa (é a mesma janela do JUDGE). O
+viés é para cima — escalonamento perdido tende a ser sobrecontado, falso
+escalonamento subcontado. A conclusão continua **não automatizar**.
+
 ## 7. Próxima iteração
 
-1. **Coletar linhas reais** no FIT/SURGICAL (`fit.change.lines`) e refazer o
-   replay com faixas por arquivo + linha.
+1. ~~Coletar linhas reais~~ — feito para tarefas carimbadas (§6.1). Falta
+   separar a janela de tarefas que compartilham `base_commit`.
 2. **Coletar custo** por tarefa: duração, interações, comandos e tokens
    quando disponíveis. `verify.attempts` sozinho não mede custo.
 3. **Replay com desfecho comparável:** selecionar tarefas com `phase_set`,

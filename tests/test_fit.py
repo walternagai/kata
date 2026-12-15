@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from kata.fit import TRIVIAL_MAX_LINES, diff_stats, is_trivial, untracked_stats
+from kata.fit import TRIVIAL_MAX_LINES, diff_stats, is_trivial, untracked_stats, window_stats
 from kata.verify import MAX_UNTRACKED_FILE_BYTES, changed_files
 
 
@@ -323,3 +323,31 @@ class TestJanelaDaTarefa:
 
         assert files == ["base.txt"]
         assert lines == 2
+
+
+class TestWindowStats:
+    """A janela fechada de uma tarefa (replay): só commits, mesma régua."""
+
+    def test_mede_so_os_commits_e_tira_a_escrituracao(self, repo_git, tmp_path) -> None:
+        base = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        (tmp_path / "a.py").write_text("a = 1\nb = 2\n", encoding="utf-8")
+        (tmp_path / ".kata").mkdir()
+        (tmp_path / ".kata" / "t.yaml").write_text("task: t\n" * 50, encoding="utf-8")
+        end = _commit(tmp_path, "a")
+        (tmp_path / "solto.py").write_text("x = 1\n", encoding="utf-8")  # worktree: fora
+
+        assert window_stats(base, end, cwd=tmp_path) == (["a.py"], 2)
+
+    def test_janela_nao_medivel_devolve_none(self, repo_git, tmp_path) -> None:
+        base = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
+        end = _commit(tmp_path, "a")
+        assert window_stats(base, base, cwd=tmp_path) is None
+        assert window_stats(base, "deadbeef" * 5, cwd=tmp_path) is None
+        # base que não é ancestral do fim (histórico reescrito): o diff traria
+        # trabalho alheio, então não mede.
+        assert window_stats(end, base, cwd=tmp_path) is None

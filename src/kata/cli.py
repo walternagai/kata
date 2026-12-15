@@ -83,6 +83,7 @@ from kata.verify import (
     COMMAND_LABELS,
     ROLE_LABELS,
     VERIFY_FIELDS,
+    _commit_exists,
     changed_files,
     consistency_failures,
     run_all,
@@ -1684,11 +1685,34 @@ def _risk_guard(data: dict[str, Any]) -> str | None:
     return None
 
 
-def _profile() -> int:
-    """Mostra o perfil do projeto e, se houver diff, a recomendação de rota."""
+def _profile(task: str | None = None) -> int:
+    """Mostra o perfil do projeto e, se houver diff, a recomendação de rota.
+
+    Com `--task`, mede a janela da tarefa (`base_commit..worktree`, a mesma do
+    FIT/VERIFY/JUDGE) e lê dela domínio, trivialidade e renúncias de risco.
+    Sem `--task`, o diff contra HEAD: depois de um commit ele fica vazio e a
+    recomendação some — que era o único modo antes.
+    """
     projeto = project_profile(use_cache=False)
+    data: dict[str, Any] = {}
+    base: str | None = None
+    if task:
+        path = _task_path(task)
+        if not path.exists():
+            print(f"⚠  tarefa '{task}' não existe: {path}")
+            _registra_json(task=task, error="tarefa não encontrada")
+            return 1
+        data = _load_task_or_exit(path)
+        base = str(data.get("base_commit") or "") or None
+        if base and not _commit_exists(base):
+            # diff_stats cairia calado para HEAD; o cabeçalho diria a janela errada.
+            print(
+                f"  ⚠  base_commit {base[:7]} não resolve neste repositório — medindo contra HEAD"
+            )
+            base = None
+    fit = _secao(data, "fit")
     try:
-        files, lines = diff_stats()
+        files, lines = diff_stats(base=base)
     except OSError:
         files, lines = [], 0
     tem_diff = bool(files) or lines > 0
@@ -1697,14 +1721,18 @@ def _profile() -> int:
             "files": len(files),
             "lines": lines,
             "band": classify_change(len(files), lines),
-            "risk_flags": detect_risk_flags(files),
+            "risk_flags": sorted(
+                set(detect_risk_flags(files)) | set(_secao(fit, "change").get("risk_flags") or [])
+            ),
+            "risk_waived": _secao(fit, "change").get("risk_waived") or [],
         }
+        trivial = fit.get("trivial") is True if task else is_trivial(files, lines)
         recomendado, motivo = _recommend_cycle(
             projeto,
             change,
-            change["risk_flags"] if isinstance(change["risk_flags"], list) else [],
-            is_trivial(files, lines),
-            "coding",
+            effective_risk_flags(change),
+            trivial,
+            str(data.get("domain") or "coding"),
         )
     else:
         change = {"files": 0, "lines": 0, "band": "", "risk_flags": []}
@@ -1716,6 +1744,9 @@ def _profile() -> int:
         "com comandos declarados" if projeto.get("commands_declared") else "defaults/observação"
     )
     print(f"  Caminho: {Path.cwd()}")
+    if task:
+        janela = f"{base[:7]}..worktree" if base else "HEAD (sem base_commit utilizável)"
+        print(f"  Tarefa: {task} — janela {janela}")
     print(
         f"  Faixa: {projeto.get('profile') or '?'} "
         f"({projeto.get('prod_loc', '?')} linhas, "
@@ -1739,6 +1770,8 @@ def _profile() -> int:
         change=change,
         recommended_cycle=recomendado,
         recommended_reason=motivo,
+        task=task,
+        window_base=base,
     )
     return 0
 
@@ -2646,7 +2679,7 @@ _MODOS_DE_ACAO: tuple[str, ...] = (
 # `--verify-task`, `--artifact-task` e `--stamp` já nomeiam a tarefa: `--task`
 # junto seria uma segunda forma de dizer o mesmo, e as duas podem divergir
 # (K-17). `--install`/`--uninstall`/`--doctor` são globais por frontend.
-_ACEITAM_TASK: frozenset[str] = frozenset({"init", "audit", "report", "judge", "plan"})
+_ACEITAM_TASK: frozenset[str] = frozenset({"init", "audit", "report", "judge", "plan", "profile"})
 
 _SO_COM: dict[str, str] = {
     "trusted_base": "judge",
@@ -2819,6 +2852,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Mostra o perfil do projeto e, se houver diff, a recomendação de rota. "
+            "Com --task, mede a janela da tarefa (base_commit..worktree). "
             "Não cria tarefa nem altera arquivos"
         ),
     )
@@ -2988,7 +3022,7 @@ def _executa(args: argparse.Namespace) -> None:
 
     if args.profile:
         _print_header("PROFILE — Perfil do projeto e rota sugerida")
-        sys.exit(_profile())
+        sys.exit(_profile(args.task))
 
     # --init-config cria o config; vem antes de load_verify_config(), porque um
     # config quebrado não pode impedir justamente o comando que o substituiria.

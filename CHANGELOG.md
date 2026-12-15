@@ -43,6 +43,18 @@ está no `git log`; aqui ficam os marcos que afetam quem usa o CLI, o agente
   0. Escolher mais verificação é custo, não risco (R14-7).
 - `trivial_kind` é zerado quando a tarefa deixa de ser trivial no FIT (R14-9).
 
+### Adicionado
+
+- `kata --profile --task T` mede a janela da tarefa (`base_commit..worktree`)
+  e usa domínio, trivialidade e renúncias de risco dela na recomendação. Sem
+  `--task`, segue o diff contra `HEAD`, vazio depois de um commit.
+- O replay (`scripts/replay_routing.py`) mede a faixa no git — arquivos e
+  linhas de `base_commit..approved_commit` — quando a janela fecha, e cai
+  para `surgical.files` só sem ela. O relatório diz quantas tarefas vieram de
+  cada fonte e traz uma tabela só com as medidas no git.
+  `docs/replay-routing-v1-linhas.{md,json}` e a §6.1 de
+  `docs/calibracao-routing-v1.md` registram o resultado.
+
 ## 0.19.0 — 2026-12-10
 
 ### Dimensionamento e roteamento

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -122,3 +123,52 @@ def test_main_writes_the_report(tmp_path: Path) -> None:
     assert json_output.is_file()
     assert "policy-v1" in output.read_text(encoding="utf-8")
     assert '"policies"' in json_output.read_text(encoding="utf-8")
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _projeto_git(tmp_path: Path) -> tuple[Path, str, str]:
+    """Projeto com uma tarefa carimbada: 1 arquivo declarado, 8 alterados."""
+    project = tmp_path / "proj"
+    _write(project / "src" / "app.py", "a = 1\n")
+    _write(project / "tests" / "test_app.py", "def test_x():\n    assert True\n")
+    _git(project.parent, "init", "-q", str(project))
+    _git(project, "config", "user.email", "t@t")
+    _git(project, "config", "user.name", "t")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "base")
+    base = _git(project, "rev-parse", "HEAD")
+    for i in range(8):
+        _write(project / "src" / f"m{i}.py", "".join(f"X{j} = {j}\n" for j in range(50)))
+    _git(project, "add", "-A")
+    _git(project, "commit", "-q", "-m", "trabalho")
+    return project, base, _git(project, "rev-parse", "HEAD")
+
+
+def test_faixa_vem_do_git_quando_a_janela_fecha(tmp_path: Path) -> None:
+    """O replay v1 só via `surgical.files` (1 arquivo → T). A janela real
+    tem 8 arquivos e 400 linhas → M, e a política recomenda o ciclo completo."""
+    project, base, end = _projeto_git(tmp_path)
+    carimbada = _task("carimbada", cycle="agile", status="approved", files=1, success=True)
+    carimbada.update({"base_commit": base, "approved_commit": end})
+    sem_carimbo = _task("sem-carimbo", cycle="agile", status="approved", files=1, success=True)
+    sem_carimbo["base_commit"] = base
+    for name, data in {"carimbada": carimbada, "sem-carimbo": sem_carimbo}.items():
+        _write(project / ".kata" / f"{name}.yaml", yaml.safe_dump(data, allow_unicode=True))
+
+    records, _ = replay.load_records(tmp_path)
+    by_name = {record.task: record for record in records}
+
+    assert (by_name["carimbada"].size_source, by_name["carimbada"].files) == ("git", 8)
+    assert (by_name["carimbada"].lines, by_name["carimbada"].band) == (400, "M")
+    assert (by_name["sem-carimbo"].size_source, by_name["sem-carimbo"].band) == ("surgical", "T")
+
+    report = replay.build_report(records, [], tmp_path)
+    assert report["size_sources"] == {"git": 1, "surgical": 1}
+    sempre_full = next(p for p in report["policies_git"] if p["policy"] == "always-full")
+    assert sempre_full["tasks"] == 1
+    assert "medidas no git: **1**" in replay.render_markdown(report)
